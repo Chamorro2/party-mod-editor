@@ -1,0 +1,19 @@
+{
+  "id": "anonymous.my-board-mod",
+  "name": {
+    "en": "My board mod",
+    "es": "Mi mod del tablero"
+  },
+  "version": "1.0.0",
+  "authors": [
+    "anonymous"
+  ],
+  "description": {
+    "en": "A custom Island Tour board made with Party Mod Editor.",
+    "es": "Un tablero de la isla hecho con Party Mod Editor."
+  },
+  "games": [
+    "SUPP01"
+  ],
+  "patches": []
+}

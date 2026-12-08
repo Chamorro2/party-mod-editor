@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "party-mod-editor": {
+      "command": "C:\path\to\python.exe",
+      "args": ["C:\path\to\party-mod-editor\mcp_editor.py"]
+    }
+  }
+}

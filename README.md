@@ -1,0 +1,237 @@
+# Party Mod Editor
+
+**An open-source, visual board editor for Wii Party mods.**
+
+Party Mod Editor lets you redesign the Island Tour board of Wii Party (PAL, `SUPP01`) without touching a hex editor: click a space and change its type, drag it somewhere else, add new spaces, put vines, cliffs and rope bridges where you want them, recolour textures, drop in your own 3D models, and press one button to build and install the mod in [PartyLauncher](#requirements).
+
+The editor runs in four languages: **English, Español, Deutsch and Français**.
+
+> Party Mod Editor is a fan project. It is not affiliated with or endorsed by Nintendo.
+> It ships **no game files**: every mod is built from *your own* copy of the game.
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Using the editor](#using-the-editor)
+- [The desktop app (Rust/Tauri)](#the-desktop-app-rusttauri)
+- [Editing with an AI assistant (MCP)](#editing-with-an-ai-assistant-mcp)
+- [Command-line usage](#command-line-usage)
+- [How it works](#how-it-works)
+- [Project layout](#project-layout)
+- [Project file format](#project-file-format)
+- [Limits](#limits)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [Legal](#legal)
+- [License](#license)
+
+---
+
+## Features
+
+| Area | What you can do |
+|---|---|
+| **Spaces** | Change the type of any space (normal, forward/back, duel, special, dinosaur, tornado, skull, UFO, eruption…), set how many spaces forward/back, move spaces in 3D, re-route paths, add up to the allowed number of new spaces and auto-spread a stretch of spaces evenly along the path. |
+| **Events** | Add extra **vines** (roll and swing forward), **cliffs** (roll or fall into the volcano cave) and **rope bridges** (the player walks across), reusing the game's own challenge code. |
+| **Textures** | Browse every texture of the board, shift hue/saturation/brightness or replace it with your own image. |
+| **3D models** | Import `.fbx` models made in Blender (converted with RiiStudio), place, rotate, scale and duplicate them on the board. |
+| **Board shape** | Optional Blender round-trip (`blender.py`) to reshape the terrain itself. |
+| **Base map** | Start from the original board or from an already-modified one (`map.brres.lz` from another mod, a `map.brres` or a modified ISO/RVZ). |
+| **Build & install** | One button: generates the C++ hooks, packs the mod with the Wii Party Mod SDK and installs it in PartyLauncher. |
+| **Your mod** | Set the mod's name, author, version and description as they will appear in PartyLauncher. |
+| **AI editing** | An MCP server lets an AI assistant (e.g. Claude) read and edit the board; the editor reloads live. |
+| **Languages** | UI in English, Spanish, German and French, switchable at any time. |
+
+The 3D view is plain WebGL2 rendered in the browser: the board, the real space models and textures, paths, events and your models.
+
+## Requirements
+
+You need all of these on **Windows**:
+
+1. **Your own Wii Party disc image**, European version (`SUPP01`), as ISO, RVZ, WBFS, WIA or CISO.
+2. **PartyLauncher** installed in `%LOCALAPPDATA%\Wii Party Launcher`. The editor uses its bundled `DolphinTool.exe` to read the disc and installs the finished mod there.
+3. **Python 3.11+** (tested with 3.14) with **Pillow**:
+   ```powershell
+   py -m pip install pillow
+   ```
+   `tkinter` (included with the standard Windows installer) is used for file pickers.
+4. **Wii Party Mod SDK 0.2.0**, unpacked next to this folder as `..\sdk\WiiParty-ModSDK-0.2.0` (the SDK also needs its compiler, which it sets up itself the first time).
+5. **RiiStudio** command line (`rszst.exe`) in `..\herramientas\RiiStudio\` — only needed to import 3D models.
+6. **Blender** — optional, only to reshape the terrain.
+7. **Microsoft Edge** (preinstalled on Windows) — the editor opens in an Edge app window. Any modern browser works too at `http://127.0.0.1:8765`.
+
+The expected folder layout is:
+
+```
+WiiPartyMods\
+├─ party-mod-editor\          ← this repository
+├─ sdk\WiiParty-ModSDK-0.2.0\
+└─ herramientas\RiiStudio\rszst.exe
+```
+
+## Installation
+
+```powershell
+cd WiiPartyMods
+git clone https://github.com/Chamorro2/party-mod-editor.git
+py -m pip install pillow
+```
+
+Then put the SDK and RiiStudio in the folders shown above.
+
+## Using the editor
+
+1. Double-click **`Party Mod Editor.bat`** (or run the [desktop app](#the-desktop-app-rusttauri)).
+2. The first time, choose your Wii Party disc. The editor extracts the board map from it into `cache\` (this takes a moment).
+3. Pick your language with the selector at the bottom-left.
+4. Edit:
+   - **Spaces tab** — click a space on the board. Change its type, drag the yellow dot to move it, set the height, change the next space, add/delete spaces, add events.
+   - **Textures tab** — pick a texture, adjust colour or upload an image.
+   - **Models tab** — import an `.fbx`, press *Place* and click on the board. Drag the yellow square to move it.
+   - **Build tab** — fill in *Your mod* (name, author…), close PartyLauncher and press **Build and install**.
+5. Open PartyLauncher and press Play.
+
+Everything is saved automatically to `proyecto.json` while you work.
+
+Mouse controls in the 3D view: **left drag** rotate · **right drag** pan · **wheel** zoom · **click** select.
+
+## The desktop app (Rust/Tauri)
+
+`app-rust/` contains a small native app built with [Tauri 2](https://tauri.app/). It shows a start screen that asks for your disc (and checks that it is `SUPP01`), starts `editor.py` in the background and shows the editor in its own window. Closing the window stops the editor.
+
+Build it (needs [Rust](https://rustup.rs/) and the MSVC build tools):
+
+```powershell
+cd app-rust
+cargo build --release
+```
+
+The executable is `app-rust\target\release\party-mod-editor.exe`. It must live inside the repository folder (it finds `editor.py` by walking up from its own location), or set the `PARTY_MOD_EDITOR` environment variable to the folder.
+
+The chosen disc is stored in `%APPDATA%\party-mod-editor\config.json` and shared with the Python side.
+
+## Editing with an AI assistant (MCP)
+
+`mcp_editor.py` is a [Model Context Protocol](https://modelcontextprotocol.io/) server over stdio. It exposes the board to an AI assistant: list spaces, change types and positions, re-route paths, add spaces, put vines/cliffs/bridges, place models, and so on. When the editor is open it reloads automatically with the assistant's changes.
+
+Copy `.mcp.json.example` to `.mcp.json` and fix the paths to your Python and to `mcp_editor.py`:
+
+```json
+{
+  "mcpServers": {
+    "party-mod-editor": {
+      "command": "C:\\path\\to\\python.exe",
+      "args": ["C:\\path\\to\\party-mod-editor\\mcp_editor.py"]
+    }
+  }
+}
+```
+
+## Command-line usage
+
+| Command | What it does |
+|---|---|
+| `python editor.py` | Starts the local server on port 8765 and opens the editor window. `--sin-ventana` starts only the server. |
+| `python hacer_mod.py` | Builds the mod from `proyecto.json` and installs it in PartyLauncher (same as the *Build and install* button). |
+| `python mcp_editor.py` | MCP server (stdio). |
+| `blender --python blender.py` | Creates/opens `tablero.blend` to reshape the terrain. |
+
+Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the saved one), `PARTY_MOD_EDITOR` (project folder, for the desktop app).
+
+## How it works
+
+```
+ your disc ──DolphinTool──► cache/map.brres ──┐
+                                              │  editor.py (HTTP server, 127.0.0.1:8765)
+ proyecto.json ◄── app/index.html (WebGL) ────┤      ▲
+ texturas/editadas/                           │      │ mcp_editor.py (AI)
+ modelos/                                     ▼
+                         hacer_mod.py ── patched map.brres.lz
+                              │          + generated C++ (eventos_generados.cpp, modelos_generados.cpp)
+                              │          + wpmod.json
+                              ▼
+                     Wii Party Mod SDK ──► .wpmod package ──► PartyLauncher
+```
+
+- **Spaces** are bones of the board model (`mr001/map.brres`, models `m001_77` island and `m001_78` cave) with user data (`ms_type`, …). Their `connect` children point to the next space. `editor_casillas.py` reads and writes them; `nuevas_casillas.py` clones a space (bone + connect + mesh + material) to add new ones.
+- **Textures** are decoded/encoded by `texturas.py` and patched back into the map.
+- **Events** (vines, cliffs, bridges) cannot be expressed in the map alone: `eventos.py` generates C++ that hooks the game (`Island_challengeActions`, `Tarzan_action`, `Player_step`) and creates extra instances of the game's own challenge actions.
+- **Models** are converted from FBX to BRRES with RiiStudio (`modelos.py`) and placed by generated C++ hooked into `Island_setupBoard` / `Island_calc` / `Island_destroy`.
+- **The mod** is described by `wpmod.json`, generated from `wpmod.plantilla.json` plus the *Your mod* info, then packed and compiled by the SDK.
+
+## Project layout
+
+| Path | Purpose |
+|---|---|
+| `Party Mod Editor.bat` | Launcher for Windows. |
+| `editor.py` | Local HTTP server + API used by the web UI; opens the Edge app window. |
+| `app/index.html` | The whole editor UI (HTML/CSS/JS, WebGL2). |
+| `app/i18n.js` | Translations (es/en/de/fr). |
+| `editor_casillas.py` | Read/apply space types, positions and paths in `map.brres`. |
+| `nuevas_casillas.py` | Add new spaces by cloning existing ones. |
+| `modelo.py` | Minimal BRRES/MDL0 reader/writer (standard library only). |
+| `texturas.py` | Texture export/import. |
+| `eventos.py` | Vines, cliffs and bridges: validation and C++ generation. |
+| `modelos.py` | Import 3D models with RiiStudio and generate placement code. |
+| `blender.py`, `blender_exportar.py`, `blender_importar.py` | Blender round-trip for the terrain shape. |
+| `hacer_mod.py` | Build and install the mod; reading discs and base maps. |
+| `mcp_editor.py` | MCP server for AI assistants. |
+| `wpmod.plantilla.json` | Template for the mod manifest. |
+| `modelos/ejemplo/` | An example tree model to try the Models tab. |
+| `app-rust/` | Native desktop app (Tauri 2). |
+
+Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`, `texturas/originales/`, `texturas/indice.png`, `proyecto.json`, `wpmod.json`, `*_generados.cpp`, `tablero.blend`, `base/`.
+
+> The code (identifiers and comments) is written in Spanish, because that is the language the project started in. Documentation is in English. Pull requests in either language are welcome.
+
+## Project file format
+
+`proyecto.json` holds everything you changed (never game data):
+
+```jsonc
+{
+  "mod": {"nombre": "Crazy spaces", "autor": "Ana", "version": "1.0.0", "descripcion": "..."},
+  "casillas":   {"msh12": {"tipo": 6, "pos": [x, y, z], "valor": 3}},   // per-space changes
+  "conexiones": {"connect2": "msh73"},                                 // re-routed paths (connect bone -> target)
+  "nuevas":     [{"nombre": "msh73", "plantilla": "msh2", "pos": [x, y, z], "destino": "msh3"}], // added spaces
+  "lianas":     [{"casilla": "msh20"}],                                 // extra vines
+  "precipicios":[{"casilla": "msh31"}],                                 // extra cliffs
+  "puentes":    [{"casilla": "tmsh4"}],                                 // extra bridges
+  "modelos":    {"arbol": {"origen": "C:/.../arbol.fbx"}},              // imported models
+  "colocados":  [{"modelo": "arbol", "pos": [x, y, z], "giro": 0, "escala": 1}]
+}
+```
+
+Space type ids: 0 normal, 1 forward, 2 back, 3 duel, 4 special, 5 dinosaur, 6 tornado, 7 skull, 8 UFO, 9 step, 10 path point, 11 eruption.
+
+## Limits
+
+- Only the PAL version (`SUPP01`) and only the Island Tour board (`mr001`) for now.
+- Extra vines, cliffs and bridges are capped (the editor shows how many are left). Bridges always have the original bridge's length, because the game computes the plank count globally.
+- Imported models: no skeleton or animations.
+- The number of new spaces and placed models is limited (shown in the editor).
+
+## Troubleshooting
+
+- **"Can't find your disc"** — choose it again in the *Build* tab or the desktop app. It must be `SUPP01`.
+- **"Not installed: close PartyLauncher"** — PartyLauncher keeps its own copy of mods; close it and build again.
+- **The editor window closed** — run `Party Mod Editor.bat` again. The log is in `cache\editor.log`.
+- **Model import fails** — check that `rszst.exe` is in `..\herramientas\RiiStudio\`, and that textures are next to the `.fbx`.
+- **Server messages in Spanish** — some messages from the Python backend are not translated yet ([help wanted](CONTRIBUTING.md)).
+
+## Contributing
+
+Contributions of every size are welcome — new translations, other boards, other regions, bug fixes, docs. Read **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+## Legal
+
+Wii Party is a trademark of Nintendo. This project is not affiliated with, endorsed or sponsored by Nintendo.
+The repository contains **no** game data (no maps, textures, models or code from the game). Users must supply their own legally obtained copy of the game. Please do not open issues or pull requests containing game files.
+
+## License
+
+[MIT](LICENSE) © Party Mod Editor contributors.

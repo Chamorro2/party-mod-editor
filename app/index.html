@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Party Mod Editor</title>
+<style>
+  :root { --rosa:#e8378e; --rosa2:#f26aa8; --rosa-osc:#b51f6a; --vino:#7a0f42; --fondo:#f1eef0; --rosado:#fbe3ee;
+          --panel:#ffffff; --borde:#eadde4; --texto:#3a2b33; --suave:#7d6b74; --mal:#d9304f; --bien:#1f9d5c;
+          --sombra:0 5px 0 #e4d3dc, 0 8px 18px #b51f6a18; --redondo:"Nunito","M PLUS Rounded 1c","Arial Rounded MT Bold","Segoe UI",sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:flex; background:var(--fondo); color:var(--texto); overflow:hidden;
+         font:14px "Segoe UI", system-ui, sans-serif;
+         background-image: radial-gradient(circle at 96% 8%, #f9d3e4 0 120px, transparent 121px),
+                           radial-gradient(circle at 99% 92%, transparent 0 150px, #f9d3e4 151px 190px, transparent 191px),
+                           radial-gradient(circle at 18% 105%, #f6dbe7 0 90px, transparent 91px); }
+  /* barra de iconos, como en PartyLauncher */
+  #riel { width:96px; flex:none; display:flex; flex-direction:column; align-items:center; padding:14px 0; gap:14px;
+          background:linear-gradient(#f7e4ec, #f3dde7); border-right:2px solid #efd2de; }
+  #logo { width:62px; height:62px; border-radius:18px; background:#fff; box-shadow:var(--sombra); display:grid; place-items:center; }
+  #idioma { width:62px; margin-top:auto; padding:6px; border-radius:14px; border:2px solid #f0d6e2; background:#fff;
+            font:800 13px var(--redondo); color:var(--vino); text-align:center; cursor:pointer; }
+  #logo-texto { font:800 12px var(--redondo); color:var(--vino); margin-top:-6px; }
+  #pestanas { background:#fff; border-radius:30px; padding:12px 8px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--sombra); }
+  .pestana { width:62px; height:58px; border:0; border-radius:18px; background:none; color:#5f5058; cursor:pointer;
+             display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font:700 10px var(--redondo); }
+  .pestana svg { width:24px; height:24px; }
+  .pestana:hover { background:#fbeaf2; }
+  .pestana.activa { background:linear-gradient(#f590c0, var(--rosa)); color:#fff; box-shadow:0 4px 0 var(--rosa-osc); }
+  #escena { flex:1; display:flex; flex-direction:column; min-width:0; padding:10px 18px 16px; }
+  header { display:flex; align-items:center; gap:12px; padding:4px 4px 10px; }
+  .titulo { margin:0; font:900 34px/1 var(--redondo); color:var(--rosa); letter-spacing:.5px;
+            text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 6px #efc5d8; }
+  .chip { background:#fff; border-radius:20px; padding:5px 12px; font:800 12px var(--redondo); color:var(--vino); box-shadow:0 3px 0 #e8d6df; }
+  .chip i { display:inline-block; width:10px; height:10px; border-radius:50%; background:#ffa21f; margin-right:6px; vertical-align:-1px; }
+  #guardado { margin-left:auto; background:#fff; border-radius:20px; padding:7px 14px; font:700 12px var(--redondo); color:var(--suave);
+              box-shadow:0 3px 0 #e8d6df; }
+  #guardado.error { color:#fff; background:var(--mal); box-shadow:0 3px 0 #9e1d35; }
+  main { flex:1; display:flex; gap:16px; min-height:0; }
+  aside { width:350px; flex:none; background:var(--panel); border-radius:24px; overflow-y:auto; padding:18px; box-shadow:var(--sombra); }
+  #vista { flex:1; position:relative; min-width:0; border-radius:26px; overflow:hidden; background:#fff; padding:8px;
+           box-shadow:var(--sombra); }
+  canvas#lienzo { width:100%; height:100%; display:block; border-radius:19px; }
+  #ayuda3d { position:absolute; left:20px; bottom:18px; color:var(--vino); font:700 12px var(--redondo); pointer-events:none;
+             background:#ffffffe0; padding:6px 12px; border-radius:20px; box-shadow:0 3px 0 #e8d6df; }
+  #etiqueta { position:absolute; pointer-events:none; background:#fff; color:var(--vino); padding:3px 9px; border-radius:12px;
+              font:800 12px var(--redondo); display:none; box-shadow:0 3px 0 #e8d6df; }
+  h2 { font:900 21px var(--redondo); color:var(--rosa); margin:0 0 10px; }
+  h3 { font:800 14px var(--redondo); color:var(--vino); margin:18px 0 6px; padding-top:12px; border-top:2px dashed #f0dfe7; }
+  p, li { color:var(--suave); line-height:1.45; margin:6px 0; }
+  label { display:block; color:var(--vino); font:700 12px var(--redondo); margin:10px 0 4px; }
+  select, input[type=number], input[type=text] { width:100%; padding:8px 11px; background:#f6f1f4; color:var(--texto);
+         border:2px solid #f0e2e9; border-radius:12px; font:inherit; outline:none; }
+  select:focus, input:focus { border-color:var(--rosa2); }
+  input[type=checkbox] { accent-color:var(--rosa); }
+  .fila { display:flex; gap:8px; }
+  .fila > * { flex:1; }
+  .boton { background:#fff; color:var(--vino); border:0; padding:9px 14px; border-radius:22px; cursor:pointer;
+           font:800 13px var(--redondo); box-shadow:0 4px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; transition:transform .06s; }
+  .boton:hover { background:#fff6fa; }
+  .boton:active { transform:translateY(3px); box-shadow:0 1px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; }
+  .boton.principal { background:linear-gradient(#f590c0, var(--rosa)); color:#fff; box-shadow:0 5px 0 var(--rosa-osc);
+                     text-shadow:0 1px 0 var(--rosa-osc), 1px 0 0 var(--rosa-osc), -1px 0 0 var(--rosa-osc), 0 -1px 0 var(--rosa-osc); font-size:15px; }
+  .boton.principal:active { box-shadow:0 2px 0 var(--rosa-osc); }
+  .boton:disabled { opacity:.55; cursor:default; transform:none; }
+  .tarjeta-base { background:var(--rosado); border-radius:14px; padding:10px 12px; font-size:13px; color:var(--vino); }
+  .aviso { background:#fff4dc; color:#7a5200; padding:9px 12px; border-radius:14px; font-size:13px; margin:8px 0; box-shadow:0 3px 0 #f1dfb4; }
+  .aviso ul { margin:6px 0; padding-left:18px; } .aviso li { color:#7a5200; }
+  .error { color:var(--mal); }
+  .leyenda { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font:700 12px var(--redondo); color:var(--texto);
+             background:#faf5f8; border-radius:16px; padding:10px; }
+  .mini { width:24px; height:24px; border-radius:6px; margin-right:7px; vertical-align:-7px; box-shadow:0 2px 0 #0002; }
+  .punto { display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 13px 0 6px; vertical-align:-1px; }
+  .conexion { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .conexion span { flex:1; font-weight:600; }
+  #rejilla { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .tex { background:#fff; border-radius:14px; padding:5px; cursor:pointer; text-align:center; box-shadow:0 3px 0 #ead9e2, 0 0 0 2px #f3e6ec inset; }
+  .tex:hover, .tex.activa { box-shadow:0 3px 0 var(--rosa-osc), 0 0 0 2px var(--rosa2) inset; }
+  .tex img { width:100%; aspect-ratio:1; object-fit:contain; image-rendering:pixelated; border-radius:9px;
+             background:repeating-conic-gradient(#f3eef1 0 25%, #fff 0 50%) 0 0/12px 12px; }
+  .tex div { font:700 10px var(--redondo); color:var(--suave); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tex.editada div { color:var(--bien); }
+  #detalle { display:none; }
+  #detalle canvas { width:100%; height:auto; aspect-ratio:auto; image-rendering:pixelated; border-radius:14px;
+                    background:repeating-conic-gradient(#f3eef1 0 25%, #fff 0 50%) 0 0/12px 12px; }
+  input[type=range] { width:100%; accent-color:var(--rosa); }
+  pre { white-space:pre-wrap; background:#faf5f8; color:var(--texto); padding:12px; border-radius:14px; font-size:12px; max-height:50vh; overflow:auto; }
+  aside::-webkit-scrollbar { width:10px; } aside::-webkit-scrollbar-thumb { background:#f2c9dc; border-radius:10px; border:3px solid #fff; }
+</style>
+</head>
+<body>
+<nav id="riel">
+  <div id="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="9" fill="#fff" stroke="#f0d6e2" stroke-width="2"/>
+    <g fill="#e8378e"><circle cx="12" cy="12" r="4"/><circle cx="28" cy="12" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="12" cy="28" r="4"/><circle cx="28" cy="28" r="4"/></g></svg></div>
+  <div id="logo-texto">Editor</div>
+  <div id="pestanas">
+    <button class="pestana activa" data-p="casillas" title="Casillas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Casillas</button>
+    <button class="pestana" data-p="texturas" title="Texturas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Texturas</button>
+    <button class="pestana" data-p="modelos" title="Modelos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button>
+    <button class="pestana" data-p="crear" title="Crear mod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Crear</button>
+  </div>
+  <select id="idioma" title="Idioma"><option value="es">ES</option><option value="en">EN</option><option value="de">DE</option><option value="fr">FR</option></select>
+</nav>
+<div id="escena">
+<header>
+  <h1 class="titulo" id="titulo-mod">Party Mod Editor</h1>
+  <span class="chip"><i></i>Party Mod Editor</span>
+  <span id="guardado">Cargando…</span>
+</header>
+<main>
+  <aside>
+    <section id="p-casillas">
+      <div id="sin-seleccion">
+        <h2>Casillas</h2>
+        <p>Haz clic en una casilla del tablero para editarla.</p>
+        <div class="leyenda" id="leyenda"></div>
+        <label><input type="checkbox" id="ver-camino" checked> Ver puntos de camino (grises)</label>
+        <label><input type="checkbox" id="ver-cueva"> Ver las casillas de la cueva</label>
+      </div>
+      <div id="seleccion" style="display:none">
+        <h2 id="s-nombre"></h2>
+        <div id="s-eventos" class="aviso" style="display:none"></div>
+        <label>Tipo</label>
+        <select id="s-tipo"></select>
+        <div id="s-valor-caja"><label id="s-valor-texto">Casillas que avanza</label>
+          <input type="number" id="s-valor" min="1" max="20"></div>
+        <h3>Posición</h3>
+        <p style="font-size:12px">Arrastra la casilla seleccionada (el punto amarillo) para moverla. La altura se cambia aquí.</p>
+        <div class="fila">
+          <div><label>X</label><input type="number" id="s-x" step="10"></div>
+          <div><label>Altura</label><input type="number" id="s-y" step="10"></div>
+          <div><label>Z</label><input type="number" id="s-z" step="10"></div>
+        </div>
+        <h3>Siguiente casilla</h3>
+        <div id="s-conexiones"></div>
+        <h3>Casillas nuevas</h3>
+        <p id="s-nueva-nota" style="font-size:12px"></p>
+        <div class="fila">
+          <button class="boton" id="s-anadir">➕ Añadir casilla después</button>
+          <button class="boton" id="s-borrar">🗑 Borrar esta casilla</button>
+        </div>
+        <h3>Colocar automáticamente</h3>
+        <p style="font-size:12px">Reparte esta casilla y sus vecinas a la misma distancia a lo largo del camino, apoyadas en el suelo. Las casillas con eventos, los puntos grises y los cruces no se mueven.</p>
+        <button class="boton" id="s-repartir">📏 Repartir este tramo</button>
+        <p id="s-repartir-info" style="font-size:12px"></p>
+        <h3>Eventos</h3>
+        <p id="s-liana-info" style="font-size:12px"></p>
+        <div class="fila">
+          <button class="boton" id="s-liana-poner">🌿 Poner liana aquí</button>
+          <button class="boton" id="s-liana-quitar">✕ Quitar la liana</button>
+        </div>
+        <p id="s-prec-info" style="font-size:12px"></p>
+        <div class="fila">
+          <button class="boton" id="s-prec-poner">⛰ Poner precipicio aquí</button>
+          <button class="boton" id="s-prec-quitar">✕ Quitar el precipicio</button>
+        </div>
+        <p id="s-puente-info" style="font-size:12px"></p>
+        <div class="fila">
+          <button class="boton" id="s-puente-poner">🌉 Poner puente aquí</button>
+          <button class="boton" id="s-puente-quitar">✕ Quitar el puente</button>
+        </div>
+        <div style="margin-top:16px" class="fila">
+          <button class="boton" id="s-deshacer">Deshacer cambios</button>
+          <button class="boton" id="s-cerrar">Cerrar</button>
+        </div>
+      </div>
+    </section>
+    <section id="p-texturas" style="display:none">
+      <div id="detalle">
+        <h2 id="d-nombre"></h2>
+        <canvas id="d-lienzo"></canvas>
+        <label>Tono <span id="v-tono"></span></label><input type="range" id="d-tono" min="-180" max="180" value="0">
+        <label>Saturación <span id="v-sat"></span></label><input type="range" id="d-sat" min="0" max="200" value="100">
+        <label>Brillo <span id="v-bri"></span></label><input type="range" id="d-bri" min="0" max="200" value="100">
+        <div class="fila" style="margin-top:12px">
+          <button class="boton principal" id="d-aplicar">Aplicar color</button>
+          <button class="boton" id="d-subir">Subir imagen…</button>
+        </div>
+        <div class="fila" style="margin-top:6px">
+          <button class="boton" id="d-restaurar">Restaurar original</button>
+          <button class="boton" id="d-volver">Volver</button>
+        </div>
+        <input type="file" id="d-archivo" accept="image/*" style="display:none">
+        <p id="d-info" style="font-size:12px"></p>
+      </div>
+      <div id="lista-tex">
+        <h2>Texturas</h2>
+        <p>Elige una para cambiarle el color o sustituirla por tu propia imagen. En verde, las ya cambiadas.</p>
+        <input type="text" id="buscar" placeholder="Buscar (ej. t006)">
+        <div id="rejilla" style="margin-top:10px"></div>
+      </div>
+    </section>
+    <section id="p-modelos" style="display:none">
+      <div id="mod-lista">
+        <h2>Modelos nuevos</h2>
+        <p data-t="ayuda.modelos">Haz tu modelo en Blender y expórtalo con <b>Archivo › Exportar › FBX</b>, con sus texturas en la misma carpeta.
+           Medidas: de una casilla a la siguiente hay unos 2,8 metros de Blender.</p>
+        <p style="font-size:12px" data-t="ayuda.modelos2">Sin esqueleto ni animaciones. En la carpeta <i>modelos\ejemplo</i> tienes un árbol para probar.</p>
+        <button class="boton principal" id="importar" style="width:100%">Importar modelo (.fbx)…</button>
+        <p id="importar-info" style="font-size:13px"></p>
+        <h3>Tus modelos</h3>
+        <div id="mis-modelos"></div>
+        <h3>Colocados en el tablero <span id="cuantos"></span></h3>
+        <div id="colocados"></div>
+      </div>
+      <div id="mod-sel" style="display:none">
+        <h2 id="m-nombre"></h2>
+        <p style="font-size:12px">Arrastra el cuadrado amarillo seleccionado para moverlo.</p>
+        <div class="fila">
+          <div><label>X</label><input type="number" id="m-x" step="10"></div>
+          <div><label>Altura</label><input type="number" id="m-y" step="10"></div>
+          <div><label>Z</label><input type="number" id="m-z" step="10"></div>
+        </div>
+        <label>Giro (grados) <span id="v-giro"></span></label><input type="range" id="m-giro" min="-180" max="180" step="5">
+        <label>Tamaño <span id="v-tam"></span></label><input type="range" id="m-tam" min="0.1" max="5" step="0.05">
+        <div class="fila" style="margin-top:14px">
+          <button class="boton" id="m-duplicar">Duplicar</button>
+          <button class="boton" id="m-borrar">Quitar</button>
+          <button class="boton" id="m-cerrar">Cerrar</button>
+        </div>
+      </div>
+    </section>
+    <section id="p-crear" style="display:none">
+      <h2>Crear e instalar el mod</h2>
+      <h3>Tu mod</h3>
+      <p style="font-size:13px">Así se verá tu mod en PartyLauncher.</p>
+      <label>Nombre</label><input type="text" id="mod-nombre" maxlength="60" placeholder="Mi mod del tablero">
+      <div class="fila">
+        <div><label>Autor</label><input type="text" id="mod-autor" maxlength="40"></div>
+        <div><label>Versión</label><input type="text" id="mod-version" maxlength="12" placeholder="1.0.0"></div>
+      </div>
+      <label>Descripción</label><input type="text" id="mod-descripcion" maxlength="200">
+      <p>Junta tus casillas, texturas y cambios de Blender, crea el mod y lo instala en PartyLauncher.</p>
+      <div class="aviso">Antes, cierra PartyLauncher. Se abrirá solo al terminar, con el mod instalado.</div>
+      <button class="boton principal" id="construir" style="width:100%;padding:12px">Crear e instalar</button>
+      <pre id="salida" style="display:none"></pre>
+      <h3>Modelo 3D</h3>
+      <p id="nota-blender"></p>
+      <h3>Tu disco de Wii Party</h3>
+      <p style="font-size:13px">El mod se fabrica a partir de tu propio disco (europeo, SUPP01): ni el editor ni el mod llevan archivos del juego.</p>
+      <div id="disco-actual" class="tarjeta-base"></div>
+      <button class="boton" id="disco-elegir" style="width:100%;margin-top:8px">💿 Cambiar disco…</button>
+      <h3>Mapa base</h3>
+      <p style="font-size:13px" data-t="ayuda.base">El mapa del que parte tu mod. Puede ser el original o uno ya modificado
+        (un <b>map.brres.lz</b> de otro mod, un <b>map.brres</b> o un disco <b>ISO/RVZ</b> modificado).
+        Tus cambios se hacen encima de él.</p>
+      <div id="base-actual" class="tarjeta-base"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="boton" id="base-elegir" style="flex:1">📂 Elegir mapa modificado…</button>
+        <button class="boton" id="base-quitar" style="display:none">Volver al original</button>
+      </div>
+      <div id="base-problemas" class="aviso" style="display:none"></div>
+    </section>
+  </aside>
+  <div id="vista">
+    <canvas id="lienzo"></canvas>
+    <div id="etiqueta"></div>
+    <div id="ayuda3d">Botón izquierdo: girar · Derecho: desplazar · Rueda: zoom · Clic en una casilla: seleccionar</div>
+  </div>
+</main>
+</div>
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const COLORES = {0:[.35,.6,1], 1:[.3,.85,.45], 2:[1,.35,.35], 3:[1,.6,.15], 4:[.7,.4,1], 5:[.65,.45,.25],
+                 6:[.3,.9,.95], 7:[.15,.15,.15], 8:[1,.45,.8], 9:[.6,.6,.6], 10:[.6,.6,.6], 11:[.9,.3,0]};
+let E = null, casillas = {}, proyecto = {casillas:{}, conexiones:{}}, seleccion = null, eligiendo = null, version = Date.now();
+
+// ---------- matrices (columnas) ----------
+const M = {
+  persp(f, a, n, l) { const t = 1 / Math.tan(f / 2); return [t/a,0,0,0, 0,t,0,0, 0,0,(l+n)/(n-l),-1, 0,0,2*l*n/(n-l),0]; },
+  mul(a, b) { const r = new Array(16).fill(0); for (let i=0;i<4;i++) for (let j=0;j<4;j++) for (let k=0;k<4;k++) r[j*4+i] += a[k*4+i]*b[j*4+k]; return r; },
+  mirar(o, d, u) { const z = norm(sub(o, d)), x = norm(cruz(u, z)), y = cruz(z, x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -punto(x,o),-punto(y,o),-punto(z,o),1]; },
+  inv(m) { // inversa general 4x4
+    const r = new Array(16), [a00,a01,a02,a03,a10,a11,a12,a13,a20,a21,a22,a23,a30,a31,a32,a33] = m;
+    const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,
+          b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
+    const d = 1/(b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06);
+    r[0]=(a11*b11-a12*b10+a13*b09)*d; r[1]=(a02*b10-a01*b11-a03*b09)*d; r[2]=(a31*b05-a32*b04+a33*b03)*d; r[3]=(a22*b04-a21*b05-a23*b03)*d;
+    r[4]=(a12*b08-a10*b11-a13*b07)*d; r[5]=(a00*b11-a02*b08+a03*b07)*d; r[6]=(a32*b02-a30*b05-a33*b01)*d; r[7]=(a20*b05-a22*b02+a23*b01)*d;
+    r[8]=(a10*b10-a11*b08+a13*b06)*d; r[9]=(a01*b08-a00*b10-a03*b06)*d; r[10]=(a30*b04-a31*b02+a33*b00)*d; r[11]=(a21*b02-a20*b04-a23*b00)*d;
+    r[12]=(a11*b07-a10*b09-a12*b06)*d; r[13]=(a00*b09-a01*b07+a02*b06)*d; r[14]=(a31*b01-a30*b03-a32*b00)*d; r[15]=(a20*b03-a21*b01+a22*b00)*d;
+    return r; },
+};
+const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]], punto = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cruz = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v/l); };
+
+// ---------- WebGL ----------
+const lienzo = $("#lienzo"), gl = lienzo.getContext("webgl2", {antialias:true});
+function programa(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const sh = gl.createShader(t); gl.shaderSource(sh, "#version 300 es\nprecision highp float;\n" + s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(sh);
+    gl.attachShader(p, sh);
+  }
+  gl.linkProgram(p); return p;
+}
+const progTex = programa(
+  "in vec3 p; in vec2 t; uniform mat4 m; uniform mat4 o; out vec2 vt; out float h; void main(){ vt=t; vec4 w=o*vec4(p,1); h=w.y; gl_Position=m*w; }",
+  "in vec2 vt; in float h; uniform sampler2D s; out vec4 c; void main(){ vec4 k=texture(s,vt); if(k.a<0.45) discard; c=vec4(k.rgb*(0.82+0.18*clamp(h/1500.0,0.0,1.0)),1); }");
+const progCol = programa(
+  "in vec3 p; in vec4 col; uniform mat4 m; uniform float tam; out vec4 vc; void main(){ vc=col; gl_Position=m*vec4(p,1); gl_PointSize=tam*col.a; }",
+  "in vec4 vc; uniform bool redondo; out vec4 c; void main(){ if(redondo){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5) discard; c=vec4(vc.rgb*(r>0.38?0.25:1.0),1); } else c=vec4(vc.rgb,1); }");
+const progCas = programa( // casillas: el dibujo de su tipo
+  "in vec3 p; in vec2 t; uniform mat4 m; uniform mat4 o; out vec2 vt; void main(){ vt=t; gl_Position=m*o*vec4(p,1); }",
+  "in vec2 vt; uniform sampler2D s; uniform vec3 tinte; uniform float mezcla; out vec4 c; void main(){ c=vec4(mix(texture(s,vt).rgb,tinte,mezcla),1); }");
+const texturasGL = {}, grupos = [];
+function cargarTextura(nombre, src) {
+  const img = new Image();
+  img.onload = () => {
+    const t = texturasGL[nombre] || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    texturasGL[nombre] = t; pintar();
+  };
+  img.src = src || `/tex/${nombre}.png?v=${version}`;
+}
+function buffer(datos) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.DYNAMIC_DRAW); return b; }
+function atributo(prog, nombre, buf, n) { const l = gl.getAttribLocation(prog, nombre); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); }
+
+// ---------- camara ----------
+const cam = {objetivo:[-1500, 300, 500], giro:0.6, inclinacion:0.9, distancia:11000};
+let matriz = null;
+function camaraPos() {
+  return [cam.objetivo[0] + cam.distancia*Math.cos(cam.inclinacion)*Math.sin(cam.giro),
+          cam.objetivo[1] + cam.distancia*Math.sin(cam.inclinacion),
+          cam.objetivo[2] + cam.distancia*Math.cos(cam.inclinacion)*Math.cos(cam.giro)];
+}
+function pintar() {
+  if (pintar.pend) return; pintar.pend = true;
+  requestAnimationFrame(() => { pintar.pend = false; dibujar(); });
+}
+function dibujar() {
+  const w = lienzo.clientWidth * devicePixelRatio, h = lienzo.clientHeight * devicePixelRatio;
+  if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(.47, .7, .9, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  matriz = M.mul(M.persp(0.9, w/h, 30, 80000), M.mirar(camaraPos(), cam.objetivo, [0,1,0]));
+  gl.useProgram(progTex); gl.uniformMatrix4fv(gl.getUniformLocation(progTex, "m"), false, matriz);
+  const uo = gl.getUniformLocation(progTex, "o");
+  gl.uniformMatrix4fv(uo, false, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  const pintarGrupos = (lista, prefijo) => {
+    for (const g of lista) {
+      if (!texturasGL[prefijo + g.tex]) continue;
+      gl.bindTexture(gl.TEXTURE_2D, texturasGL[prefijo + g.tex]);
+      atributo(progTex, "p", g.bp, 3); atributo(progTex, "t", g.bt, 2);
+      gl.drawArrays(gl.TRIANGLES, 0, g.n);
+    }
+  };
+  pintarGrupos(grupos, "");
+  for (const c of proyecto.colocados || []) {
+    const mg = modelosGL[c.modelo]; if (!mg) continue;
+    const a = (c.giro || 0) * Math.PI / 180, s = c.escala || 1, co = Math.cos(a) * s, si = Math.sin(a) * s;
+    gl.uniformMatrix4fv(uo, false, [co,0,-si,0, 0,s,0,0, si,0,co,0, c.pos[0],c.pos[1],c.pos[2],1]);
+    pintarGrupos(mg, c.modelo + ":");
+  }
+  dibujarFormas();
+  dibujarCasillas();
+}
+// --- Casillas como en el juego: su forma y el dibujo de su tipo ---
+let formas = {};
+const TEX_TIPO = {0: 500, 2: 504, 3: 505, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
+function texturaTipo(c, a) {
+  if (a.tipo === 1) return {4: 501, 5: 502, 6: 503}[a.valor] || 501;
+  if (a.tipo === 4) {
+    const ev = c.eventos.join(" ");
+    return ev.includes("iwao_blue") ? 508 : ev.includes("iwao_red") ? 509 : ev.includes("volcano") ? 507 : 514;
+  }
+  return TEX_TIPO[a.tipo] ?? 500;
+}
+async function cargarFormas() {
+  const datos = await (await fetch("/api/casillas3d")).json();
+  for (const f of Object.values(formas)) { gl.deleteBuffer(f.bp); gl.deleteBuffer(f.bt); }
+  formas = {};
+  for (const [n, d] of Object.entries(datos)) formas[n] = {giro: d.giro, n: d.pos.length/3, bp: buffer(d.pos), bt: buffer(d.uv)};
+  for (let i = 500; i <= 514; i++) if (!(`casilla:${i}` in texturasGL)) { texturasGL[`casilla:${i}`] = null; cargarTextura(`casilla:${i}`, `/tex-casilla/mr001_t${i}.png`); }
+  pintar();
+}
+function dibujarFormas() {
+  if (!texturasGL["casilla:500"]) return;
+  gl.useProgram(progCas); gl.uniformMatrix4fv(gl.getUniformLocation(progCas, "m"), false, matriz);
+  const uo = gl.getUniformLocation(progCas, "o"), ut = gl.getUniformLocation(progCas, "tinte"), um = gl.getUniformLocation(progCas, "mezcla");
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -8);
+  const t = performance.now() / 1000;
+  for (const c of Object.values(casillas)) {
+    const f = formas[c.nombre]; if (!f || !visible(c)) continue;
+    const a = actual(c), tex = texturasGL[`casilla:${texturaTipo(c, a)}`]; if (!tex) continue;
+    const g = f.giro, sel = c.nombre === seleccion;
+    gl.uniformMatrix4fv(uo, false, [g[0],g[3],g[6],0, g[1],g[4],g[7],0, g[2],g[5],g[8],0, a.pos[0],a.pos[1] + 3,a.pos[2],1]);
+    gl.uniform3f(ut, 1, 0.95, 0.2); gl.uniform1f(um, sel ? 0.25 + 0.15 * Math.sin(t * 5) : 0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    atributo(progCas, "p", f.bp, 3); atributo(progCas, "t", f.bt, 2);
+    gl.drawArrays(gl.TRIANGLES, 0, f.n);
+  }
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  if (seleccion && formas[seleccion]) pintar(); // la seleccionada parpadea
+}
+function visible(c) {
+  if (c.zona === "cueva" && !$("#ver-cueva").checked) return false;
+  if (c.tipo === 10 && !$("#ver-camino").checked && c.nombre !== seleccion) return false;
+  return true;
+}
+const actual = c => ({ tipo: proyecto.casillas[c.nombre]?.tipo ?? c.tipo, valor: proyecto.casillas[c.nombre]?.valor ?? c.valor,
+                       pos: proyecto.casillas[c.nombre]?.pos ?? c.pos });
+const destino = k => proyecto.conexiones[k.nombre] ?? k.destino;
+function dibujarCasillas() {
+  const pos = [], col = [], lin = [], lcol = [];
+  for (const c of Object.values(casillas)) {
+    if (!visible(c)) continue;
+    const a = actual(c), color = COLORES[a.tipo] || [1,1,1], sel = c.nombre === seleccion;
+    if (!formas[c.nombre] || !texturasGL["casilla:500"] || sel) {
+      pos.push(a.pos[0], a.pos[1] + 40, a.pos[2]);
+      col.push(...(sel ? [1,1,0] : color), c.tipo === 10 ? 0.55 : sel ? (formas[c.nombre] ? 0.7 : 1.5) : 1);
+    }
+    for (const k of c.conexiones) {
+      const d = casillas[destino(k)]; if (!d) continue;
+      const b = actual(d).pos, cambiado = proyecto.conexiones[k.nombre] !== undefined;
+      const lc = cambiado ? [1,.85,0] : [1,1,1];
+      lin.push(a.pos[0], a.pos[1] + 40, a.pos[2], b[0], b[1] + 40, b[2]); lcol.push(...lc, 1, ...lc, 1);
+    }
+  }
+  gl.useProgram(progCol); gl.uniformMatrix4fv(gl.getUniformLocation(progCol, "m"), false, matriz);
+  gl.disable(gl.DEPTH_TEST);
+  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 0);
+  atributo(progCol, "p", buffer(lin), 3); atributo(progCol, "col", buffer(lcol), 4); gl.drawArrays(gl.LINES, 0, lin.length/3);
+  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 1);
+  gl.uniform1f(gl.getUniformLocation(progCol, "tam"), 16 * devicePixelRatio);
+  atributo(progCol, "p", buffer(pos), 3); atributo(progCol, "col", buffer(col), 4); gl.drawArrays(gl.POINTS, 0, pos.length/3);
+  dibujarLianas();
+  if (pestana !== "modelos" || !(proyecto.colocados || []).length) return;
+  const mp = [], mc = [];
+  proyecto.colocados.forEach((c, i) => { mp.push(c.pos[0], c.pos[1], c.pos[2]); mc.push(...(i === modSel ? [1,1,1] : [1,.85,0]), i === modSel ? 1.2 : 0.9); });
+  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 0);
+  atributo(progCol, "p", buffer(mp), 3); atributo(progCol, "col", buffer(mc), 4); gl.drawArrays(gl.POINTS, 0, mp.length/3);
+}
+// --- Lianas extra (el reto de tarzan1 en otra casilla) ---
+const VERDE = [0.2, 1, 0.35], NARANJA = [1, 0.5, 0.1];
+function precipicioEn(n) { return (proyecto.precipicios || []).find(l => l.casilla === n); }
+function puenteEn(n) { return (proyecto.puentes || []).find(l => l.casilla === n); }
+const retoEn = n => lianaEn(n) || precipicioEn(n) || puenteEn(n);
+function geoPuente(n) { // como eventos.puente(): recto hacia la siguiente casilla, tan largo como el original
+  const sig = siguientesDe(n)[0]; if (!sig || !casillas[sig]) return null;
+  const a = actual(casillas[n]).pos, b = actual(casillas[sig]).pos;
+  let dx = b[0] - a[0], dz = b[2] - a[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  const P = E.puente, y = a[1], ini = [a[0] + dx*P.antes, y, a[2] + dz*P.antes];
+  const fin = [ini[0] + dx*P.vano, y, ini[2] + dz*P.vano];
+  return {ini, fin, otra: [fin[0] + dx*P.despues, y, fin[2] + dz*P.despues], sig, dx, dz};
+}
+function lianaEn(n) { return (proyecto.lianas || []).find(l => l.casilla === n); }
+function posLiana(n) { // como eventos.py: por el camino, E.liana.distancia por delante y E.liana.altura por encima
+  let p = actual(casillas[n]).pos, actualN = n, falta = E.liana.distancia;
+  for (let i = 0; i < 200; i++) {
+    const s = siguientesDe(actualN)[0]; if (!s || !casillas[s]) break;
+    const q = actual(casillas[s]).pos, d = Math.hypot(q[0]-p[0], q[1]-p[1], q[2]-p[2]);
+    if (d >= falta) { const t = falta / d; p = p.map((v, k) => v + (q[k] - v) * t); break; }
+    falta -= d; p = q; actualN = s;
+  }
+  return [p[0], p[1] + E.liana.altura, p[2]];
+}
+function caminoDelante(n, pasos = E.liana.pasos) { // casillas normales seguidas delante
+  let s = n;
+  for (let k = 0; k < pasos; k++) {
+    const sig = siguientesDe(s); s = sig[0];
+    if (!s || !casillas[s] || casillas[s].tipo === 9 || casillas[s].tipo === 10 || sig.length !== 1) return {cuantas: k, para: s};
+  }
+  return {cuantas: pasos, para: null};
+}
+function dibujarLianas() {
+  const lin = [], lc = [], pts = [], pc = [];
+  for (const l of proyecto.lianas || []) {
+    const c = casillas[l.casilla]; if (!c || !visible(c)) continue;
+    const a = actual(c).pos, v = posLiana(l.casilla), sel = l.casilla === seleccion;
+    const col = sel ? [1, 1, 0.4] : VERDE;
+    lin.push(v[0], v[1], v[2], v[0], v[1] - E.liana.altura + 60, v[2]); lc.push(...col, 1, ...col, 1); // la cuerda
+    lin.push(a[0], a[1] + 40, a[2], v[0], v[1] - E.liana.altura + 60, v[2]); lc.push(...col, .5, ...col, .5); // de la casilla a la cuerda
+    pts.push(...v); pc.push(...col, 1.3);
+  }
+  for (const l of proyecto.precipicios || []) { // precipicio: un pico naranja sobre la casilla
+    const c = casillas[l.casilla]; if (!c || !visible(c)) continue;
+    const a = actual(c).pos, sel = l.casilla === seleccion, col = sel ? [1, 1, 0.4] : NARANJA;
+    const pico = [a[0], a[1] + 260, a[2]];
+    for (const [dx, dz] of [[90, 0], [-90, 0], [0, 90], [0, -90]]) {
+      lin.push(a[0] + dx, a[1] + 40, a[2] + dz, ...pico); lc.push(...col, 1, ...col, 1);
+    }
+    pts.push(...pico); pc.push(...col, 1.3);
+  }
+  for (const l of proyecto.puentes || []) { // puente: cuerdas y tablas marrones, con su curva
+    const c = casillas[l.casilla]; if (!c || !visible(c)) continue;
+    const g = geoPuente(l.casilla); if (!g) continue;
+    const sel = l.casilla === seleccion, col = sel ? [1, 1, 0.4] : [0.62, 0.38, 0.18];
+    const px = -g.dz * 70, pz = g.dx * 70, N = Math.round(E.puente.vano / 80);
+    const punto = t => [g.ini[0] + (g.fin[0]-g.ini[0])*t, g.ini[1] + 30 - 120*4*t*(1-t), g.ini[2] + (g.fin[2]-g.ini[2])*t];
+    for (let i = 0; i <= N; i++) {
+      const q = punto(i / N);
+      lin.push(q[0] - px, q[1], q[2] - pz, q[0] + px, q[1], q[2] + pz); lc.push(...col, 1, ...col, 1); // tabla
+      if (i < N) {
+        const r = punto((i + 1) / N);
+        for (const s of [-1, 1]) { lin.push(q[0] + s*px, q[1] + 60, q[2] + s*pz, r[0] + s*px, r[1] + 60, r[2] + s*pz); lc.push(...col, 1, ...col, 1); }
+      }
+    }
+    const a = actual(c).pos;
+    lin.push(a[0], a[1] + 40, a[2], g.ini[0], g.ini[1] + 30, g.ini[2]); lc.push(...col, .5, ...col, .5);
+  }
+  if (!lin.length) return;
+  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 0);
+  atributo(progCol, "p", buffer(lin), 3); atributo(progCol, "col", buffer(lc), 4); gl.drawArrays(gl.LINES, 0, lin.length/3);
+  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 1);
+  atributo(progCol, "p", buffer(pts), 3); atributo(progCol, "col", buffer(pc), 4); gl.drawArrays(gl.POINTS, 0, pts.length/3);
+}
+function mostrarLiana(c) {
+  const aqui = lianaEn(c.nombre), usadas = (proyecto.lianas || []).length;
+  const puede = c.zona === "isla" && !c.eventos.length && !precipicioEn(c.nombre) && !puenteEn(c.nombre);
+  $("#s-liana-poner").style.display = puede && !aqui ? "" : "none";
+  $("#s-liana-quitar").style.display = aqui ? "" : "none";
+  $("#s-liana-poner").disabled = usadas >= E.liana.maximo;
+  let texto;
+  if (aqui) texto = tr("Aquí hay una liana extra (la cuerda verde del mapa): al pasar o caer en esta casilla, el jugador tira un dado y la liana lo lleva ese número de casillas hacia delante. El árbol sale junto a la cuerda.");
+  else if (!puede) texto = c.zona !== "isla" ? tr("En la cueva no se pueden poner lianas.") :
+    precipicioEn(c.nombre) || puenteEn(c.nombre) ? "" : tr("Esta casilla ya tiene un evento del juego: elige otra para la liana.");
+  else texto = tr("Pon aquí el reto de la liana (como el de tarzan1). Lianas extra: {n} de {max}", {n: usadas, max: E.liana.maximo}) +
+    (usadas >= E.liana.maximo ? tr(" (ya están todas: quita una para poner otra).") : ".");
+  if (aqui || puede) {
+    const d = caminoDelante(c.nombre);
+    if (d.cuantas < E.liana.pasos) texto += " " + tr("⚠ Delante solo hay {n} casillas normales seguidas: con un dado alto el jugador acabaría en {fin}. Mejor elige una casilla con al menos {pasos} normales delante.",
+      {n: d.cuantas, pasos: E.liana.pasos, fin: d.para ? d.para + (casillas[d.para]?.tipo === 10 ? tr(" (un punto gris)") : tr(" (un cruce)")) : tr("el final")});
+  }
+  $("#s-liana-info").textContent = texto;
+  mostrarPrecipicio(c);
+}
+function mostrarPrecipicio(c) {
+  const aqui = precipicioEn(c.nombre), usados = (proyecto.precipicios || []).length;
+  const puede = c.zona === "isla" && !c.eventos.length && !lianaEn(c.nombre) && !puenteEn(c.nombre);
+  $("#s-prec-poner").style.display = puede && !aqui ? "" : "none";
+  $("#s-prec-quitar").style.display = aqui ? "" : "none";
+  $("#s-prec-poner").disabled = usados >= E.precipicio.maximo;
+  let texto = "";
+  if (aqui) texto = tr("Aquí hay un precipicio extra (el pico naranja del mapa): al pasar, el jugador tira el dado para cruzar el borde. Si falla, cae a la cueva del volcán.");
+  else if (puede) texto = tr("O pon aquí el reto del precipicio (como el de cliff1): si fallas la tirada, caes a la cueva del volcán. Precipicios extra: {n} de {max}.", {n: usados, max: E.precipicio.maximo});
+  if (aqui || puede) {
+    const d = caminoDelante(c.nombre, E.precipicio.pasos);
+    if (d.cuantas < E.precipicio.pasos) texto += " " + tr("⚠ Delante solo hay {n} casillas normales seguidas; mejor una casilla con {pasos}.", {n: d.cuantas, pasos: E.precipicio.pasos});
+  }
+  $("#s-prec-info").textContent = texto;
+  mostrarPuente(c);
+}
+function mostrarPuente(c) {
+  const aqui = puenteEn(c.nombre), usados = (proyecto.puentes || []).length;
+  const sigs = siguientesDe(c.nombre), sig = sigs[0] && casillas[sigs[0]];
+  const puede = c.zona === "isla" && !c.eventos.length && !lianaEn(c.nombre) && !precipicioEn(c.nombre)
+    && sigs.length === 1 && sig && !sig.eventos.length;
+  $("#s-puente-poner").style.display = puede && !aqui ? "" : "none";
+  $("#s-puente-quitar").style.display = aqui ? "" : "none";
+  $("#s-puente-poner").disabled = usados >= E.puente.maximo;
+  let texto = "";
+  if (aqui) {
+    texto = tr("Aquí empieza un puente colgante (las tablas marrones): al pasar, el jugador lo cruza andando hasta {sig}.", {sig: sigs[0]});
+    const g = geoPuente(c.nombre);
+    if (g && Math.hypot(...[0, 2].map(k => g.otra[k] - actual(sig).pos[k])) > 80)
+      texto += " " + tr("⚠ {sig} ya no está al final del puente: quita el puente y vuelve a ponerlo para colocarla.", {sig: sigs[0]});
+  } else if (puede) texto = tr("O pon aquí un puente colgante (como el de bridge1) hacia {sig}: mide siempre lo mismo que el original ({largo} de largo), así que {sig} se moverá al otro lado. Va mejor sobre un punto gris del camino. Puentes extra: {n} de {max}.", {sig: sigs[0], largo: Math.round(E.puente.vano), n: usados, max: E.puente.maximo});
+  $("#s-puente-info").textContent = texto;
+}
+$("#s-puente-poner").onclick = () => {
+  if (proyecto.puentes.length >= E.puente.maximo || retoEn(seleccion)) return;
+  const g = geoPuente(seleccion); if (!g) return;
+  proyecto.puentes.push({casilla: seleccion});
+  cambiar(g.sig, {pos: g.otra.map(v => Math.round(v * 10) / 10)});
+};
+$("#s-puente-quitar").onclick = () => {
+  proyecto.puentes = proyecto.puentes.filter(l => l.casilla !== seleccion);
+  mostrarSeleccion(); guardarPronto(); pintar();
+};
+$("#s-prec-poner").onclick = () => {
+  if (proyecto.precipicios.length >= E.precipicio.maximo || precipicioEn(seleccion) || lianaEn(seleccion)) return;
+  proyecto.precipicios.push({casilla: seleccion});
+  mostrarSeleccion(); guardarPronto(); pintar();
+};
+$("#s-prec-quitar").onclick = () => {
+  proyecto.precipicios = proyecto.precipicios.filter(l => l.casilla !== seleccion);
+  mostrarSeleccion(); guardarPronto(); pintar();
+};
+$("#s-liana-poner").onclick = () => {
+  if (proyecto.lianas.length >= E.liana.maximo || lianaEn(seleccion)) return;
+  proyecto.lianas.push({casilla: seleccion});
+  mostrarSeleccion(); guardarPronto(); pintar();
+};
+$("#s-liana-quitar").onclick = () => {
+  proyecto.lianas = proyecto.lianas.filter(l => l.casilla !== seleccion);
+  mostrarSeleccion(); guardarPronto(); pintar();
+};
+function modeloEn(x, y) {
+  let mejor = null, dist = 14;
+  (proyecto.colocados || []).forEach((c, i) => {
+    const s = aPantalla(c.pos); if (!s) return;
+    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; mejor = i; }
+  });
+  return mejor;
+}
+function alturaCerca(x, y) { // altura de la casilla que se ve mas cerca del raton
+  let mejor = null, dist = Infinity;
+  for (const c of Object.values(casillas)) {
+    if (c.zona === "cueva") continue;
+    const p = actual(c).pos, s = aPantalla(p); if (!s) continue;
+    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; mejor = p[1]; }
+  }
+  return mejor ?? 0;
+}
+function aPantalla(p) {
+  const m = matriz, x = m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], y = m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], w = m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
+  if (w <= 0) return null;
+  return [(x/w*0.5+0.5)*lienzo.clientWidth, (1-(y/w*0.5+0.5))*lienzo.clientHeight];
+}
+function casillaEn(x, y) {
+  let mejor = null, dist = 14;
+  for (const c of Object.values(casillas)) {
+    if (!visible(c)) continue;
+    const p = actual(c).pos, s = aPantalla([p[0], p[1]+40, p[2]]); if (!s) continue;
+    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; mejor = c; }
+  }
+  return mejor;
+}
+function rayoAPlano(x, y, altura) { // punto del plano horizontal bajo el raton
+  const inv = M.inv(matriz), nx = x/lienzo.clientWidth*2-1, ny = 1-y/lienzo.clientHeight*2;
+  const des = v => { const r = [0,1,2,3].map(i => inv[i]*v[0]+inv[4+i]*v[1]+inv[8+i]*v[2]+inv[12+i]*v[3]); return r.slice(0,3).map(c => c/r[3]); };
+  const a = des([nx,ny,-1,1]), b = des([nx,ny,1,1]), t = (altura - a[1]) / (b[1] - a[1]);
+  return t > 0 ? [a[0]+(b[0]-a[0])*t, altura, a[2]+(b[2]-a[2])*t] : null;
+}
+
+// ---------- raton ----------
+let arrastre = null;
+lienzo.addEventListener("contextmenu", e => e.preventDefault());
+lienzo.addEventListener("mousedown", e => {
+  const r = lienzo.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const c = e.button === 0 && pestana !== "modelos" ? casillaEn(x, y) : null;
+  const mi = e.button === 0 && pestana === "modelos" && !colocando ? modeloEn(x, y) : null;
+  arrastre = {x: e.clientX, y: e.clientY, boton: e.button, movido: false,
+              mover: c && c.nombre === seleccion && !eligiendo ? c : null,
+              moverModelo: mi !== null && mi === modSel ? mi : null};
+});
+addEventListener("mousemove", e => {
+  const r = lienzo.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (!arrastre) {
+    const c = e.target === lienzo ? casillaEn(x, y) : null, et = $("#etiqueta");
+    et.style.display = c ? "block" : "none";
+    if (c) { et.textContent = `${c.nombre} · ${nombreTipo(actual(c).tipo)}`; et.style.left = x+14+"px"; et.style.top = y+6+"px"; }
+    lienzo.style.cursor = c ? "pointer" : "default";
+    return;
+  }
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) arrastre.movido = true;
+  if (arrastre.moverModelo !== null) {
+    const m = proyecto.colocados[arrastre.moverModelo], p = rayoAPlano(x, y, m.pos[1]);
+    if (p) { m.pos = [Math.round(p[0]), m.pos[1], Math.round(p[2])]; pintar(); }
+    return;
+  }
+  if (arrastre.mover) {
+    const a = actual(arrastre.mover), p = rayoAPlano(x, y, a.pos[1] + 40);
+    if (p) cambiar(arrastre.mover.nombre, {pos: apoyar([Math.round(p[0]), a.pos[1], Math.round(p[2])])}, false);
+    return;
+  }
+  arrastre.x = e.clientX; arrastre.y = e.clientY;
+  if (arrastre.boton === 0) {
+    cam.giro -= dx * 0.006; cam.inclinacion = Math.min(1.5, Math.max(0.05, cam.inclinacion + dy * 0.006));
+  } else {
+    const k = cam.distancia * 0.0012, s = Math.sin(cam.giro), co = Math.cos(cam.giro);
+    cam.objetivo[0] -= (dx*co - dy*s) * k; cam.objetivo[2] -= (-dx*s - dy*co) * k;
+  }
+  pintar();
+});
+addEventListener("mouseup", e => {
+  if (!arrastre) return;
+  const a = arrastre; arrastre = null;
+  if (a.mover && a.movido) { guardarPronto(); mostrarSeleccion(); return; }
+  if (a.moverModelo !== null && a.movido) { guardarPronto(); mostrarModelo(); return; }
+  if (a.movido || a.boton !== 0 || e.target !== lienzo) return;
+  const r = lienzo.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (pestana === "modelos") {
+    if (colocando) {
+      const p = rayoAPlano(mx, my, alturaCerca(mx, my));
+      if (p) {
+        proyecto.colocados.push({modelo: colocando, pos: p.map(Math.round), giro: 0, escala: 1});
+        modSel = proyecto.colocados.length - 1; guardarPronto();
+      }
+      colocando = null; lienzo.style.outline = "";
+    } else modSel = modeloEn(mx, my);
+    mostrarModelo(); pintar(); return;
+  }
+  const c = casillaEn(mx, my);
+  if (eligiendo) {
+    if (c) { proyecto.conexiones[eligiendo] = c.nombre; limpiar(); guardarPronto(); }
+    eligiendo = null; lienzo.style.outline = ""; mostrarSeleccion(); return;
+  }
+  seleccionar(c ? c.nombre : null);
+});
+lienzo.addEventListener("wheel", e => { e.preventDefault(); cam.distancia = Math.min(40000, Math.max(400, cam.distancia * Math.exp(e.deltaY * 0.001))); pintar(); }, {passive:false});
+addEventListener("resize", pintar);
+
+// ---------- casillas ----------
+function seleccionar(n) {
+  seleccion = n; mostrarSeleccion(); pintar();
+  if (n) { const p = actual(casillas[n]).pos; cam.objetivo = [p[0], p[1], p[2]]; }
+}
+function mostrarSeleccion() {
+  $("#sin-seleccion").style.display = seleccion ? "none" : "";
+  $("#seleccion").style.display = seleccion ? "" : "none";
+  if (!seleccion) return;
+  const c = casillas[seleccion], a = actual(c);
+  $("#s-nombre").textContent = `${c.nombre} (${tr(c.zona)})${c.nueva ? " — " + tr("nueva") : ""}`;
+  const cuantas = (proyecto.nuevas || []).length;
+  $("#s-anadir").style.display = c.copiable ? "" : "none";
+  $("#s-borrar").style.display = c.nueva ? "" : "none";
+  $("#s-anadir").disabled = cuantas >= E.maximo_casillas;
+  $("#s-nueva-nota").textContent = c.copiable
+    ? tr("«Añadir» pone una casilla nueva entre esta y la siguiente ({n} de {max} usadas). Luego arrástrala donde quieras.", {n: cuantas, max: E.maximo_casillas})
+    : tr("Desde esta casilla no se puede añadir otra: elige una casilla normal que tenga un solo camino.");
+  const tipo = $("#s-tipo"), opciones = c.opciones.length ? c.opciones : [c.tipo];
+  tipo.innerHTML = opciones.map(o => `<option value="${o}">${nombreTipo(o)}${o === c.tipo ? " (" + tr("original") + ")" : ""}</option>`).join("");
+  tipo.value = a.tipo; tipo.disabled = !c.opciones.length;
+  const avisos = [];
+  if (c.eventos.length) avisos.push(tr("Esta casilla tiene un evento del juego ({eventos}). Su tipo no se puede cambiar, y si la mueves el evento podría fallar.", {eventos: c.eventos.join(", ")}));
+  else if (!c.opciones.length) avisos.push(tr("El tipo de esta casilla no se puede cambiar."));
+  if (c.tipo === 10) avisos.push(tr("Es un punto de camino: los jugadores pasan por aquí sin contarlo como casilla."));
+  $("#s-eventos").style.display = avisos.length ? "" : "none"; $("#s-eventos").textContent = avisos.join(" ");
+  $("#s-valor-caja").style.display = c.valor !== null && (a.tipo === 1 || a.tipo === 2) ? "" : "none";
+  $("#s-valor-texto").textContent = a.tipo === 2 ? tr("Casillas que retrocede") : tr("Casillas que avanza");
+  $("#s-valor").value = a.valor ?? "";
+  ["x","y","z"].forEach((k, i) => $("#s-"+k).value = Math.round(a.pos[i]));
+  mostrarLiana(c);
+  $("#s-conexiones").innerHTML = c.conexiones.length ? c.conexiones.map(k =>
+    `<div class="conexion"><span>${eligiendo === k.nombre ? "<b>" + tr("Haz clic en la casilla de destino…") + "</b>" :
+      `→ ${destino(k)}${proyecto.conexiones[k.nombre] ? " (" + tr("cambiado") + ")" : ""}`}</span>
+     <button class="boton" data-k="${k.nombre}">${eligiendo === k.nombre ? tr("Cancelar") : tr("Cambiar")}</button></div>`).join("")
+    : "<p>" + tr("Ninguna (final del recorrido).") + "</p>";
+  $("#s-conexiones").querySelectorAll("button").forEach(b => b.onclick = () => {
+    eligiendo = eligiendo === b.dataset.k ? null : b.dataset.k;
+    lienzo.style.outline = eligiendo ? "4px solid #e8378e" : ""; mostrarSeleccion();
+  });
+}
+function limpiar() { // quita lo que vuelve a ser como el original
+  for (const [n, c] of Object.entries(proyecto.casillas)) {
+    const o = casillas[n];
+    if (c.tipo === o.tipo) delete c.tipo;
+    if (c.valor === o.valor) delete c.valor;
+    if (c.pos && c.pos.every((v, i) => Math.abs(v - o.pos[i]) < 0.5)) delete c.pos;
+    if (!Object.keys(c).length) delete proyecto.casillas[n];
+  }
+  for (const [k, d] of Object.entries(proyecto.conexiones)) {
+    const o = Object.values(casillas).flatMap(c => c.conexiones).find(x => x.nombre === k);
+    if (!o || o.destino === d) delete proyecto.conexiones[k];
+  }
+}
+function cambiar(nombre, datos, guardar = true) {
+  proyecto.casillas[nombre] = Object.assign(proyecto.casillas[nombre] || {}, datos);
+  limpiar(); pintar(); if (guardar) { guardarPronto(); mostrarSeleccion(); }
+}
+$("#s-tipo").onchange = e => cambiar(seleccion, {tipo: +e.target.value});
+$("#s-valor").onchange = e => cambiar(seleccion, {valor: Math.max(1, Math.min(20, +e.target.value || 1))});
+["x","y","z"].forEach((k, i) => $("#s-"+k).onchange = e => {
+  const p = [...actual(casillas[seleccion]).pos]; p[i] = +e.target.value; cambiar(seleccion, {pos: p});
+});
+$("#s-deshacer").onclick = () => {
+  delete proyecto.casillas[seleccion];
+  for (const k of casillas[seleccion].conexiones) delete proyecto.conexiones[k.nombre];
+  guardarPronto(); mostrarSeleccion(); pintar();
+};
+$("#s-cerrar").onclick = () => seleccionar(null);
+async function casillaNueva(accion) {
+  clearTimeout(temporizador);
+  $("#guardado").textContent = tr("Guardando…"); $("#guardado").className = "";
+  let j;
+  try { j = await (await fetch(`/api/casilla/${accion}`, {method: "POST", body: JSON.stringify({proyecto, casilla: seleccion})})).json(); }
+  catch { caido(); return; }
+  if (!j.ok) { $("#guardado").textContent = "⚠ " + j.error; $("#guardado").className = "error"; return; }
+  await cargarEstado();
+  limpiar(); await guardar(); // quita caminos que han vuelto a ser los originales
+  seleccionar(j.nombre);
+}
+$("#s-anadir").onclick = async () => {
+  await casillaNueva("nueva");
+  if (casillas[seleccion]?.nueva) { repartir(seleccion); guardarPronto(); }
+};
+$("#s-repartir").onclick = () => { repartir(seleccion); guardarPronto(); };
+
+// ---------- suelo y reparto ----------
+const SEPARACION = 280;     // distancia normal entre casillas del juego
+let suelo = null, SOBRE_SUELO = 0;
+function prepararSuelo(escena) { // rejilla de triangulos para buscar la altura del terreno
+  const tris = [], celdas = new Map(), T = 250;
+  for (const g of escena) for (let i = 0; i + 8 < g.pos.length; i += 9) tris.push(g.pos.slice(i, i + 9));
+  tris.forEach((t, i) => {
+    const x0 = Math.floor(Math.min(t[0], t[3], t[6]) / T), x1 = Math.floor(Math.max(t[0], t[3], t[6]) / T);
+    const z0 = Math.floor(Math.min(t[2], t[5], t[8]) / T), z1 = Math.floor(Math.max(t[2], t[5], t[8]) / T);
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return; // (el mar: piezas enormes)
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+      const k = x + "," + z; if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(i);
+    }
+  });
+  suelo = {tris, celdas, T};
+  const dif = Object.values(casillas).filter(c => c.zona === "isla" && !c.nueva && c.tipo !== 10 && c.tipo !== 9)
+    .map(c => { const h = alturaSuelo(c.pos[0], c.pos[2], c.pos[1]); return h === null ? null : c.pos[1] - h; })
+    .filter(d => d !== null && Math.abs(d) < 60).sort((a, b) => a - b);
+  SOBRE_SUELO = dif.length ? dif[dif.length >> 1] : 0;
+}
+function alturaSuelo(x, z, cerca) { // altura del terreno en (x, z): la mas parecida a 'cerca'
+  if (!suelo) return null;
+  const lista = suelo.celdas.get(Math.floor(x / suelo.T) + "," + Math.floor(z / suelo.T)) || [];
+  let mejor = null;
+  for (const i of lista) {
+    const t = suelo.tris[i], ax = t[0], az = t[2], bx = t[3] - ax, bz = t[5] - az, cx = t[6] - ax, cz = t[8] - az;
+    const d = bx * cz - bz * cx; if (Math.abs(d) < 1e-6) continue;
+    const u = ((x - ax) * cz - (z - az) * cx) / d, v = (bx * (z - az) - bz * (x - ax)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const y = t[1] + u * (t[4] - t[1]) + v * (t[7] - t[1]);
+    if (mejor === null || Math.abs(y - cerca) < Math.abs(mejor - cerca)) mejor = y;
+  }
+  return mejor;
+}
+function apoyar(p) { // la misma posicion, a la altura del suelo
+  const h = alturaSuelo(p[0], p[2], p[1]);
+  return h === null || Math.abs(h + SOBRE_SUELO - p[1]) > 250 ? p : [p[0], Math.round((h + SOBRE_SUELO) * 10) / 10, p[2]];
+}
+function siguientesDe(n) { return casillas[n].conexiones.map(destino); }
+function anterioresDe(n) { return Object.values(casillas).filter(c => siguientesDe(c.nombre).includes(n)).map(c => c.nombre); }
+function fija(n) { // las que no se mueven al repartir
+  const c = casillas[n];
+  return c.eventos.length > 0 || c.tipo === 9 || c.tipo === 10 || siguientesDe(n).length !== 1 || anterioresDe(n).length !== 1;
+}
+function repartir(n) {
+  const info = $("#s-repartir-info");
+  if (fija(n)) { info.textContent = tr("Esta casilla no se puede repartir (tiene un evento, es un punto gris o un cruce)."); return; }
+  // el tramo: hasta 8 casillas a cada lado, entre dos que no se mueven. Junto a un punto gris
+  // (salida, puente...) la casilla de al lado se queda donde esta: el juego deja ahi un espacio a proposito.
+  const tramo = [n], MAX = 9;
+  let a = n; for (let i = 0; i < MAX; i++) { a = anterioresDe(a)[0]; if (fija(a) && tramo.length > 1) break; tramo.unshift(a); if (fija(a)) break; }
+  let b = n; for (let i = 0; i < MAX; i++) { b = siguientesDe(b)[0]; if (b === tramo[0]) break; if (fija(b) && tramo.length > 1 && tramo[tramo.length - 1] !== n) break; tramo.push(b); if (fija(b)) break; }
+  if (tramo.length < 3) { info.textContent = tr("No hay casillas que repartir aquí."); return; }
+  const pos = tramo.map(t => actual(casillas[t]).pos);
+  const largos = [0];
+  for (let i = 1; i < pos.length; i++) largos.push(largos[i - 1] + Math.hypot(pos[i][0] - pos[i - 1][0], pos[i][2] - pos[i - 1][2]));
+  const total = largos[largos.length - 1], huecos = tramo.length - 1, paso = total / huecos;
+  const nuevas = [];
+  for (let k = 1; k < huecos; k++) { // punto a la distancia k*paso a lo largo de la linea actual
+    const s = k * paso; let i = 1; while (i < largos.length - 1 && largos[i] < s) i++;
+    const f = (s - largos[i - 1]) / Math.max(largos[i] - largos[i - 1], 1e-6), p = pos[i - 1], q = pos[i];
+    nuevas.push(apoyar([Math.round(p[0] + (q[0] - p[0]) * f), p[1] + (q[1] - p[1]) * f, Math.round(p[2] + (q[2] - p[2]) * f)]));
+  }
+  for (let k = 1; k < huecos; k++) proyecto.casillas[tramo[k]] = Object.assign(proyecto.casillas[tramo[k]] || {}, {pos: nuevas[k - 1]});
+  limpiar(); pintar(); mostrarSeleccion();
+  info.textContent = tr("Repartidas {n} casillas entre {a} y {b}: quedan a {d} de distancia", {n: huecos - 1, a: tramo[0], b: tramo[tramo.length - 1], d: Math.round(paso)}) +
+    (paso < SEPARACION * 0.75 ? " " + tr("(en el juego suelen estar a {sep}: siguen algo juntas; aleja {b} o quita alguna casilla).", {sep: SEPARACION, b: tramo[tramo.length - 1]}) : ".");
+}
+$("#s-borrar").onclick = () => { if (confirm(tr("¿Borrar la casilla {c}? Las casillas que iban a ella pasarán a ir a la siguiente.", {c: seleccion}))) casillaNueva("borrar"); };
+$("#ver-camino").onchange = $("#ver-cueva").onchange = pintar;
+
+let temporizador = null, guardando = false, ultimoCambio = "";
+// Cambios hechos desde fuera (la IA por MCP): el editor se recarga solo
+async function recargar(mensaje) {
+  await cargarEstado();
+  if (seleccion && !casillas[seleccion]) seleccion = null;
+  if (modSel !== null && modSel >= proyecto.colocados.length) modSel = null;
+  Object.keys(proyecto.modelos).filter(id => !(id in modelosGL)).forEach(cargarModelo);
+  mostrarMod();
+  mostrarSeleccion(); pintar();
+  $("#guardado").textContent = mensaje; $("#guardado").className = "";
+}
+setInterval(async () => {
+  if (temporizador || guardando || !E) return;
+  try {
+    const j = await (await fetch("/api/cambio")).json();
+    if (j.cambio !== ultimoCambio && !temporizador && !guardando) await recargar(tr("↻ Actualizado con los cambios de la IA"));
+  } catch {}
+}, 2000);
+function guardarPronto() {
+  $("#guardado").textContent = tr("Guardando…"); $("#guardado").className = "";
+  clearTimeout(temporizador); temporizador = setTimeout(guardar, 500);
+}
+async function guardar() {
+  let j;
+  temporizador = null; guardando = true;
+  try { j = await (await fetch(`/api/proyecto?base=${ultimoCambio}`, {method:"POST", body: JSON.stringify(proyecto)})).json(); }
+  catch { guardando = false; caido(); return false; }
+  guardando = false;
+  if (j.conflicto) { await recargar(tr("⚠ La IA cambió el proyecto a la vez: se ha recargado (repite tu último cambio)")); return false; }
+  if (j.ok) ultimoCambio = j.cambio;
+  $("#guardado").textContent = j.ok ? tr("✔ Guardado") : "⚠ " + j.error;
+  $("#guardado").className = j.ok ? "" : "error";
+  return j.ok;
+}
+
+// ---------- tu mod (nombre, autor... para PartyLauncher) ----------
+const CAMPOS_MOD = ["nombre", "autor", "version", "descripcion"];
+function mostrarMod() {
+  const m = proyecto.mod || {};
+  CAMPOS_MOD.forEach(k => $("#mod-" + k).value = m[k] || "");
+  $("#titulo-mod").textContent = m.nombre || "Party Mod Editor";
+}
+CAMPOS_MOD.forEach(k => $("#mod-" + k).oninput = e => {
+  proyecto.mod = Object.assign(proyecto.mod || {}, {[k]: e.target.value.trim()});
+  $("#titulo-mod").textContent = proyecto.mod.nombre || "Party Mod Editor";
+  guardarPronto();
+});
+$("#idioma").value = IDIOMA;
+$("#idioma").onchange = e => { localStorage.setItem("idioma", e.target.value); location.reload(); };
+
+// ---------- texturas ----------
+let texSel = null, imgOriginal = null;
+function rejilla() {
+  const f = $("#buscar").value.toLowerCase();
+  $("#rejilla").innerHTML = E.texturas.filter(t => t.nombre.toLowerCase().includes(f)).map(t =>
+    `<div class="tex${t.editada ? " editada" : ""}" data-n="${t.nombre}"><img loading="lazy" src="/tex/${t.nombre}.png?v=${version}"><div>${t.nombre.replace("mr001_", "")}</div></div>`).join("");
+  $("#rejilla").querySelectorAll(".tex").forEach(d => d.onclick = () => abrirTextura(d.dataset.n));
+}
+$("#buscar").oninput = rejilla;
+function abrirTextura(n) {
+  texSel = E.texturas.find(t => t.nombre === n);
+  $("#lista-tex").style.display = "none"; $("#detalle").style.display = "block";
+  $("#d-nombre").textContent = n; ["#d-tono","#d-sat","#d-bri"].forEach((s, i) => $(s).value = i ? 100 : 0);
+  $("#d-info").textContent = tr("{w} × {h} píxeles. Una imagen subida se ajusta a este tamaño.", {w: texSel.ancho, h: texSel.alto}) + (texSel.editada ? " " + tr("Ya está cambiada.") : "");
+  imgOriginal = new Image(); imgOriginal.onload = previa; imgOriginal.src = `/tex/${n}.png?original=1`;
+}
+function ajustada() {
+  const c = document.createElement("canvas"); c.width = texSel.ancho; c.height = texSel.alto;
+  const x = c.getContext("2d");
+  x.filter = `hue-rotate(${$("#d-tono").value}deg) saturate(${$("#d-sat").value}%) brightness(${$("#d-bri").value}%)`;
+  x.drawImage(imgOriginal, 0, 0); return c;
+}
+function previa() {
+  $("#v-tono").textContent = $("#d-tono").value + "°"; $("#v-sat").textContent = $("#d-sat").value + "%"; $("#v-bri").textContent = $("#d-bri").value + "%";
+  const c = ajustada(), d = $("#d-lienzo"); d.width = c.width; d.height = c.height; d.getContext("2d").drawImage(c, 0, 0);
+}
+["#d-tono","#d-sat","#d-bri"].forEach(s => $(s).oninput = previa);
+async function subirTextura(blob) {
+  const r = await fetch(`/api/textura/${texSel.nombre}`, {method:"POST", body: blob});
+  if (!r.ok) { alert((await r.json()).error); return; }
+  texSel.editada = true; version = Date.now(); cargarTextura(texSel.nombre);
+  $("#d-info").textContent = tr("✔ Cambiada. Se verá en el juego al crear el mod."); $("#guardado").textContent = tr("✔ Textura guardada");
+}
+$("#d-aplicar").onclick = () => ajustada().toBlob(subirTextura, "image/png");
+$("#d-subir").onclick = () => $("#d-archivo").click();
+$("#d-archivo").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => { imgOriginal = img; ["#d-tono","#d-sat","#d-bri"].forEach((s,i) => $(s).value = i ? 100 : 0); previa(); ajustada().toBlob(subirTextura, "image/png"); };
+  img.src = URL.createObjectURL(f); e.target.value = "";
+};
+$("#d-restaurar").onclick = async () => {
+  await fetch(`/api/textura/${texSel.nombre}`, {method:"DELETE"});
+  texSel.editada = false; version = Date.now(); cargarTextura(texSel.nombre); abrirTextura(texSel.nombre);
+};
+$("#d-volver").onclick = () => { $("#detalle").style.display = "none"; $("#lista-tex").style.display = ""; rejilla(); };
+
+// ---------- modelos ----------
+let modSel = null, colocando = null, pestana = "casillas";
+const modelosGL = {};
+async function cargarModelo(ident) {
+  if (modelosGL[ident]) return;
+  modelosGL[ident] = [];
+  const r = await fetch(`/api/modelo/${ident}`); if (!r.ok) return;
+  const v = await r.json();
+  modelosGL[ident] = v.grupos.map(g => ({tex: g.tex, n: g.pos.length/3, bp: buffer(g.pos), bt: buffer(g.uv)}));
+  for (const [n, src] of Object.entries(v.imagenes)) cargarTextura(`${ident}:${n}`, src);
+  for (const g of v.grupos) if (!v.imagenes[g.tex]) cargarTextura(`${ident}:${g.tex}`, blanco());
+  pintar();
+}
+function blanco() { const c = document.createElement("canvas"); c.width = c.height = 4; const x = c.getContext("2d"); x.fillStyle = "#ccc"; x.fillRect(0,0,4,4); return c.toDataURL(); }
+function mostrarModelos() {
+  const ids = Object.keys(proyecto.modelos || {});
+  $("#mis-modelos").innerHTML = ids.length ? ids.map(i => `<div class="conexion"><span>📦 ${i}</span>
+      <button class="boton" data-colocar="${i}">${colocando === i ? tr("Cancelar") : tr("Colocar")}</button>
+      <button class="boton" data-borrar="${i}" title="${tr("Quitar del proyecto")}">✕</button></div>`).join("")
+    : "<p>" + tr("Todavía ninguno.") + "</p>";
+  $("#mis-modelos").querySelectorAll("[data-colocar]").forEach(b => b.onclick = () => {
+    colocando = colocando === b.dataset.colocar ? null : b.dataset.colocar; modSel = null;
+    lienzo.style.outline = colocando ? "4px solid #e8378e" : "";
+    $("#importar-info").textContent = colocando ? tr("Haz clic en el tablero donde quieras ponerlo.") : "";
+    mostrarModelo();
+  });
+  $("#mis-modelos").querySelectorAll("[data-borrar]").forEach(b => b.onclick = async () => {
+    if (!confirm(tr("¿Quitar {m} y todas sus copias del tablero?", {m: b.dataset.borrar}))) return;
+    clearTimeout(temporizador); await guardar();
+    const j = await (await fetch(`/api/modelo/${b.dataset.borrar}`, {method: "DELETE"})).json();
+    proyecto.modelos = j.proyecto.modelos; proyecto.colocados = j.proyecto.colocados; modSel = null; mostrarModelo(); pintar();
+  });
+  const col = proyecto.colocados || [];
+  $("#cuantos").textContent = tr("({n} de {max})", {n: col.length, max: E.maximo_modelos});
+  $("#colocados").innerHTML = col.length ? col.map((c, i) => `<div class="conexion"><span>${c.modelo} #${i + 1}</span>
+      <button class="boton" data-ver="${i}">${tr("Ver")}</button></div>`).join("") : "<p>" + tr("Ninguno.") + "</p>";
+  $("#colocados").querySelectorAll("[data-ver]").forEach(b => b.onclick = () => {
+    modSel = +b.dataset.ver; cam.objetivo = [...proyecto.colocados[modSel].pos]; cam.distancia = Math.min(cam.distancia, 3000); mostrarModelo(); pintar();
+  });
+}
+function mostrarModelo() {
+  const c = modSel !== null ? proyecto.colocados[modSel] : null;
+  $("#mod-lista").style.display = c ? "none" : ""; $("#mod-sel").style.display = c ? "" : "none";
+  if (!c) { mostrarModelos(); return; }
+  $("#m-nombre").textContent = `${c.modelo} #${modSel + 1}`;
+  ["x","y","z"].forEach((k, i) => $("#m-"+k).value = Math.round(c.pos[i]));
+  $("#m-giro").value = c.giro || 0; $("#m-tam").value = c.escala || 1;
+  $("#v-giro").textContent = (c.giro || 0) + "°"; $("#v-tam").textContent = "×" + (+(c.escala || 1)).toFixed(2);
+}
+["x","y","z"].forEach((k, i) => $("#m-"+k).onchange = e => { proyecto.colocados[modSel].pos[i] = +e.target.value; guardarPronto(); pintar(); });
+$("#m-giro").oninput = e => { proyecto.colocados[modSel].giro = +e.target.value; $("#v-giro").textContent = e.target.value + "°"; guardarPronto(); pintar(); };
+$("#m-tam").oninput = e => { proyecto.colocados[modSel].escala = +e.target.value; $("#v-tam").textContent = "×" + (+e.target.value).toFixed(2); guardarPronto(); pintar(); };
+$("#m-duplicar").onclick = () => {
+  if (proyecto.colocados.length >= E.maximo_modelos) { alert(tr("Como mucho {max} modelos.", {max: E.maximo_modelos})); return; }
+  const c = JSON.parse(JSON.stringify(proyecto.colocados[modSel])); c.pos[0] += 200;
+  proyecto.colocados.push(c); modSel = proyecto.colocados.length - 1; guardarPronto(); mostrarModelo(); pintar();
+};
+$("#m-borrar").onclick = () => { proyecto.colocados.splice(modSel, 1); modSel = null; guardarPronto(); mostrarModelo(); pintar(); };
+$("#m-cerrar").onclick = () => { modSel = null; mostrarModelo(); pintar(); };
+$("#importar").onclick = async () => {
+  const b = $("#importar"); clearTimeout(temporizador); await guardar();
+  b.disabled = true; $("#importar-info").textContent = tr("Elige el archivo en la ventana que se ha abierto (puede salir detrás)…");
+  try {
+    const r = await fetch("/api/modelo/importar", {method: "POST"}), j = await r.json();
+    if (j.error) { $("#importar-info").innerHTML = `<span class="error">⚠ ${j.error.replace(/</g, "&lt;")}</span>`; return; }
+    if (j.cancelado) { $("#importar-info").textContent = ""; return; }
+    proyecto.modelos = j.proyecto.modelos; delete modelosGL[j.ident]; await cargarModelo(j.ident);
+    $("#importar-info").textContent = tr("✔ {m} importado. Pulsa «Colocar» para ponerlo en el tablero.", {m: j.ident});
+    mostrarModelos();
+  } finally { b.disabled = false; }
+};
+
+// ---------- crear ----------
+$("#construir").onclick = async () => {
+  const b = $("#construir"), s = $("#salida");
+  clearTimeout(temporizador);
+  s.style.display = "block";
+  if (!await guardar()) {
+    s.textContent = tr("⚠ No se ha podido guardar el proyecto. Mira el aviso de arriba a la derecha."); s.className = "error"; return;
+  }
+  b.disabled = true; b.textContent = tr("Creando… (puede tardar un par de minutos)"); s.textContent = "";
+  try {
+    const j = await (await fetch("/api/construir", {method:"POST"})).json();
+    s.textContent = (j.ok ? tr("✔ ¡Mod instalado! Dale a Jugar en PartyLauncher.") + "\n\n" : tr("⚠ No se ha podido completar.") + "\n\n") + (j.salida || j.error);
+    s.className = j.ok ? "" : "error";
+  } catch { caido(); s.textContent = tr("⚠ El editor se ha cerrado mientras creaba el mod."); s.className = "error"; } finally { b.disabled = false; b.textContent = tr("Crear e instalar"); }
+};
+
+// ---------- mapa base ----------
+function mostrarBase() {
+  const b = E.base;
+  $("#base-actual").innerHTML = b ? `🗺️ <b>${tr("Modificado:")}</b> ${b.nombre.replace(/</g, "&lt;")}<br><span style="color:var(--suave)">${tr("elegido el {fecha}", {fecha: b.fecha})}</span>`
+                                  : "🗺️ " + tr("<b>El original</b> del disco");
+  $("#base-quitar").style.display = b ? "" : "none";
+}
+async function cambiarBase(url, boton) {
+  const caja = $("#base-problemas");
+  clearTimeout(temporizador);
+  if (!await guardar()) { caja.style.display = "block"; caja.textContent = tr("⚠ Antes no se ha podido guardar el proyecto."); return; }
+  const textoAntes = boton.textContent;
+  boton.disabled = true; boton.textContent = tr("Leyendo el mapa…");
+  try {
+    const j = await (await fetch(url, {method:"POST"})).json();
+    if (j.error) { caja.style.display = "block"; caja.textContent = "⚠ " + j.error; return; }
+    if (j.cancelado) return;
+    if (j.problemas) {
+      caja.style.display = "block";
+      caja.innerHTML = tr("<b>{nombre}</b> no encaja del todo con lo que ya tienes hecho:", {nombre: j.nombre.replace(/</g, "&lt;")}) + `<ul>${j.problemas.map(p => `<li>${p.replace(/</g, "&lt;")}</li>`).join("")}</ul>
+        ${tr("Si sigues, guardo una copia de eso (no se pierde nada) y lo quito para empezar limpio con este mapa.")}
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="boton principal" id="base-si">${tr("Usar este mapa")}</button><button class="boton" id="base-no">${tr("Cancelar")}</button></div>`;
+      $("#base-no").onclick = () => { caja.style.display = "none"; };
+      $("#base-si").onclick = () => cambiarBase("/api/base/usar", $("#base-si"));
+      return;
+    }
+    caja.style.display = "none";
+    $("#guardado").textContent = tr("Cargando el mapa nuevo…");
+    location.reload();
+  } catch { caido(); } finally { boton.disabled = false; boton.textContent = textoAntes; }
+}
+function mostrarDisco() {
+  const d = E.disco;
+  $("#disco-actual").innerHTML = d ? `💿 <b>${d.nombre.replace(/</g, "&lt;")}</b><br><span style="color:var(--suave)">${d.elegido ? tr("elegido por ti") : tr("el de PartyLauncher")}</span>`
+                                   : tr("⚠ No encuentro tu disco: elígelo.");
+}
+$("#disco-elegir").onclick = async () => {
+  const b = $("#disco-elegir"); b.disabled = true;
+  try {
+    const j = await (await fetch("/api/disco/elegir", {method:"POST"})).json();
+    if (j.error) alert("⚠ " + j.error); else if (j.disco) { E.disco = j.disco; mostrarDisco(); }
+  } catch { caido(); } finally { b.disabled = false; }
+};
+$("#base-elegir").onclick = () => cambiarBase("/api/base/elegir", $("#base-elegir"));
+$("#base-quitar").onclick = () => cambiarBase("/api/base/quitar", $("#base-quitar"));
+
+// ---------- pestañas y arranque ----------
+document.querySelectorAll(".pestana").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".pestana").forEach(x => x.classList.toggle("activa", x === b));
+  for (const p of ["casillas","texturas","modelos","crear"]) $("#p-"+p).style.display = p === b.dataset.p ? "" : "none";
+  pestana = b.dataset.p; colocando = null; eligiendo = null; lienzo.style.outline = "";
+  if (pestana === "texturas" && !$("#rejilla").children.length) rejilla();
+  if (pestana === "modelos") mostrarModelo();
+  pintar();
+});
+const latido = () => fetch("/api/latido", {method:"POST"}).then(() => {
+  if ($("#guardado").dataset.caido) { delete $("#guardado").dataset.caido; $("#guardado").textContent = tr("✔ Listo"); $("#guardado").className = ""; }
+}).catch(caido);
+function caido() { // el programa de fondo ya no contesta
+  $("#guardado").dataset.caido = 1;
+  $("#guardado").textContent = tr("⚠ El editor se ha cerrado: cierra esta ventana y vuelve a abrir Party Mod Editor.");
+  $("#guardado").className = "error";
+}
+setInterval(latido, 5000);
+latido();
+addEventListener("pagehide", () => navigator.sendBeacon("/api/adios"));
+async function cargarEstado() {
+  E = await (await fetch("/api/estado")).json();
+  ultimoCambio = E.cambio;
+  proyecto = E.proyecto; proyecto.casillas ||= {}; proyecto.conexiones ||= {}; proyecto.modelos ||= {}; proyecto.colocados ||= [];
+  proyecto.nuevas ||= []; proyecto.lianas ||= []; proyecto.precipicios ||= []; proyecto.puentes ||= [];
+  casillas = {};
+  for (const c of E.casillas) casillas[c.nombre] = c;
+  cargarFormas().catch(e => console.warn("casillas 3D:", e));
+}
+(async () => {
+  await cargarEstado();
+  Object.keys(proyecto.modelos).forEach(cargarModelo);
+  const MINI = {0: 500, 1: 501, 2: 504, 3: 505, 4: 514, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
+  $("#leyenda").innerHTML = [0,1,2,3,4,5,6,7,8,11,10].map(t => `<div>${MINI[t] ? `<img class="mini" src="/tex-casilla/mr001_t${MINI[t]}.png">`
+    : `<span class="punto" style="background:rgb(${COLORES[t].map(v=>v*255)})"></span>`}${nombreTipo(t)}</div>`).join("");
+  mostrarBase(); mostrarDisco(); mostrarMod();
+  $("#nota-blender").textContent = E.blender
+    ? tr("Los cambios de forma que hagas en tablero.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.")
+    : tr("Para cambiar la forma del tablero, usa Blender (ejecuta blender.py una vez).");
+  $("#guardado").textContent = tr("Cargando el tablero…");
+  const escena = await (await fetch("/api/escena")).json();
+  for (const g of escena) {
+    grupos.push({tex: g.tex, n: g.pos.length/3, bp: buffer(g.pos), bt: buffer(g.uv)});
+    if (g.tex && !texturasGL[g.tex]) { texturasGL[g.tex] = null; cargarTextura(g.tex); }
+  }
+  prepararSuelo(escena);
+  $("#guardado").textContent = tr("✔ Listo");
+  pintar();
+})();
+</script>
+</body>
+</html>
