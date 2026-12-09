@@ -96,6 +96,7 @@
     <button class="tab active" data-p="spaces" title="Spaces"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Spaces</button>
     <button class="tab" data-p="textures" title="Textures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Textures</button>
     <button class="tab" data-p="models" title="Models"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Models</button>
+    <button class="tab" data-p="events" title="Events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>Events</button>
     <button class="tab" data-p="build" title="Build mod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Build</button>
   </div>
   <select id="language" title="Language"><option value="es">ES</option><option value="en">EN</option><option value="de">DE</option><option value="fr">FR</option></select>
@@ -158,6 +159,8 @@
           <button class="button" id="s-bridge-add">🌉 Put a bridge here</button>
           <button class="button" id="s-bridge-remove">✕ Remove the bridge</button>
         </div>
+        <p id="s-custom-info" style="font-size:12px"></p>
+        <select id="s-custom"></select>
         <div style="margin-top:16px" class="row">
           <button class="button" id="s-undo">Undo changes</button>
           <button class="button" id="s-close">Close</button>
@@ -215,6 +218,54 @@
           <button class="button" id="m-duplicate">Duplicate</button>
           <button class="button" id="m-remove">Remove</button>
           <button class="button" id="m-close">Close</button>
+        </div>
+      </div>
+    </section>
+    <section id="p-events" style="display:none">
+      <div id="ev-list">
+        <h2>Event maker</h2>
+        <p data-t="help.events">Make your own events step by step: a model beside the space, the “Challenge time!” sign, the event die, Mii animations and a flight to other spaces. Then, in <b>Spaces</b>, pick a space and choose the event in its <b>Events</b> section.</p>
+        <div class="row">
+          <button class="button primary" id="ev-new">➕ New event</button>
+          <button class="button" id="ev-preset">🏐 Bouncy ball</button>
+        </div>
+        <h3>Your events</h3>
+        <div id="ev-items"></div>
+        <h3>Mii animations <span id="an-count"></span></h3>
+        <p data-t="help.anims">Make your own Mii animations in Blender. A doll with the Mii's skeleton opens: in <b>Pose Mode</b> rotate its bones, press <b>I</b> to save a keyframe, move to another frame and repeat. Save with <b>Ctrl+S</b>. When you build the mod it is converted by itself. Then choose it in a “Mii animation” step.</p>
+        <div id="an-items"></div>
+        <label>New animation</label>
+        <div class="row">
+          <input type="text" id="an-name" maxlength="40" placeholder="Name (e.g. Dance)">
+        </div>
+        <div class="row" style="margin-top:6px">
+          <select id="an-start"></select>
+          <button class="button" id="an-new" style="flex:none">➕ Create in Blender</button>
+        </div>
+        <p id="an-status" style="font-size:12px"></p>
+      </div>
+      <div id="ev-edit" style="display:none">
+        <h2 id="ev-title"></h2>
+        <label>Name</label><input type="text" id="ev-name" maxlength="40">
+        <label>Model beside the space</label>
+        <div class="row"><select id="ev-model"></select><button class="button" id="ev-import" style="flex:none" title="Import a model made in Blender (.fbx)">📦 Import…</button></div>
+        <div id="ev-model-box">
+          <label>Distance from the path <span id="v-side"></span></label><input type="range" id="ev-side" min="80" max="400" step="10">
+          <label>Size <span id="v-evscale"></span></label><input type="range" id="ev-scale" min="0.2" max="4" step="0.1">
+        </div>
+        <h3>Steps <span id="ev-count"></span></h3>
+        <p style="font-size:12px">They happen in this order when a player passes the space.</p>
+        <div id="ev-steps"></div>
+        <div class="row" style="margin-top:8px">
+          <select id="ev-add-type"></select>
+          <button class="button" id="ev-add" style="flex:none">➕ Add step</button>
+        </div>
+        <p id="ev-problem" class="error" style="font-size:12px"></p>
+        <p id="ev-used" style="font-size:12px"></p>
+        <div class="row" style="margin-top:14px">
+          <button class="button" id="ev-duplicate">Duplicate</button>
+          <button class="button" id="ev-delete">🗑 Delete</button>
+          <button class="button" id="ev-close">Close</button>
         </div>
       </div>
     </section>
@@ -358,6 +409,14 @@ function draw() {
     gl.uniformMatrix4fv(uo, false, [co,0,-si,0, 0,s,0,0, si,0,co,0, c.pos[0],c.pos[1],c.pos[2],1]);
     drawGroups(mg, c.model + ":");
   }
+  for (const l of project.event_spaces || []) { // custom events: their model beside the space
+    const e = eventById(l.event), c = spaces[l.space];
+    if (!e || !e.model || !c || !visible(c)) continue;
+    const mg = glModels[e.model]; if (!mg) continue;
+    const g = eventPlace(l.space, e), s = e.scale || 1, co = Math.cos(g.rot) * s, si = Math.sin(g.rot) * s;
+    gl.uniformMatrix4fv(uo, false, [co,0,-si,0, 0,s,0,0, si,0,co,0, g.pos[0],g.pos[1],g.pos[2],1]);
+    drawGroups(mg, e.model + ":");
+  }
   drawShapes();
   drawSpaces();
 }
@@ -443,7 +502,8 @@ const GREEN = [0.2, 1, 0.35], ORANGE = [1, 0.5, 0.1];
 const vineOn = n => (project.vines || []).find(l => l.space === n);
 const cliffOn = n => (project.cliffs || []).find(l => l.space === n);
 const bridgeOn = n => (project.bridges || []).find(l => l.space === n);
-const challengeOn = n => vineOn(n) || cliffOn(n) || bridgeOn(n);
+const customOn = n => (project.event_spaces || []).find(l => l.space === n);
+const challengeOn = n => vineOn(n) || cliffOn(n) || bridgeOn(n) || customOn(n);
 function bridgeGeometry(n) { // like events.bridge(): straight towards the next space, as long as the original
   const nxt = nextOf(n)[0]; if (!nxt || !spaces[nxt]) return null;
   const a = current(spaces[n]).pos, b = current(spaces[nxt]).pos;
@@ -506,6 +566,17 @@ function drawChallenges() {
     const a = current(c).pos;
     lines.push(a[0], a[1] + 40, a[2], g.start[0], g.start[1] + 30, g.start[2]); lc.push(...col, .5, ...col, .5);
   }
+  for (const l of project.event_spaces || []) { // custom event: a pink star over the space
+    const c = spaces[l.space]; if (!c || !visible(c)) continue;
+    const a = current(c).pos, sel = l.space === selected, col = sel ? [1, 1, 0.4] : [0.91, 0.22, 0.56];
+    const top = [a[0], a[1] + 230, a[2]];
+    lines.push(a[0], a[1] + 40, a[2], ...top); lc.push(...col, 1, ...col, 1);
+    for (let k = 0; k < 5; k++) {
+      const t = k * Math.PI * 2 / 5, r = 60;
+      lines.push(...top, top[0] + Math.sin(t) * r, top[1] + Math.cos(t) * r, top[2]); lc.push(...col, 1, ...col, 1);
+    }
+    pts.push(...top); pc.push(...col, 1.3);
+  }
   if (!lines.length) return;
   gl.uniform1i(gl.getUniformLocation(progCol, "round"), 0);
   attribute(progCol, "p", buffer(lines), 3); attribute(progCol, "col", buffer(lc), 4); gl.drawArrays(gl.LINES, 0, lines.length/3);
@@ -514,7 +585,7 @@ function drawChallenges() {
 }
 function showVine(c) {
   const here = vineOn(c.name), used = (project.vines || []).length;
-  const allowed = c.zone === "island" && !c.events.length && !cliffOn(c.name) && !bridgeOn(c.name);
+  const allowed = c.zone === "island" && !c.events.length && !cliffOn(c.name) && !bridgeOn(c.name) && !customOn(c.name);
   $("#s-vine-add").style.display = allowed && !here ? "" : "none";
   $("#s-vine-remove").style.display = here ? "" : "none";
   $("#s-vine-add").disabled = used >= S.vine.max;
@@ -534,7 +605,7 @@ function showVine(c) {
 }
 function showCliff(c) {
   const here = cliffOn(c.name), used = (project.cliffs || []).length;
-  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !bridgeOn(c.name);
+  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !bridgeOn(c.name) && !customOn(c.name);
   $("#s-cliff-add").style.display = allowed && !here ? "" : "none";
   $("#s-cliff-remove").style.display = here ? "" : "none";
   $("#s-cliff-add").disabled = used >= S.cliff.max;
@@ -547,11 +618,12 @@ function showCliff(c) {
   }
   $("#s-cliff-info").textContent = text;
   showBridge(c);
+  showCustom(c);
 }
 function showBridge(c) {
   const here = bridgeOn(c.name), used = (project.bridges || []).length;
   const following = nextOf(c.name), nxt = following[0] && spaces[following[0]];
-  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !cliffOn(c.name)
+  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !cliffOn(c.name) && !customOn(c.name)
     && following.length === 1 && nxt && !nxt.events.length;
   $("#s-bridge-add").style.display = allowed && !here ? "" : "none";
   $("#s-bridge-remove").style.display = here ? "" : "none";
@@ -1077,13 +1149,224 @@ $("#disc-choose").onclick = async () => {
 $("#base-choose").onclick = () => changeBase("/api/base/choose", $("#base-choose"));
 $("#base-remove").onclick = () => changeBase("/api/base/remove", $("#base-remove"));
 
+// ---------- custom events (the Events tab) ----------
+let eventSel = null;
+const STEP_TYPES = ["telop", "roll", "motion", "hop", "model_anim", "fly", "wait"];
+const STEP_NAMES = {telop: "🪧 Sign", roll: "🎲 Event die", motion: "🙂 Mii animation", hop: "⬆ Jump onto the model",
+                    fly: "🚀 Fly to another space", wait: "⏱ Wait", model_anim: "🎬 Animate the model"};
+const MODEL_ANIM_NAMES = {spin: "Spin", bounce: "Bounce", wobble: "Wobble", grow: "Grow and shrink", shake: "Shake", float: "Float up and spin"};
+const TELOP_NAMES = {challenge: "“Challenge time!”", happening: "“Happening!”"};
+const DIE_NAMES = {normal: "Normal (1-6)", silver: "Silver (1-3)", bronze: "Bronze (1-2)"};
+const MOTION_NAMES = {cheer: "Cheer", joy: "Very happy", win_cheer: "Celebrate", surprised: "Surprised", nervous: "Nervous",
+  dizzy: "Dizzy", disappointed: "Disappointed", dejected: "Sad", trip: "Trip", crash: "Crash", tumble: "Tumble",
+  jump: "Jump", crouch: "Crouch", wave: "Wave", good_luck: "Good luck!", lose: "Lose", versus: "Versus pose", strike: "Strike"};
+const eventById = id => (project.custom_events || []).find(e => e.id === id);
+function newEventId() { let n = 1; while (eventById("e" + n)) n++; return "e" + n; }
+function eventPlace(n, e) { // like the C++: beside the path, to its right, facing along it
+  const a = current(spaces[n]).pos, next = nextOf(n)[0];
+  let dx = 0, dz = 1;
+  if (next && spaces[next]) {
+    const b = current(spaces[next]).pos; dx = b[0] - a[0]; dz = b[2] - a[2];
+    const l = Math.hypot(dx, dz); if (l > 1) { dx /= l; dz /= l; }
+  }
+  const side = e.side ?? 150;
+  return {pos: [a[0] + dz * side, a[1], a[2] - dx * side], rot: Math.atan2(dx, dz)};
+}
+function modelName(id) { return id === S.custom.ball ? tr("Beach ball (comes with the editor)") : id; }
+function eventProblem(e) {
+  if (!e.steps.length) return tr("Add at least one step.");
+  if (e.steps.some(s => s.type === "hop") && !e.model) return tr("“Jump onto the model” needs a model.");
+  if (e.steps.some(s => s.type === "model_anim") && !e.model) return tr("“Animate the model” needs a model.");
+  if (e.steps.some(s => s.type === "motion" && String(s.motion).startsWith("custom:") && !S.custom.anim_files.includes(s.motion.slice(7))))
+    return tr("One of its Mii animations has no Blender file: open it again from the list.");
+  if (e.steps.some(s => s.type === "fly" && s.spaces === "roll") && !e.steps.some(s => s.type === "roll"))
+    return tr("It flies “as many spaces as the die”, but there is no die step before it.");
+  const fi = e.steps.findIndex(s => s.type === "fly" && s.spaces === "roll"), ri = e.steps.findIndex(s => s.type === "roll");
+  if (fi >= 0 && ri > fi) return tr("The die must come before the flight that uses it.");
+  return "";
+}
+function eventsChanged() { saveSoon(); redraw(); if (tab === "events") showEvents(); }
+function showEvents() {
+  const list = project.custom_events;
+  $("#ev-list").style.display = eventSel ? "none" : "";
+  $("#ev-edit").style.display = eventSel ? "" : "none";
+  if (!eventSel) {
+    $("#ev-items").innerHTML = list.length ? list.map(e => {
+      const n = project.event_spaces.filter(l => l.event === e.id).length;
+      return `<div class="item"><span>${esc(e.name || e.id)} <small style="color:var(--muted)">· ${tr("{n} steps", {n: e.steps.length})} · ${n ? tr("on {n} spaces", {n}) : tr("not used")}</small></span>
+        <button class="button" data-ev="${e.id}">${tr("Edit")}</button></div>`;
+    }).join("") : "<p>" + tr("No events yet. Make a new one or start from the bouncy ball.") + "</p>";
+    $("#ev-items").querySelectorAll("[data-ev]").forEach(b => b.onclick = () => { eventSel = b.dataset.ev; showEvents(); });
+    showAnims();
+    return;
+  }
+  const e = eventById(eventSel); if (!e) { eventSel = null; return showEvents(); }
+  $("#ev-title").textContent = e.name || e.id;
+  if (document.activeElement !== $("#ev-name")) $("#ev-name").value = e.name || "";
+  const models = [S.custom.ball, ...Object.keys(project.models)];
+  $("#ev-model").innerHTML = `<option value="">${tr("No model")}</option>` + models.map(m => `<option value="${esc(m)}">${esc(modelName(m))}</option>`).join("");
+  $("#ev-model").value = e.model || "";
+  $("#ev-model-box").style.display = e.model ? "" : "none";
+  $("#ev-side").value = e.side ?? 150; $("#v-side").textContent = Math.round(e.side ?? 150);
+  $("#ev-scale").value = e.scale ?? 1; $("#v-evscale").textContent = "×" + (+(e.scale ?? 1)).toFixed(1);
+  $("#ev-count").textContent = tr("({n} of {max})", {n: e.steps.length, max: S.custom.max_steps});
+  const opt = (names, keys, v) => keys.map(k => `<option value="${k}"${k === v ? " selected" : ""}>${tr(names[k] || k)}</option>`).join("");
+  $("#ev-steps").innerHTML = e.steps.map((s, i) => {
+    let body = "";
+    if (s.type === "telop") body = `<select data-k="telop">${opt(TELOP_NAMES, S.custom.telops, s.telop)}</select>`;
+    if (s.type === "roll") body = `<select data-k="die">${opt(DIE_NAMES, S.custom.dice, s.die)}</select>`;
+    if (s.type === "motion") body = `<select data-k="motion"><optgroup label="${tr("The game's")}">${opt(MOTION_NAMES, S.custom.motions, s.motion)}</optgroup>` +
+      (project.mii_anims.length ? `<optgroup label="${tr("Yours (Blender)")}">` + project.mii_anims.map(a =>
+        `<option value="custom:${a.id}"${s.motion === "custom:" + a.id ? " selected" : ""}>🎞 ${esc(a.name || a.id)}</option>`).join("") + "</optgroup>" : "") + "</select>";
+    if (s.type === "model_anim") body = `<div class="row"><div><label>${tr("Movement")}</label><select data-k="anim">${opt(MODEL_ANIM_NAMES, S.custom.model_anims, s.anim)}</select></div>
+      <div><label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.2" max="10" step="0.1" value="${s.seconds ?? 1.5}"></div></div>`;
+    if (s.type === "hop") body = `<p style="font-size:12px;margin:2px 0">${tr("The Mii jumps on top of the model, which squashes under them.")}</p>`;
+    if (s.type === "fly") body = `<div class="row">
+        <div><label>${tr("Spaces")}</label><select data-k="spaces"><option value="roll"${s.spaces === "roll" ? " selected" : ""}>${tr("As many as the die")}</option>
+          ${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}"${+s.spaces === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+        <div><label>${tr("Direction")}</label><select data-k="back"><option value="0">${tr("Forward")}</option><option value="1"${s.back ? " selected" : ""}>${tr("Back")}</option></select></div>
+        <div><label>${tr("Height")}</label><input type="number" data-k="height" min="50" max="2000" step="50" value="${s.height ?? 500}"></div></div>`;
+    if (s.type === "wait") body = `<label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.1" max="10" step="0.1" value="${s.seconds ?? 1}">`;
+    return `<div class="card" style="margin:6px 0" data-i="${i}">
+      <div class="item" style="margin:0"><span><b>${i + 1}.</b> ${tr(STEP_NAMES[s.type])}</span>
+        <button class="button" data-move="-1" title="${tr("Move up")}"${i ? "" : " disabled"}>↑</button>
+        <button class="button" data-move="1" title="${tr("Move down")}"${i < e.steps.length - 1 ? "" : " disabled"}>↓</button>
+        <button class="button" data-del title="${tr("Remove")}">✕</button></div>${body}</div>`;
+  }).join("") || "<p>" + tr("No steps yet: add the first one below.") + "</p>";
+  $("#ev-steps").querySelectorAll("[data-i]").forEach(row => {
+    const i = +row.dataset.i, s = e.steps[i];
+    row.querySelectorAll("[data-k]").forEach(inp => inp.onchange = () => {
+      const k = inp.dataset.k, v = inp.value;
+      s[k] = k === "back" ? v === "1" : k === "height" || k === "seconds" ? +v : k === "spaces" && v !== "roll" ? +v : v;
+      eventsChanged();
+    });
+    row.querySelectorAll("[data-move]").forEach(b => b.onclick = () => {
+      const j = i + +b.dataset.move; [e.steps[i], e.steps[j]] = [e.steps[j], e.steps[i]]; eventsChanged();
+    });
+    row.querySelector("[data-del]").onclick = () => { e.steps.splice(i, 1); eventsChanged(); };
+  });
+  $("#ev-add-type").innerHTML = STEP_TYPES.map(t => `<option value="${t}">${tr(STEP_NAMES[t])}</option>`).join("");
+  $("#ev-add").disabled = e.steps.length >= S.custom.max_steps;
+  $("#ev-problem").textContent = eventProblem(e);
+  const used = project.event_spaces.filter(l => l.event === e.id).map(l => l.space);
+  $("#ev-used").textContent = used.length ? tr("Used on: {spaces}.", {spaces: used.join(", ")})
+    : tr("Not on any space yet: in Spaces, pick a space and choose this event in its Events section.");
+}
+function addEvent(e) {
+  e.id = newEventId(); project.custom_events.push(e); eventSel = e.id; eventsChanged();
+}
+$("#ev-new").onclick = () => addEvent({name: tr("My event"), model: "", side: 150, scale: 1,
+  steps: [{type: "telop", telop: "challenge"}, {type: "roll", die: "normal"}, {type: "fly", spaces: "roll", back: false, height: 500}]});
+$("#ev-preset").onclick = () => addEvent(Object.assign(JSON.parse(JSON.stringify(S.custom.preset)), {name: tr("Bouncy ball")}));
+$("#ev-name").oninput = e => { eventById(eventSel).name = e.target.value; $("#ev-title").textContent = e.target.value || eventSel; saveSoon(); };
+$("#ev-model").onchange = e => {
+  const ev = eventById(eventSel), m = e.target.value;
+  const others = new Set(project.custom_events.filter(x => x !== ev && x.model && project.event_spaces.some(l => l.event === x.id)).map(x => x.model));
+  if (m && !others.has(m) && others.size >= S.custom.max_models) { alert(tr("The events can use {max} different models at most.", {max: S.custom.max_models})); e.target.value = ev.model || ""; return; }
+  ev.model = m; if (m) loadModel(m); eventsChanged();
+};
+$("#ev-side").oninput = e => { eventById(eventSel).side = +e.target.value; $("#v-side").textContent = e.target.value; saveSoon(); redraw(); };
+$("#ev-scale").oninput = e => { eventById(eventSel).scale = +e.target.value; $("#v-evscale").textContent = "×" + (+e.target.value).toFixed(1); saveSoon(); redraw(); };
+$("#ev-add").onclick = () => {
+  const t = $("#ev-add-type").value, s = {type: t};
+  if (t === "telop") s.telop = "challenge";
+  if (t === "roll") s.die = "normal";
+  if (t === "motion") s.motion = "cheer";
+  if (t === "fly") Object.assign(s, {spaces: "roll", back: false, height: 500});
+  if (t === "wait") s.seconds = 1;
+  if (t === "model_anim") Object.assign(s, {anim: "spin", seconds: 1.5});
+  eventById(eventSel).steps.push(s); eventsChanged();
+};
+$("#ev-duplicate").onclick = () => {
+  const e = JSON.parse(JSON.stringify(eventById(eventSel))); e.name = (e.name || "") + " " + tr("(copy)"); addEvent(e);
+};
+$("#ev-delete").onclick = () => {
+  const e = eventById(eventSel), used = project.event_spaces.filter(l => l.event === e.id).length;
+  if (used && !confirm(tr("This event is on {n} spaces: they will lose it. Delete it?", {n: used}))) return;
+  project.custom_events = project.custom_events.filter(x => x !== e);
+  project.event_spaces = project.event_spaces.filter(l => l.event !== e.id);
+  eventSel = null; eventsChanged();
+};
+$("#ev-close").onclick = () => { eventSel = null; showEvents(); };
+function showCustom(c) { // the space's custom event (in the Spaces tab)
+  const here = customOn(c.name), used = project.event_spaces.length;
+  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !cliffOn(c.name) && !bridgeOn(c.name);
+  const sel = $("#s-custom");
+  sel.style.display = allowed || here ? "" : "none";
+  sel.innerHTML = `<option value="">${tr("— No custom event —")}</option>` +
+    project.custom_events.map(e => `<option value="${e.id}">⭐ ${esc(e.name || e.id)}</option>`).join("");
+  sel.value = here ? here.event : "";
+  sel.disabled = !here && used >= S.custom.max;
+  let text;
+  if (here) text = tr("Custom event here (the pink star): it runs its steps when a player passes. Edit it in the Events tab.");
+  else if (!allowed) text = "";
+  else if (!project.custom_events.length) text = tr("Or put one of your own events here: make it first in the Events tab (the star on the left).");
+  else text = tr("Or put one of your own events here ({n} of {max} spaces used).", {n: used, max: S.custom.max});
+  $("#s-custom-info").textContent = text;
+}
+$("#s-custom").onchange = e => {
+  project.event_spaces = project.event_spaces.filter(l => l.space !== selected);
+  if (e.target.value) project.event_spaces.push({space: selected, event: e.target.value});
+  changedChallenges();
+};
+
+// ---------- Mii animations made in Blender ----------
+function showAnims() {
+  const list = project.mii_anims;
+  $("#an-count").textContent = tr("({n} of {max})", {n: list.length, max: S.custom.max_anims});
+  $("#an-items").innerHTML = list.map(a => `<div class="item"><input type="text" data-name="${a.id}" value="${esc(a.name || a.id)}" maxlength="40" style="flex:1">
+      <button class="button" data-open="${a.id}" title="${tr("Open in Blender")}">🖌 Blender</button>
+      <button class="button" data-delan="${a.id}" title="${tr("Delete")}">🗑</button></div>`).join("")
+    || "<p>" + tr("No animations yet.") + "</p>";
+  $("#an-items").querySelectorAll("[data-name]").forEach(i => i.onchange = () => {
+    list.find(a => a.id === i.dataset.name).name = i.value.trim() || i.dataset.name; saveSoon();
+  });
+  $("#an-items").querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
+    const j = await (await fetch("/api/anim/open", {method: "POST", body: JSON.stringify({id: b.dataset.open})})).json();
+    $("#an-status").textContent = j.ok ? tr("Blender is opening… Save with Ctrl+S when you finish.") : "⚠ " + trServer(j.error);
+  });
+  $("#an-items").querySelectorAll("[data-delan]").forEach(b => b.onclick = async () => {
+    const a = list.find(x => x.id === b.dataset.delan);
+    if (!confirm(tr("Delete the animation “{name}”? Its Blender file is kept in animations/deleted.", {name: a.name || a.id}))) return;
+    const j = await (await fetch("/api/anim/delete", {method: "POST", body: JSON.stringify({id: a.id})})).json();
+    if (j.project) { await reload(tr("✔ Saved")); showEvents(); }
+  });
+  const sel = $("#an-start");
+  if (!sel.options.length) sel.innerHTML = `<option value="">${tr("Start from the standing pose")}</option>` +
+    S.custom.motions.map(m => `<option value="${m}">${tr("Start from: {name}", {name: tr(MOTION_NAMES[m] || m)})}</option>`).join("");
+  $("#an-new").disabled = list.length >= S.custom.max_anims;
+}
+$("#an-new").onclick = async () => {
+  const b = $("#an-new"); b.disabled = true;
+  $("#an-status").textContent = tr("Making the Mii's skeleton in Blender… (a few seconds)");
+  try {
+    const r = await fetch("/api/anim/new", {method: "POST", body: JSON.stringify({name: $("#an-name").value, start: $("#an-start").value})});
+    const j = await r.json();
+    if (j.error) { $("#an-status").textContent = "⚠ " + trServer(j.error); return; }
+    $("#an-name").value = "";
+    await reload(tr("✔ Saved"));
+    $("#an-status").textContent = tr("Blender is opening… Save with Ctrl+S when you finish.");
+  } finally { b.disabled = false; showEvents(); }
+};
+$("#ev-import").onclick = async () => {
+  const b = $("#ev-import"); b.disabled = true;
+  try {
+    const j = await (await fetch("/api/model/import", {method: "POST"})).json();
+    if (j.error) { alert("⚠ " + trServer(j.error)); return; }
+    if (j.cancelled) return;
+    project.models = j.project.models; await loadModel(j.id);
+    const e = eventById(eventSel); e.model = j.id; eventsChanged();
+  } finally { b.disabled = false; }
+};
+
 // ---------- tabs and start-up ----------
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
-  for (const p of ["spaces","textures","models","build"]) $("#p-"+p).style.display = p === b.dataset.p ? "" : "none";
+  for (const p of ["spaces","textures","models","events","build"]) $("#p-"+p).style.display = p === b.dataset.p ? "" : "none";
   tab = b.dataset.p; placing = null; choosingLink = null; canvas.style.outline = "";
   if (tab === "textures" && !$("#grid").children.length) showGrid();
   if (tab === "models") showModel();
+  if (tab === "events") showEvents();
   redraw();
 });
 const heartbeat = () => fetch("/api/heartbeat", {method:"POST"}).then(() => {
@@ -1102,6 +1385,7 @@ async function loadState() {
   lastChange = S.change;
   project = S.project; project.spaces ||= {}; project.links ||= {}; project.models ||= {}; project.placed ||= [];
   project.added ||= []; project.vines ||= []; project.cliffs ||= []; project.bridges ||= [];
+  project.custom_events ||= []; project.event_spaces ||= []; project.mii_anims ||= [];
   spaces = {};
   for (const c of S.spaces) spaces[c.name] = c;
   loadShapes().catch(e => console.warn("space shapes:", e));
@@ -1109,6 +1393,7 @@ async function loadState() {
 (async () => {
   await loadState();
   Object.keys(project.models).forEach(loadModel);
+  loadModel(S.custom.ball);
   const MINI = {0: 500, 1: 501, 2: 504, 3: 505, 4: 514, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
   $("#legend").innerHTML = [0,1,2,3,4,5,6,7,8,11,10].map(t => `<div>${MINI[t] ? `<img class="mini" src="/tex-space/mr001_t${MINI[t]}.png">`
     : `<span class="dot" style="background:rgb(${COLOURS[t].map(v=>v*255)})"></span>`}${typeName(t)}</div>`).join("");

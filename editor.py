@@ -26,6 +26,8 @@ if sys.stdout is None:  # pythonw: no console
 import legacy  # noqa: F401,E402  (renames files and keys from the old Spanish names)
 import blender  # noqa: E402
 import build_mod  # noqa: E402
+import anims  # noqa: E402
+import custom_events  # noqa: E402
 import events  # noqa: E402
 import geometry  # noqa: E402
 import models  # noqa: E402
@@ -119,7 +121,7 @@ def problems_with(raw):
         board = bytearray(new_spaces.add(raw, project))
         spaces.apply(board, project, log=lambda *_: None)
         events.check(spaces.read(bytes(board)), project.get("vines", []),
-                     project.get("cliffs", []), project.get("bridges", []))
+                     project.get("cliffs", []), project.get("bridges", []), project.get("event_spaces", []))
     except (ValueError, KeyError, IndexError) as e:
         res.append(f"Your space changes don't fit that map ({e}).")
     texture_table = textures.table(raw)
@@ -179,7 +181,7 @@ def use_base(set_aside):
         if any(p.startswith("Your space changes") for p in problems):
             spaces.PROJECT.with_name(f"project.backup-{stamp}.json").write_text(
                 json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
-            for k in ("spaces", "links", "added", "vines", "cliffs", "bridges"):
+            for k in ("spaces", "links", "added", "vines", "cliffs", "bridges", "event_spaces"):
                 project.pop(k, None)
             spaces.PROJECT.write_text(json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
         texture_table = textures.table(new_raw)
@@ -285,7 +287,7 @@ def change_stamp():
 
 def state():
     project = spaces.load_project()
-    for k in ("vines", "cliffs", "bridges"):
+    for k in ("vines", "cliffs", "bridges", "custom_events", "event_spaces", "mii_anims"):
         project.setdefault(k, [])
     board = new_spaces.add(RAW, project)
     board_spaces = spaces.public(spaces.read(board))
@@ -308,6 +310,12 @@ def state():
                  "steps": events.FREE_STEPS},
         "cliff": {"max": events.MAX_CLIFFS, "steps": events.CLIFF_STEPS},
         "bridge": {"max": events.MAX_BRIDGES, "span": events.SPAN, "before": events.BEFORE, "after": events.AFTER},
+        "custom": {"max": custom_events.MAX_PLACED, "max_models": custom_events.MAX_MODELS,
+                   "max_steps": custom_events.MAX_STEPS, "ball": custom_events.BUILTIN_BALL,
+                   "telops": list(custom_events.TELOPS), "dice": list(custom_events.DICE),
+                   "motions": list(custom_events.MOTIONS), "preset": custom_events.BALL_PRESET,
+                   "model_anims": list(custom_events.MODEL_ANIMS), "max_anims": anims.MAX_ANIMS,
+                   "anim_files": [a["id"] for a in project.get("mii_anims", []) if anims.blend(a["id"]).exists()]},
     }
 
 
@@ -337,7 +345,46 @@ def delete_model(ident):
     project = spaces.load_project()
     project.get("models", {}).pop(ident, None)
     project["placed"] = [c for c in project.get("placed", []) if c.get("model") != ident]
+    for e in project.get("custom_events", []):  # events that used it: without a model now
+        if e.get("model") == ident:
+            e["model"] = ""
+            e["steps"] = [s for s in e.get("steps", []) if s.get("type") not in ("hop", "model_anim")]
     (models.FOLDER / f"{ident}.brres").unlink(missing_ok=True)
+    save_project_file(project)
+    return {"project": project}
+
+
+def new_anim(data):
+    """A new Mii animation: its .blend (the skeleton, maybe a game animation to start from), opened in Blender."""
+    project = spaces.load_project()
+    items = project.setdefault("mii_anims", [])
+    if len(items) >= anims.MAX_ANIMS:
+        raise ValueError(f"{anims.MAX_ANIMS} Mii animations at most")
+    ident = anims.new_id(project)
+    start = data.get("start") or None
+    if start and start not in custom_events.MOTIONS:
+        raise ValueError("unknown animation to start from")
+    anims.create(ident, start)
+    items.append({"id": ident, "name": (data.get("name") or ident).strip()[:40]})
+    save_project_file(project)
+    anims.open_blend(ident)
+    return {"id": ident, "project": project}
+
+
+def delete_anim(ident):
+    """Removes a Mii animation from the project (its .blend goes to animations/deleted, it isn't erased)."""
+    project = spaces.load_project()
+    project["mii_anims"] = [a for a in project.get("mii_anims", []) if a.get("id") != ident]
+    for e in project.get("custom_events", []):  # steps that played it: back to a game animation
+        for st in e.get("steps", []):
+            if st.get("type") == "motion" and st.get("motion") == "custom:" + ident:
+                st["motion"] = "cheer"
+    source = anims.blend(ident)
+    if source.exists():
+        trash = anims.FOLDER / "deleted"
+        trash.mkdir(exist_ok=True)
+        source.replace(trash / f"{ident}-{time.strftime('%Y%m%d-%H%M%S')}.blend")
+    (models.FOLDER / f"{ident}.branm").unlink(missing_ok=True)
     save_project_file(project)
     return {"project": project}
 
@@ -346,7 +393,8 @@ def save_project(project):
     board = bytearray(new_spaces.add(RAW, project))
     spaces.apply(board, project, log=lambda *_: None)  # checks before saving
     events.check(spaces.read(bytes(board)), project.get("vines", []),
-                 project.get("cliffs", []), project.get("bridges", []))
+                 project.get("cliffs", []), project.get("bridges", []), project.get("event_spaces", []))
+    custom_events.check(project)
     if len(project.get("placed", [])) > models.MAX_PLACED:
         raise ValueError(f"{models.MAX_PLACED} placed models at most")
     save_project_file(project)
@@ -441,14 +489,29 @@ class Request(BaseHTTPRequestHandler):
                 else:
                     name = None
                     new_spaces.delete(RAW, project, data["space"])
-                    for k in ("vines", "cliffs", "bridges"):
+                    for k in ("vines", "cliffs", "bridges", "event_spaces"):
                         project[k] = [l for l in project.get(k, []) if l["space"] != data["space"]]
                 save_project(project)
                 return self.reply({"ok": True, "name": name})
+            if method == "POST" and path == "/api/anim/new":
+                return self.reply(new_anim(json.loads(self.body())))
+            if method == "POST" and path in ("/api/anim/open", "/api/anim/delete"):
+                ident = json.loads(self.body()).get("id", "")
+                if ident not in {a.get("id") for a in spaces.load_project().get("mii_anims", [])}:
+                    return self.reply({"error": "not found"}, status=404)
+                if path.endswith("delete"):
+                    return self.reply(delete_anim(ident))
+                if not anims.blend(ident).exists():
+                    return self.reply({"error": "its Blender file is missing"}, status=400)
+                anims.open_blend(ident)
+                return self.reply({"ok": True})
             if method == "POST" and path == "/api/model/import":
                 return self.reply(import_model())
             if path.startswith("/api/model/"):
                 ident = path.rsplit("/", 1)[1]
+                if ident == custom_events.BUILTIN_BALL and method == "GET":
+                    custom_events.model_file(ident)
+                    return self.reply(models.preview(ident))
                 if ident not in spaces.load_project().get("models", {}):
                     return self.reply({"error": "not found"}, status=404)
                 if method == "DELETE":

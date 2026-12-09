@@ -102,7 +102,11 @@ def public(spaces):
 
 def load_project():
     if PROJECT.exists():
-        return json.loads(PROJECT.read_text(encoding="utf-8"))
+        project = json.loads(PROJECT.read_text(encoding="utf-8"))
+        import custom_events
+        if custom_events.migrate(project):  # the old "balls" are now a custom event
+            PROJECT.write_text(json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
+        return project
     return {"spaces": {}, "links": {}}
 
 

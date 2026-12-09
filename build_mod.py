@@ -282,6 +282,7 @@ def main():
     except ValueError as e:
         sys.exit(f"Events: {e}")
     if event_code:
+        model_files += event_code.pop("files", [])
         if code:
             code["mr001"]["sources"] += event_code["mr001"]["sources"]
             code["mr001"]["hooks"].update(event_code["mr001"]["hooks"])

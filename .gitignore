@@ -23,7 +23,7 @@ events.json
 
 # --- Personal / per-user ---
 project.json
-project.backup-*.json
+project.*.json
 .mcp.json
 board.blend
 board.blend1
@@ -33,7 +33,9 @@ board.backup-*.blend
 # --- Your own textures and models (only the example model is shared) ---
 textures/edited/
 models/*
+animations/
 !models/example/
+!models/ball/
 
 # --- Python ---
 __pycache__/
