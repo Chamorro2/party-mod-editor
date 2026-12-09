@@ -241,6 +241,8 @@ Contributions of every size are welcome — new translations, other boards, othe
 
 Thanks to both for the ideas!
 
+Party Mod Editor was built by Chamorro2 with the help of an AI assistant (Claude). Ideas, design decisions and in-game testing are mine; most of the code was written with AI.
+
 ## Legal
 
 Wii Party is a trademark of Nintendo. This project is not affiliated with, endorsed or sponsored by Nintendo.
