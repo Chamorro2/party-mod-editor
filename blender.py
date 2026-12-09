@@ -1,8 +1,8 @@
 """Une Blender con el mod.
 
-  python blender.py      crea tablero.blend a partir de tu disco (y lo abre)
+  python blender.py      crea board.blend a partir de tu disco (y lo abre)
 
-Despues de editar y guardar en Blender:  python hacer_mod.py
+Despues de editar y guardar en Blender:  python build_mod.py
 """
 import json
 import subprocess
@@ -10,10 +10,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-import modelo
+import legacy  # noqa: F401  (pasa los nombres de archivo antiguos a los nuevos)
+import geometry
 
 AQUI = Path(__file__).resolve().parent
-BLEND = AQUI / "tablero.blend"
+BLEND = AQUI / "board.blend"
 
 
 def programa():
@@ -24,44 +25,44 @@ def programa():
 
 
 def aplicar(raw):
-    """Pasa al modelo (bytearray) las piezas cambiadas en tablero.blend."""
+    """Pasa al modelo (bytearray) las piezas cambiadas en board.blend."""
     if not BLEND.exists():
         return 0
     with tempfile.TemporaryDirectory() as tmp:
         salida = Path(tmp) / "v.json"
         r = subprocess.run([programa(), "--background", str(BLEND), "--disable-autoexec", "--python-exit-code", "1",
-                            "--python", str(AQUI / "blender_exportar.py"), "--", str(salida)],
+                            "--python", str(AQUI / "blender_export.py"), "--", str(salida)],
                            capture_output=True, text=True, errors="replace")
         if r.returncode or not salida.exists():
             sys.exit(f"Blender ha fallado:\n{r.stdout[-3000:]}{r.stderr[-3000:]}")
         datos = json.loads(salida.read_text(encoding="utf-8"))
     for aviso in datos["avisos"]:
         print("aviso:", aviso)
-    originales = {p["id"]: p for p in modelo.piezas(bytes(raw))[0]}
+    originales = {p["id"]: p for p in geometry.piezas(bytes(raw))[0]}
     cambios = {}
     for clave, nuevos in datos["vertices"].items():
         antes = originales[clave]["verts"]
         if len(nuevos) != len(antes) or any(abs(a - b) > 0.02 for v, w in zip(nuevos, antes) for a, b in zip(v, w)):
             cambios[clave] = nuevos
-    n = modelo.aplicar(raw, cambios)
+    n = geometry.aplicar(raw, cambios)
     print(f"Blender: {n} piezas cambiadas")
     return n
 
 
 def crear():
-    import hacer_mod
-    import texturas
+    import build_mod
+    import textures
 
     if BLEND.exists():
         sys.exit(f"{BLEND} ya existe y no lo piso. Para empezar de cero, cambiale el nombre.")
-    raw = hacer_mod.mapa_base()[0]
-    if not texturas.ORIGINALES.exists():
-        texturas.exportar(raw)
+    raw = build_mod.mapa_base()[0]
+    if not textures.ORIGINALES.exists():
+        textures.exportar(raw)
     with tempfile.TemporaryDirectory() as tmp:
         copia = Path(tmp) / "map.brres"
         copia.write_bytes(raw)
         r = subprocess.run([programa(), "--background", "--factory-startup", "--python-exit-code", "1",
-                            "--python", str(AQUI / "blender_importar.py"), "--", str(copia)],
+                            "--python", str(AQUI / "blender_import.py"), "--", str(copia)],
                            capture_output=True, text=True, errors="replace")
     if r.returncode or not BLEND.exists():
         sys.exit(f"Blender ha fallado:\n{r.stdout[-3000:]}{r.stderr[-3000:]}")

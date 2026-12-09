@@ -1,4 +1,4 @@
-"""Se ejecuta DENTRO de Blender (lo lanza hacer_mod.py): saca los vertices de tablero.blend."""
+"""Se ejecuta DENTRO de Blender (lo lanza build_mod.py): saca los vertices de board.blend."""
 import json
 import sys
 from pathlib import Path

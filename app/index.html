@@ -194,7 +194,7 @@
         <h2>Modelos nuevos</h2>
         <p data-t="ayuda.modelos">Haz tu modelo en Blender y expórtalo con <b>Archivo › Exportar › FBX</b>, con sus texturas en la misma carpeta.
            Medidas: de una casilla a la siguiente hay unos 2,8 metros de Blender.</p>
-        <p style="font-size:12px" data-t="ayuda.modelos2">Sin esqueleto ni animaciones. En la carpeta <i>modelos\ejemplo</i> tienes un árbol para probar.</p>
+        <p style="font-size:12px" data-t="ayuda.modelos2">Sin esqueleto ni animaciones. En la carpeta <i>models\example</i> tienes un árbol para probar.</p>
         <button class="boton principal" id="importar" style="width:100%">Importar modelo (.fbx)…</button>
         <p id="importar-info" style="font-size:13px"></p>
         <h3>Tus modelos</h3>
@@ -452,7 +452,7 @@ function geoPuente(n) { // como eventos.puente(): recto hacia la siguiente casil
   return {ini, fin, otra: [fin[0] + dx*P.despues, y, fin[2] + dz*P.despues], sig, dx, dz};
 }
 function lianaEn(n) { return (proyecto.lianas || []).find(l => l.casilla === n); }
-function posLiana(n) { // como eventos.py: por el camino, E.liana.distancia por delante y E.liana.altura por encima
+function posLiana(n) { // como events.py: por el camino, E.liana.distancia por delante y E.liana.altura por encima
   let p = actual(casillas[n]).pos, actualN = n, falta = E.liana.distancia;
   for (let i = 0; i < 200; i++) {
     const s = siguientesDe(actualN)[0]; if (!s || !casillas[s]) break;
@@ -1124,7 +1124,7 @@ async function cargarEstado() {
     : `<span class="punto" style="background:rgb(${COLORES[t].map(v=>v*255)})"></span>`}${nombreTipo(t)}</div>`).join("");
   mostrarBase(); mostrarDisco(); mostrarMod();
   $("#nota-blender").textContent = E.blender
-    ? tr("Los cambios de forma que hagas en tablero.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.")
+    ? tr("Los cambios de forma que hagas en board.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.")
     : tr("Para cambiar la forma del tablero, usa Blender (ejecuta blender.py una vez).");
   $("#guardado").textContent = tr("Cargando el tablero…");
   const escena = await (await fetch("/api/escena")).json();

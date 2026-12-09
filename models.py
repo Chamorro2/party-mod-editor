@@ -1,8 +1,8 @@
 """Modelos nuevos: convertir .fbx/.dae a .brres (RiiStudio) y generar el codigo que los coloca.
 
-proyecto.json:
-  "modelos":   {"arbol": {"origen": "C:/.../arbol.fbx"}}            modelos importados
-  "colocados": [{"modelo": "arbol", "pos": [x, y, z], "giro": 0, "escala": 1}]
+project.json:
+  "modelos":   {"tree": {"origen": "C:/.../tree.fbx"}}            modelos importados
+  "colocados": [{"modelo": "tree", "pos": [x, y, z], "giro": 0, "escala": 1}]
 """
 import json
 import re
@@ -10,13 +10,13 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import modelo
+import geometry
 
 AQUI = Path(__file__).resolve().parent
 RIISTUDIO = AQUI.parent / "herramientas" / "RiiStudio" / "rszst.exe"
-CARPETA = AQUI / "files" / "disc" / "casillas_locas"   # en el disco del juego: /casillas_locas/
-DISCO = "/casillas_locas"
-CODIGO = AQUI / "modelos_generados.cpp"
+CARPETA = AQUI / "files" / "disc" / "party_mod"   # en el disco del juego: /party_mod/
+DISCO = "/party_mod"
+CODIGO = AQUI / "generated_models.cpp"
 MAXIMO = 40  # el kit vfx admite 48 por mod
 
 
@@ -26,7 +26,7 @@ def identificador(nombre):
 
 
 def convertir(origen, ident):
-    """Convierte el archivo de Blender (.fbx o .dae) a files/disc/casillas_locas/<ident>.brres."""
+    """Convierte el archivo de Blender (.fbx o .dae) a files/disc/party_mod/<ident>.brres."""
     origen = Path(origen).resolve()
     if origen.suffix.lower() != ".fbx":
         raise ValueError("el modelo tiene que ser .fbx (en Blender: Archivo > Exportar > FBX)")
@@ -45,7 +45,7 @@ def convertir(origen, ident):
     if not temporal.exists():
         raise ValueError("RiiStudio no ha podido convertirlo:\n" + (r.stdout + r.stderr)[-1500:])
     raw = temporal.read_bytes()
-    piezas, _ = modelo.piezas(raw)
+    piezas, _ = geometry.piezas(raw)
     if not piezas:
         temporal.unlink()
         raise ValueError("el modelo convertido esta vacio (tiene esqueleto o no tiene caras?)")
@@ -55,24 +55,24 @@ def convertir(origen, ident):
 
 def vista(ident):
     """Triangulos del modelo (en sus coordenadas) y sus texturas, para el editor."""
-    import texturas
+    import textures
     from PIL import Image
     import base64
     import io
 
     raw = (CARPETA / f"{ident}.brres").read_bytes()
-    tabla = texturas.lista(raw)
+    tabla = textures.lista(raw)
     imagenes = {}
     for nombre, (pos, ancho, alto, formato, _) in tabla.items():
         try:
-            img = texturas.decodificar(raw[pos:pos + texturas.tamano(ancho, alto, formato)], ancho, alto, formato)
+            img = textures.decodificar(raw[pos:pos + textures.tamano(ancho, alto, formato)], ancho, alto, formato)
         except KeyError:  # un formato que el editor no sabe leer: gris
             img = Image.new("RGBA", (ancho, alto), (160, 160, 160, 255))
         buf = io.BytesIO()
         img.save(buf, "PNG")
         imagenes[nombre] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
     grupos = {}
-    for p in modelo.piezas(raw)[0]:
+    for p in geometry.piezas(raw)[0]:
         m = p["matriz"]
         mundo = [[m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7],
                   m[8] * x + m[9] * y + m[10] * z + m[11]] for x, y, z in p["verts"]]
@@ -96,7 +96,7 @@ def generar(proyecto):
     for ident in usados:
         if not (CARPETA / f"{ident}.brres").exists():
             raise ValueError(f"falta el archivo del modelo {ident}: vuelve a importarlo")
-    archivos = [{"disc": f"{DISCO}/{i}.brres", "file": f"disc/casillas_locas/{i}.brres"} for i in usados]
+    archivos = [{"disc": f"{DISCO}/{i}.brres", "file": f"disc/party_mod/{i}.brres"} for i in usados]
     if not colocados:
         return archivos, None
     filas = ",\n".join(
@@ -111,7 +111,7 @@ def generar(proyecto):
     return archivos, codigo
 
 
-PLANTILLA = """// Generado por el editor (modelos.py): no lo edites a mano, se rehace al crear el mod.
+PLANTILLA = """// Generado por el editor (models.py): no lo edites a mano, se rehace al crear el mod.
 // Pone en el tablero los modelos colocados en el editor.
 #include "types.h"
 #include "wp/mod/mod.h"

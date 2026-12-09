@@ -1,19 +1,20 @@
 """Texturas del tablero (TEX0 de mr001/map.brres).
 
-  python texturas.py        saca todas las texturas originales a texturas/originales/
-                            y una hoja con todas en texturas/indice.png
+  python textures.py        saca todas las texturas originales a textures/original/
+                            y una hoja con todas en textures/index.png
 
-Para cambiar una: copia su PNG a texturas/editadas/ (mismo nombre y mismo tamano),
-editala y ejecuta  python hacer_mod.py
+Para cambiar una: copia su PNG a textures/edited/ (mismo nombre y mismo tamano),
+editala y ejecuta  python build_mod.py
 """
 import struct
 from pathlib import Path
 
+import legacy  # noqa: F401  (pasa los nombres de archivo antiguos a los nuevos)
 from PIL import Image, ImageDraw
 
 AQUI = Path(__file__).resolve().parent
-ORIGINALES = AQUI / "texturas" / "originales"
-EDITADAS = AQUI / "texturas" / "editadas"
+ORIGINALES = AQUI / "textures" / "original"
+EDITADAS = AQUI / "textures" / "edited"
 
 # formato -> (ancho de bloque, alto de bloque, bytes por bloque)
 BLOQUES = {1: (8, 4, 32), 2: (8, 4, 32), 3: (4, 4, 32), 5: (4, 4, 32), 6: (4, 4, 64), 14: (8, 8, 32)}
@@ -159,7 +160,7 @@ def codificar(img, formato):
 
 
 def aplicar(raw):
-    """Mete en el modelo (bytearray) los PNG de texturas/editadas/. Devuelve cuantas cambia."""
+    """Mete en el modelo (bytearray) los PNG de textures/edited/. Devuelve cuantas cambia."""
     tabla = lista(raw)
     cambiadas = 0
     for png in sorted(EDITADAS.glob("*.png")):
@@ -199,11 +200,11 @@ def exportar(raw):
         x, y = i % columnas * celda, i // columnas * (celda + 16)
         hoja.paste(mini, (x + 3, y + 3), mini)
         lapiz.text((x + 4, y + celda), f"{nombre} {ancho}x{alto}", fill=(255, 255, 255))
-    hoja.save(AQUI / "texturas" / "indice.png")
+    hoja.save(AQUI / "textures" / "index.png")
     print(f"{len(tabla)} texturas en {ORIGINALES}")
 
 
 if __name__ == "__main__":
-    import hacer_mod
+    import build_mod
 
-    exportar(hacer_mod.mapa_base()[0])
+    exportar(build_mod.mapa_base()[0])

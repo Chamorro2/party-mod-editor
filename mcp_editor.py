@@ -1,6 +1,6 @@
 """Servidor MCP de Party Mod Editor: deja que una IA vea y cambie el tablero.
 
-Usa los mismos archivos y comprobaciones que el editor (proyecto.json, sin caminos en circulo,
+Usa los mismos archivos y comprobaciones que el editor (project.json, sin caminos en circulo,
 tipos permitidos, lianas...). Si el editor esta abierto, se actualiza solo al cambiar algo.
 
 Se arranca por stdio (lo abre la IA, no hace falta abrirlo a mano):
@@ -23,26 +23,26 @@ sys.path.insert(0, str(AQUI))
 sys.dont_write_bytecode = True
 
 import editor  # noqa: E402  (carga el tablero original de cache/)
-import editor_casillas  # noqa: E402
-import eventos  # noqa: E402
-import nuevas_casillas  # noqa: E402
+import spaces  # noqa: E402
+import events  # noqa: E402
+import new_spaces  # noqa: E402
 
 import os  # noqa: E402
 
 if os.environ.get("EDITOR_PROYECTO"):  # para pruebas: trabajar sobre otra copia del proyecto
-    editor_casillas.PROYECTO = Path(os.environ["EDITOR_PROYECTO"])
-    eventos.CONFIG = editor_casillas.PROYECTO.with_name("eventos.json")
+    spaces.PROYECTO = Path(os.environ["EDITOR_PROYECTO"])
+    events.CONFIG = spaces.PROYECTO.with_name("events.json")
 
 VERSION_PROTOCOLO = "2025-06-18"
-NOMBRES = editor_casillas.NOMBRES
+NOMBRES = spaces.NOMBRES
 
 
 # ---------------------------------------------------------------------------
 # El tablero tal como queda con el proyecto
 
 def cargar():
-    p = editor_casillas.cargar_proyecto()
-    p["lianas"] = eventos.lianas_de(p)
+    p = spaces.cargar_proyecto()
+    p["lianas"] = events.lianas_de(p)
     p.setdefault("precipicios", [])
     p.setdefault("puentes", [])
     for k, v in (("casillas", {}), ("conexiones", {}), ("nuevas", []), ("modelos", {}), ("colocados", [])):
@@ -52,9 +52,9 @@ def cargar():
 
 def tablero(p):
     """nombre -> casilla con tipo, valor, posicion y caminos ya cambiados por el proyecto."""
-    base = editor_casillas.leer(nuevas_casillas.anadir(editor.RAW, p))
+    base = spaces.leer(new_spaces.anadir(editor.RAW, p))
     nuevas = {nv["nombre"] for nv in p["nuevas"]}
-    copiables = nuevas_casillas.copiables(nuevas_casillas.anadir(editor.RAW, p))
+    copiables = new_spaces.copiables(new_spaces.anadir(editor.RAW, p))
     lianas = {l["casilla"] for l in p["lianas"]}
     precipicios = {l["casilla"] for l in p["precipicios"]}
     puentes = {l["casilla"] for l in p["puentes"]}
@@ -76,7 +76,7 @@ def tablero(p):
 
 
 def guardar(p):
-    editor.guardar_proyecto(p)  # comprueba (caminos en circulo, lianas...) y escribe proyecto.json
+    editor.guardar_proyecto(p)  # comprueba (caminos en circulo, lianas...) y escribe project.json
 
 
 def linea(c):
@@ -133,10 +133,10 @@ def h_ver_tablero(zona="isla", desde=None, cuantas=200):
                        key=lambda n: (len(n), n))
         nombres = (nombres + resto)[: int(cuantas)]
     tipos = ", ".join(f"{k}={v}" for k, v in NOMBRES.items())
-    cab = (f"Tipos: {tipos}. Casillas nuevas: {len(p['nuevas'])} de {nuevas_casillas.MAXIMO}. "
-           f"Lianas extra: {len(p['lianas'])} de {eventos.MAXIMO}. "
-           f"Precipicios extra: {len(p['precipicios'])} de {eventos.MAXIMO_PRECIPICIOS}. "
-           f"Puentes extra: {len(p['puentes'])} de {eventos.MAXIMO_PUENTES}.\n"
+    cab = (f"Tipos: {tipos}. Casillas nuevas: {len(p['nuevas'])} de {new_spaces.MAXIMO}. "
+           f"Lianas extra: {len(p['lianas'])} de {events.MAXIMO}. "
+           f"Precipicios extra: {len(p['precipicios'])} de {events.MAXIMO_PRECIPICIOS}. "
+           f"Puentes extra: {len(p['puentes'])} de {events.MAXIMO_PUENTES}.\n"
            "Formato: nombre: tipo en (x, altura, z) -> siguientes  [notas]. tmsh* son puntos de camino grises.")
     return cab + "\n" + "\n".join(linea(t[n]) for n in nombres)
 
@@ -210,7 +210,7 @@ def h_cambiar_camino(casilla_nombre, destino, salida=0):
 
 def h_anadir_casilla(despues, tipo=None):
     p = cargar()
-    nombre = nuevas_casillas.crear(editor.RAW, p, despues)
+    nombre = new_spaces.crear(editor.RAW, p, despues)
     if tipo is not None:
         p["casillas"].setdefault(nombre, {})["tipo"] = _tipo(tipo)
     guardar(p)
@@ -221,7 +221,7 @@ def h_anadir_casilla(despues, tipo=None):
 
 def h_borrar_casilla(casilla_nombre):
     p = cargar()
-    nuevas_casillas.borrar(editor.RAW, p, casilla_nombre)
+    new_spaces.borrar(editor.RAW, p, casilla_nombre)
     for k in ("lianas", "precipicios", "puentes"):
         p[k] = [l for l in p[k] if l["casilla"] != casilla_nombre]
     guardar(p)
@@ -248,16 +248,16 @@ def h_poner_liana(casilla_nombre):
     p["lianas"].append({"casilla": casilla_nombre})
     guardar(p)  # comprueba el maximo, la zona y los eventos
     sig, n = casilla_nombre, 0
-    for _ in range(eventos.PASOS_LIBRES):
+    for _ in range(events.PASOS_LIBRES):
         nexts = t[sig]["siguientes"]
         sig = nexts[0] if nexts else None
         if sig is None or t[sig]["tipo"] in (9, 10) or len(nexts) != 1:
             break
         n += 1
-    aviso = "" if n >= eventos.PASOS_LIBRES else (
+    aviso = "" if n >= events.PASOS_LIBRES else (
         f"\nAviso: delante solo hay {n} casillas normales seguidas; con un dado alto el jugador "
-        f"acabaría en {sig or 'el final'}. Mejor una casilla con {eventos.PASOS_LIBRES} normales delante.")
-    return f"Liana puesta en {casilla_nombre} ({len(p['lianas'])} de {eventos.MAXIMO})." + aviso
+        f"acabaría en {sig or 'el final'}. Mejor una casilla con {events.PASOS_LIBRES} normales delante.")
+    return f"Liana puesta en {casilla_nombre} ({len(p['lianas'])} de {events.MAXIMO})." + aviso
 
 
 def h_quitar_liana(casilla_nombre):
@@ -280,10 +280,10 @@ def h_poner_precipicio(casilla_nombre):
     guardar(p)  # comprueba el maximo, la zona, los eventos y que no tenga ya una liana
     simple = {k: {"nombre": k, "tipo": v["tipo"], "conexiones": [{"destino": d} for d in v["siguientes"]]}
               for k, v in t.items()}
-    n, para = eventos.camino_libre(simple, casilla_nombre, eventos.PASOS_PRECIPICIO)
-    aviso = "" if n >= eventos.PASOS_PRECIPICIO else (
-        f" Aviso: delante solo hay {n} casillas normales seguidas (mejor {eventos.PASOS_PRECIPICIO}).")
-    return (f"Precipicio puesto en {casilla_nombre} ({len(p['precipicios'])} de {eventos.MAXIMO_PRECIPICIOS}). "
+    n, para = events.camino_libre(simple, casilla_nombre, events.PASOS_PRECIPICIO)
+    aviso = "" if n >= events.PASOS_PRECIPICIO else (
+        f" Aviso: delante solo hay {n} casillas normales seguidas (mejor {events.PASOS_PRECIPICIO}).")
+    return (f"Precipicio puesto en {casilla_nombre} ({len(p['precipicios'])} de {events.MAXIMO_PRECIPICIOS}). "
             "Al pasar, el jugador tira el dado para cruzar; si falla, cae a la cueva del volcan." + aviso)
 
 
@@ -305,12 +305,12 @@ def h_poner_puente(casilla_nombre):
         return f"{casilla_nombre} ya tiene puente."
     simple = {k: {"nombre": k, "pos": v["pos"], "conexiones": [{"destino": d} for d in v["siguientes"]]}
               for k, v in t.items()}
-    ini, fin, otra, sig = eventos.puente(simple, casilla_nombre)
+    ini, fin, otra, sig = events.puente(simple, casilla_nombre)
     p["puentes"].append({"casilla": casilla_nombre})
     p["casillas"].setdefault(sig, {})["pos"] = [round(v, 1) for v in otra]
     guardar(p)  # comprueba el maximo, la zona, los eventos y la casilla siguiente
-    return (f"Puente puesto en {casilla_nombre} ({len(p['puentes'])} de {eventos.MAXIMO_PUENTES}). Mide lo mismo "
-            f"que el original ({eventos.VANO:.0f}); {sig} se ha movido al otro lado, a "
+    return (f"Puente puesto en {casilla_nombre} ({len(p['puentes'])} de {events.MAXIMO_PUENTES}). Mide lo mismo "
+            f"que el original ({events.VANO:.0f}); {sig} se ha movido al otro lado, a "
             f"({otra[0]:.0f}, {otra[1]:.0f}, {otra[2]:.0f}). Al pasar, el jugador cruza el puente hasta {sig}.")
 
 
@@ -426,7 +426,7 @@ def atender(m):
         return {"protocolVersion": pedida, "capabilities": {"tools": {}},
                 "serverInfo": {"name": "editor-wii-party", "version": "1.0.0"},
                 "instructions": "Party Mod Editor: editor del tablero de la isla de Wii Party. Empieza con "
-                                "ver_tablero. Los cambios se guardan en proyecto.json y el editor abierto se "
+                                "ver_tablero. Los cambios se guardan en project.json y el editor abierto se "
                                 "actualiza solo; crear_mod los lleva al juego."}
     if metodo == "ping":
         return {}

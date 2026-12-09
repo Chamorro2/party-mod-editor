@@ -1,4 +1,4 @@
-"""Se ejecuta DENTRO de Blender (lo lanza abrir_en_blender.py): crea tablero.blend."""
+"""Se ejecuta DENTRO de Blender (lo lanza blender.py): crea board.blend."""
 import sys
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from mathutils import Matrix
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.dont_write_bytecode = True
-import modelo
+import geometry
 
 raw = Path(sys.argv[sys.argv.index("--") + 1]).read_bytes()
 # Wii: Y hacia arriba. Blender: Z hacia arriba. Ademas se reduce 100 veces.
@@ -33,9 +33,9 @@ def material(texturas):
                   texturas[0] if texturas else None)
     if nombre not in materiales:
         mat = bpy.data.materials.new(nombre or "sin textura")
-        ruta = AQUI / "texturas" / "editadas" / f"{nombre}.png"
+        ruta = AQUI / "textures" / "edited" / f"{nombre}.png"
         if not ruta.exists():
-            ruta = AQUI / "texturas" / "originales" / f"{nombre}.png"
+            ruta = AQUI / "textures" / "original" / f"{nombre}.png"
         if ruta.exists():
             mat.use_nodes = True
             nodos = mat.node_tree.nodes
@@ -49,7 +49,7 @@ def material(texturas):
     return materiales[nombre]
 
 
-piezas, saltados = modelo.piezas(raw)
+piezas, saltados = geometry.piezas(raw)
 for p in piezas:
     caras, uvs, indices, huecos, vistas = [], [], [], [], set()
     for parte in p["partes"]:
@@ -86,7 +86,7 @@ for p in piezas:
     objeto["repetida"] = p["repetida"]
     objeto["inicial"] = [x for fila in objeto.matrix_basis for x in fila]
 
-for nombre, tipo, pos in modelo.casillas(raw):
+for nombre, tipo, pos in geometry.casillas(raw):
     if tipo in TIPOS:
         punto = bpy.data.objects.new(f"{nombre} {TIPOS[tipo]}", None)
         punto.empty_display_type = "SPHERE"
@@ -109,5 +109,5 @@ for pantalla in bpy.data.screens:
             vista.shading.type = "MATERIAL"
             vista.region_3d.view_distance = 200
 
-bpy.ops.wm.save_as_mainfile(filepath=str(AQUI / "tablero.blend"), relative_remap=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(AQUI / "board.blend"), relative_remap=True)
 print(f"RESULTADO: {len(piezas)} piezas editables, {saltados} sin editar")

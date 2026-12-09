@@ -95,7 +95,7 @@ Then put the SDK and RiiStudio in the folders shown above.
    - **Build tab** — fill in *Your mod* (name, author…), close PartyLauncher and press **Build and install**.
 5. Open PartyLauncher and press Play.
 
-Everything is saved automatically to `proyecto.json` while you work.
+Everything is saved automatically to `project.json` while you work.
 
 Mouse controls in the 3D view: **left drag** rotate · **right drag** pan · **wheel** zoom · **click** select.
 
@@ -136,9 +136,9 @@ Copy `.mcp.json.example` to `.mcp.json` and fix the paths to your Python and to 
 | Command | What it does |
 |---|---|
 | `python editor.py` | Starts the local server on port 8765 and opens the editor window. `--sin-ventana` starts only the server. |
-| `python hacer_mod.py` | Builds the mod from `proyecto.json` and installs it in PartyLauncher (same as the *Build and install* button). |
+| `python build_mod.py` | Builds the mod from `project.json` and installs it in PartyLauncher (same as the *Build and install* button). |
 | `python mcp_editor.py` | MCP server (stdio). |
-| `blender --python blender.py` | Creates/opens `tablero.blend` to reshape the terrain. |
+| `blender --python blender.py` | Creates/opens `board.blend` to reshape the terrain. |
 
 Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the saved one), `PARTY_MOD_EDITOR` (project folder, for the desktop app).
 
@@ -147,21 +147,21 @@ Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the s
 ```
  your disc ──DolphinTool──► cache/map.brres ──┐
                                               │  editor.py (HTTP server, 127.0.0.1:8765)
- proyecto.json ◄── app/index.html (WebGL) ────┤      ▲
- texturas/editadas/                           │      │ mcp_editor.py (AI)
+ project.json ◄── app/index.html (WebGL) ────┤      ▲
+ textures/edited/                           │      │ mcp_editor.py (AI)
  modelos/                                     ▼
-                         hacer_mod.py ── patched map.brres.lz
-                              │          + generated C++ (eventos_generados.cpp, modelos_generados.cpp)
+                         build_mod.py ── patched map.brres.lz
+                              │          + generated C++ (generated_events.cpp, generated_models.cpp)
                               │          + wpmod.json
                               ▼
                      Wii Party Mod SDK ──► .wpmod package ──► PartyLauncher
 ```
 
-- **Spaces** are bones of the board model (`mr001/map.brres`, models `m001_77` island and `m001_78` cave) with user data (`ms_type`, …). Their `connect` children point to the next space. `editor_casillas.py` reads and writes them; `nuevas_casillas.py` clones a space (bone + connect + mesh + material) to add new ones.
-- **Textures** are decoded/encoded by `texturas.py` and patched back into the map.
-- **Events** (vines, cliffs, bridges) cannot be expressed in the map alone: `eventos.py` generates C++ that hooks the game (`Island_challengeActions`, `Tarzan_action`, `Player_step`) and creates extra instances of the game's own challenge actions.
-- **Models** are converted from FBX to BRRES with RiiStudio (`modelos.py`) and placed by generated C++ hooked into `Island_setupBoard` / `Island_calc` / `Island_destroy`.
-- **The mod** is described by `wpmod.json`, generated from `wpmod.plantilla.json` plus the *Your mod* info, then packed and compiled by the SDK.
+- **Spaces** are bones of the board model (`mr001/map.brres`, models `m001_77` island and `m001_78` cave) with user data (`ms_type`, …). Their `connect` children point to the next space. `spaces.py` reads and writes them; `new_spaces.py` clones a space (bone + connect + mesh + material) to add new ones.
+- **Textures** are decoded/encoded by `textures.py` and patched back into the map.
+- **Events** (vines, cliffs, bridges) cannot be expressed in the map alone: `events.py` generates C++ that hooks the game (`Island_challengeActions`, `Tarzan_action`, `Player_step`) and creates extra instances of the game's own challenge actions.
+- **Models** are converted from FBX to BRRES with RiiStudio (`models.py`) and placed by generated C++ hooked into `Island_setupBoard` / `Island_calc` / `Island_destroy`.
+- **The mod** is described by `wpmod.json`, generated from `wpmod.template.json` plus the *Your mod* info, then packed and compiled by the SDK.
 
 ## Project layout
 
@@ -171,26 +171,27 @@ Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the s
 | `editor.py` | Local HTTP server + API used by the web UI; opens the Edge app window. |
 | `app/index.html` | The whole editor UI (HTML/CSS/JS, WebGL2). |
 | `app/i18n.js` | Translations (es/en/de/fr). |
-| `editor_casillas.py` | Read/apply space types, positions and paths in `map.brres`. |
-| `nuevas_casillas.py` | Add new spaces by cloning existing ones. |
-| `modelo.py` | Minimal BRRES/MDL0 reader/writer (standard library only). |
-| `texturas.py` | Texture export/import. |
-| `eventos.py` | Vines, cliffs and bridges: validation and C++ generation. |
-| `modelos.py` | Import 3D models with RiiStudio and generate placement code. |
-| `blender.py`, `blender_exportar.py`, `blender_importar.py` | Blender round-trip for the terrain shape. |
-| `hacer_mod.py` | Build and install the mod; reading discs and base maps. |
+| `spaces.py` | Read/apply space types, positions and paths in `map.brres`. |
+| `new_spaces.py` | Add new spaces by cloning existing ones. |
+| `geometry.py` | Minimal BRRES/MDL0 reader/writer (standard library only). |
+| `textures.py` | Texture export/import. |
+| `events.py` | Vines, cliffs and bridges: validation and C++ generation. |
+| `models.py` | Import 3D models with RiiStudio and generate placement code. |
+| `blender.py`, `blender_export.py`, `blender_import.py` | Blender round-trip for the terrain shape. |
+| `build_mod.py` | Build and install the mod; reading discs and base maps. |
+| `legacy.py` | Renames files of projects made with the old Spanish file names. |
 | `mcp_editor.py` | MCP server for AI assistants. |
-| `wpmod.plantilla.json` | Template for the mod manifest. |
-| `modelos/ejemplo/` | An example tree model to try the Models tab. |
+| `wpmod.template.json` | Template for the mod manifest. |
+| `models/example/` | An example tree model to try the Models tab. |
 | `app-rust/` | Native desktop app (Tauri 2). |
 
-Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`, `texturas/originales/`, `texturas/indice.png`, `proyecto.json`, `wpmod.json`, `*_generados.cpp`, `tablero.blend`, `base/`.
+Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`, `textures/original/`, `textures/index.png`, `project.json`, `wpmod.json`, `generated_*.cpp`, `board.blend`, `base/`.
 
 > The code (identifiers and comments) is written in Spanish, because that is the language the project started in. Documentation is in English. Pull requests in either language are welcome.
 
 ## Project file format
 
-`proyecto.json` holds everything you changed (never game data):
+`project.json` holds everything you changed (never game data):
 
 ```jsonc
 {
@@ -201,8 +202,8 @@ Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`
   "lianas":     [{"casilla": "msh20"}],                                 // extra vines
   "precipicios":[{"casilla": "msh31"}],                                 // extra cliffs
   "puentes":    [{"casilla": "tmsh4"}],                                 // extra bridges
-  "modelos":    {"arbol": {"origen": "C:/.../arbol.fbx"}},              // imported models
-  "colocados":  [{"modelo": "arbol", "pos": [x, y, z], "giro": 0, "escala": 1}]
+  "modelos":    {"tree": {"origen": "C:/.../tree.fbx"}},              // imported models
+  "colocados":  [{"modelo": "tree", "pos": [x, y, z], "giro": 0, "escala": 1}]
 }
 ```
 

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "io.github.partymodeditor",
   "build": {
-    "frontendDist": "inicio"
+    "frontendDist": "start"
   },
   "app": {
     "withGlobalTauri": true,

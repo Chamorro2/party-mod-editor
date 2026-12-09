@@ -18,7 +18,7 @@ const IDIOMA = (() => {
   return IDIOMAS.includes(nav) ? nav : "en";
 })();
 
-// Space types (ids from editor_casillas.NOMBRES)
+// Space types (ids from spaces.NOMBRES)
 const TIPOS = {
   en: {0: "Normal", 1: "Forward", 2: "Back", 3: "Duel", 4: "Special", 5: "Dinosaur", 6: "Tornado", 7: "Skull", 8: "UFO", 9: "Step", 10: "Path", 11: "Eruption"},
   de: {0: "Normal", 1: "Vorwärts", 2: "Zurück", 3: "Duell", 4: "Spezial", 5: "Dinosaurier", 6: "Tornado", 7: "Totenkopf", 8: "UFO", 9: "Schritt", 10: "Weg", 11: "Ausbruch"},
@@ -33,9 +33,9 @@ const BLOQUES = {
     fr: "Crée ton modèle dans Blender et exporte-le avec <b>Fichier › Exporter › FBX</b>, avec ses textures dans le même dossier. Échelle : d'une case à la suivante, il y a environ 2,8 mètres Blender.",
   },
   "ayuda.modelos2": {
-    en: "No skeleton or animations. There is a tree to try in the <i>modelos\\ejemplo</i> folder.",
-    de: "Ohne Skelett und Animationen. Im Ordner <i>modelos\\ejemplo</i> findest du einen Baum zum Ausprobieren.",
-    fr: "Sans squelette ni animations. Dans le dossier <i>modelos\\ejemplo</i>, tu as un arbre pour essayer.",
+    en: "No skeleton or animations. There is a tree to try in the <i>models\\example</i> folder.",
+    de: "Ohne Skelett und Animationen. Im Ordner <i>models\\example</i> findest du einen Baum zum Ausprobieren.",
+    fr: "Sans squelette ni animations. Dans le dossier <i>models\\example</i>, tu as un arbre pour essayer.",
   },
   "ayuda.base": {
     en: "The map your mod starts from. It can be the original or one that is already modified (a <b>map.brres.lz</b> from another mod, a <b>map.brres</b> or a modified <b>ISO/RVZ</b> disc). Your changes are made on top of it.",
@@ -133,8 +133,8 @@ const TEXTOS = {
     "elegido por ti": "chosen by you", "el de PartyLauncher": "PartyLauncher's", "⚠ No encuentro tu disco: elígelo.": "⚠ Can't find your disc: choose it.",
     "✔ Listo": "✔ Ready",
     "⚠ El editor se ha cerrado: cierra esta ventana y vuelve a abrir Party Mod Editor.": "⚠ The editor has closed: close this window and open Party Mod Editor again.",
-    "Los cambios de forma que hagas en tablero.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.":
-      "Shape changes you make in tablero.blend (Blender) are also included when building the mod. This view shows the board without them.",
+    "Los cambios de forma que hagas en board.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.":
+      "Shape changes you make in board.blend (Blender) are also included when building the mod. This view shows the board without them.",
     "Para cambiar la forma del tablero, usa Blender (ejecuta blender.py una vez).": "To change the shape of the board, use Blender (run blender.py once).",
     "Cargando el tablero…": "Loading the board…",
   },
@@ -226,8 +226,8 @@ const TEXTOS = {
     "elegido por ti": "von dir gewählt", "el de PartyLauncher": "die von PartyLauncher", "⚠ No encuentro tu disco: elígelo.": "⚠ Deine Disc wurde nicht gefunden: Wähle sie aus.",
     "✔ Listo": "✔ Bereit",
     "⚠ El editor se ha cerrado: cierra esta ventana y vuelve a abrir Party Mod Editor.": "⚠ Der Editor wurde beendet: Schließe dieses Fenster und öffne Party Mod Editor erneut.",
-    "Los cambios de forma que hagas en tablero.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.":
-      "Formänderungen in tablero.blend (Blender) werden beim Erstellen des Mods ebenfalls übernommen. Diese Ansicht zeigt das Spielbrett ohne sie.",
+    "Los cambios de forma que hagas en board.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.":
+      "Formänderungen in board.blend (Blender) werden beim Erstellen des Mods ebenfalls übernommen. Diese Ansicht zeigt das Spielbrett ohne sie.",
     "Para cambiar la forma del tablero, usa Blender (ejecuta blender.py una vez).": "Um die Form des Spielbretts zu ändern, nutze Blender (führe blender.py einmal aus).",
     "Cargando el tablero…": "Spielbrett wird geladen…",
   },
@@ -319,8 +319,8 @@ const TEXTOS = {
     "elegido por ti": "choisi par toi", "el de PartyLauncher": "celui de PartyLauncher", "⚠ No encuentro tu disco: elígelo.": "⚠ Ton disque est introuvable : choisis-le.",
     "✔ Listo": "✔ Prêt",
     "⚠ El editor se ha cerrado: cierra esta ventana y vuelve a abrir Party Mod Editor.": "⚠ L'éditeur s'est fermé : ferme cette fenêtre et rouvre Party Mod Editor.",
-    "Los cambios de forma que hagas en tablero.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.":
-      "Les changements de forme faits dans tablero.blend (Blender) sont aussi inclus à la création du mod. Cette vue montre le plateau sans eux.",
+    "Los cambios de forma que hagas en board.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.":
+      "Les changements de forme faits dans board.blend (Blender) sont aussi inclus à la création du mod. Cette vue montre le plateau sans eux.",
     "Para cambiar la forma del tablero, usa Blender (ejecuta blender.py una vez).": "Pour changer la forme du plateau, utilise Blender (lance blender.py une fois).",
     "Cargando el tablero…": "Chargement du plateau…",
   },

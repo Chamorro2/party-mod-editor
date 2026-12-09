@@ -1,6 +1,6 @@
-"""Crea e instala el mod del proyecto (casillas de proyecto.json, texturas y tablero.blend).
+"""Crea e instala el mod del proyecto (casillas de project.json, texturas y board.blend).
 
-Lo usa el editor (Party Mod Editor.bat). A mano:   python hacer_mod.py
+Lo usa el editor (Party Mod Editor.bat). A mano:   python build_mod.py
 Necesita el Mod SDK (carpeta ../sdk) y tu disco PAL de Wii Party.
 """
 import json
@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
+import legacy  # noqa: F401  (pasa los nombres de archivo antiguos a los nuevos)
 SDK = AQUI.parent / "sdk" / "WiiParty-ModSDK-0.2.0"
 
 
@@ -239,10 +240,10 @@ def slug(texto):
 
 
 def especificacion_mod(proyecto):
-    """wpmod.json = el que ya hay (o wpmod.plantilla.json) + los datos de "Tu mod" del proyecto."""
+    """wpmod.json = el que ya hay (o wpmod.template.json) + los datos de "Tu mod" del proyecto."""
     ruta = AQUI / "wpmod.json"
     if not ruta.exists():
-        ruta = AQUI / "wpmod.plantilla.json"
+        ruta = AQUI / "wpmod.template.json"
     especificacion = json.loads(ruta.read_text(encoding="utf-8"))
     mod = proyecto.get("mod") or {}
     if mod.get("nombre"):
@@ -262,23 +263,23 @@ def main():
     raw = bytearray(base)
     if BASE_MAPA.exists():
         print(f"mapa base: {json.loads(BASE_INFO.read_text(encoding='utf-8'))['nombre']}")
-    import editor_casillas  # proyecto.json: tipos, posiciones y caminos
-    import nuevas_casillas  # casillas anadidas en el editor
+    import spaces  # project.json: tipos, posiciones y caminos
+    import new_spaces  # casillas anadidas en el editor
 
     try:
-        proyecto = editor_casillas.cargar_proyecto()
-        raw = bytearray(nuevas_casillas.anadir(bytes(raw), proyecto))
+        proyecto = spaces.cargar_proyecto()
+        raw = bytearray(new_spaces.anadir(bytes(raw), proyecto))
         if proyecto.get("nuevas"):
             print(f"casillas nuevas: {len(proyecto['nuevas'])}")
-        editor_casillas.aplicar(raw, proyecto)
+        spaces.aplicar(raw, proyecto)
     except ValueError as e:
         sys.exit(f"Casillas: {e}")
 
-    import texturas  # PNG de texturas/editadas/
+    import textures  # PNG de textures/edited/
 
-    texturas.aplicar(raw)
+    textures.aplicar(raw)
 
-    import blender  # piezas deformadas en tablero.blend, si existe
+    import blender  # piezas deformadas en board.blend, si existe
 
     blender.aplicar(raw)
 
@@ -290,18 +291,18 @@ def main():
     print(f"map.brres.lz: {len(nuevo_lz)} bytes")
 
     # Modelos nuevos: sus archivos y, si hay alguno colocado, el codigo C++ que los pone
-    import modelos
+    import models
 
     try:
-        archivos_modelos, codigo = modelos.generar(editor_casillas.cargar_proyecto())
+        archivos_modelos, codigo = models.generar(spaces.cargar_proyecto())
     except ValueError as e:
         sys.exit(f"Modelos: {e}")
 
-    # Eventos extra (lianas de eventos.json): mas codigo C++ en el mismo mod
-    import eventos
+    # Eventos extra (lianas de events.json): mas codigo C++ en el mismo mod
+    import events
 
     try:
-        codigo_eventos = eventos.generar(editor_casillas.leer(bytes(raw)), editor_casillas.cargar_proyecto())
+        codigo_eventos = events.generar(spaces.leer(bytes(raw)), spaces.cargar_proyecto())
     except ValueError as e:
         sys.exit(f"Eventos: {e}")
     if codigo_eventos:
@@ -310,13 +311,13 @@ def main():
             codigo["mr001"]["hooks"].update(codigo_eventos["mr001"]["hooks"])
         else:
             codigo = codigo_eventos
-    especificacion = especificacion_mod(editor_casillas.cargar_proyecto())
+    especificacion = especificacion_mod(spaces.cargar_proyecto())
     especificacion["patches"] = [{"type": "files", "files": [
         {"disc": "/mr001/map.brres.lz", "file": "disc/mr001/map.brres.lz"}] + archivos_modelos}]
     especificacion.pop("code", None)
     if codigo:
         especificacion["code"] = codigo
-        print(f"modelos colocados: {sum(1 for _ in editor_casillas.cargar_proyecto().get('colocados', []))}")
+        print(f"modelos colocados: {sum(1 for _ in spaces.cargar_proyecto().get('colocados', []))}")
     (AQUI / "wpmod.json").write_text(json.dumps(especificacion, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # Empaquetar con el SDK (compila el codigo si lo hay)

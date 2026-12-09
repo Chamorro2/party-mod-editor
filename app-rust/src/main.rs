@@ -23,7 +23,7 @@ const JUEGO: &str = "SUPP01"; // Wii Party europeo
 
 struct Editor(Mutex<Option<Child>>);
 
-/// %APPDATA%\party-mod-editor\config.json (el mismo que lee hacer_mod.py)
+/// %APPDATA%\party-mod-editor\config.json (el mismo que lee build_mod.py)
 fn ruta_config() -> PathBuf {
     let base = std::env::var("APPDATA").unwrap_or_else(|_| ".".into());
     Path::new(&base).join("party-mod-editor").join("config.json")
@@ -38,7 +38,7 @@ fn leer_config() -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
-/// El codigo del juego de una ISO, WBFS, RVZ/WIA o CISO (lo mismo que hacer_mod.id_disco)
+/// El codigo del juego de una ISO, WBFS, RVZ/WIA o CISO (lo mismo que build_mod.id_disco)
 fn id_disco(ruta: &Path) -> Result<String, String> {
     let mut cab = Vec::new();
     File::open(ruta)

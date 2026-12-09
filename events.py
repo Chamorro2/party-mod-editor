@@ -1,20 +1,20 @@
 """Eventos extra del tablero (de momento: lianas como la de tarzan1).
 
-Se configuran en eventos.json:
+Se configuran en events.json:
     {"lianas": [{"casilla": "msh8"}]}
 Al pasar (o caer) por esa casilla sale el reto de la liana: tiras un dado y vas
 colgado ese numero de casillas hacia delante. La liana se cuelga sola encima del
 camino, delante de la casilla (o donde digas con "pos": [x, y, z]).
 
-hacer_mod.py llama a generar() y mete el codigo C++ en el mod.
+build_mod.py llama a generar() y mete el codigo C++ en el mod.
 """
 import json
 import math
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-CONFIG = AQUI / "eventos.json"
-CODIGO = AQUI / "eventos_generados.cpp"
+CONFIG = AQUI / "events.json"
+CODIGO = AQUI / "generated_events.cpp"
 
 # La liana original: gancho del arbol (hook_tarzan en m001_04) y su casilla (tmsh2)
 GANCHO = (-2685.0, 700.0, 2895.0)
@@ -90,7 +90,7 @@ def puente(casillas, nombre):
 
 
 def lianas_de(proyecto):
-    """Las lianas del proyecto (antes estaban en eventos.json)."""
+    """Las lianas del proyecto (antes estaban en events.json)."""
     if proyecto and "lianas" in proyecto:
         return proyecto["lianas"]
     return cargar().get("lianas", [])
@@ -145,7 +145,7 @@ def camino_libre(casillas, nombre, pasos):
 
 
 def generar(casillas, proyecto=None, avisar=print):
-    """casillas: las del tablero final (editor_casillas.leer). Devuelve la parte "code" o None."""
+    """casillas: las del tablero final (spaces.leer). Devuelve la parte "code" o None."""
     lianas, precipicios, puentes = lianas_de(proyecto), precipicios_de(proyecto), puentes_de(proyecto)
     if not lianas and not precipicios and not puentes:
         return None
@@ -190,7 +190,7 @@ def generar(casillas, proyecto=None, avisar=print):
         "Player_step": "CasillasLocas_paso"}}}
 
 
-PLANTILLA = """// Generado por eventos.py: no lo edites a mano, se rehace al crear el mod.
+PLANTILLA = """// Generado por events.py: no lo edites a mano, se rehace al crear el mod.
 // Lianas extra: el mismo reto que la liana de tarzan1, en otras casillas.
 // Todas comparten una marca de casilla que el juego no usa; al pasar por una casilla con la marca,
 // el juego avisa a todas las lianas extra y CasillasLocas_lianaReto deja seguir solo a la suya.

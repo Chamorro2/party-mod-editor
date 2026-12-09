@@ -1,6 +1,6 @@
 """Casillas nuevas: copia una casilla del tablero (hueso + su "connect", malla y material) dentro de map.brres.
 
-proyecto.json:
+project.json:
   "nuevas": [{"nombre": "msh73", "plantilla": "msh5"}, ...]
 La posicion, el tipo y el camino de cada casilla nueva van en "casillas" y "conexiones", como las demas.
 
@@ -11,8 +11,8 @@ formato son relativas, asi que pueden apuntar mas alla del final del modelo).
 import re
 import struct
 
-from editor_casillas import Hueso, _escribir_hueso
-from modelo import Brres
+from spaces import Hueso, _escribir_hueso
+from geometry import Brres
 
 MAXIMO = 40
 
@@ -165,10 +165,10 @@ def anadir(raw, proyecto):
 
 def crear(original, proyecto, despues):
     """Pone una casilla nueva entre 'despues' y la casilla a la que iba. Devuelve su nombre."""
-    import editor_casillas
+    import spaces
 
     tablero = anadir(original, proyecto)
-    casillas = editor_casillas.leer(tablero)
+    casillas = spaces.leer(tablero)
     a = casillas.get(despues)
     if a is None:
         raise ValueError(f"no existe la casilla {despues}")
@@ -199,13 +199,13 @@ def crear(original, proyecto, despues):
 
 def borrar(original, proyecto, nombre):
     """Quita una casilla nueva; las que iban a ella pasan a ir a donde iba ella."""
-    import editor_casillas
+    import spaces
 
     nuevas = proyecto.get("nuevas", [])
     nv = next((x for x in nuevas if x["nombre"] == nombre), None)
     if nv is None:
         raise ValueError("solo se pueden borrar las casillas nuevas")
-    casillas = editor_casillas.leer(anadir(original, proyecto))
+    casillas = spaces.leer(anadir(original, proyecto))
     pedidas = proyecto.setdefault("conexiones", {})
     suya = casillas[nombre]["conexiones"][0]["nombre"]
     siguiente = pedidas.pop(suya, nv["destino"])

@@ -1,4 +1,4 @@
-"""Casillas del tablero: leerlas y aplicar los cambios de proyecto.json (tipo, valor, posicion, caminos).
+"""Casillas del tablero: leerlas y aplicar los cambios de project.json (tipo, valor, posicion, caminos).
 
 Cada casilla es un hueso del modelo (m001_77 isla, m001_78 cueva) con datos de usuario (ms_type...).
 Sus hijos "connect" senalan la siguiente casilla: el juego une cada uno con la casilla mas cercana.
@@ -7,10 +7,10 @@ import json
 import struct
 from pathlib import Path
 
-from modelo import Brres
+from geometry import Brres
 
 AQUI = Path(__file__).resolve().parent
-PROYECTO = AQUI / "proyecto.json"
+PROYECTO = AQUI / "project.json"
 
 NOMBRES = {0: "Normal", 1: "Avanzar", 2: "Retroceder", 3: "Duelo", 4: "Especial", 5: "Dinosaurio",
            6: "Tornado", 7: "Calavera", 8: "Ovni", 9: "Paso", 10: "Camino", 11: "Erupcion"}

@@ -21,14 +21,15 @@ REGISTRO = CACHE / "editor.log"
 if sys.stdout is None:  # pythonw: sin consola
     sys.stdout = sys.stderr = open(REGISTRO, "a", encoding="utf-8", buffering=1)
 
-import editor_casillas
+import legacy  # noqa: F401  (pasa los nombres de archivo antiguos a los nuevos)
+import spaces
 import blender
-import eventos
-import hacer_mod
-import modelo
-import modelos
-import nuevas_casillas
-import texturas
+import events
+import build_mod
+import geometry
+import models
+import new_spaces
+import textures
 from PIL import Image
 
 PUERTO = 8765
@@ -41,24 +42,24 @@ construyendo = threading.Lock()
 
 def original():
     """El modelo del que se parte: el mapa modificado elegido (base/) o el del disco (copia en cache/)."""
-    if hacer_mod.BASE_MAPA.exists():
-        return hacer_mod.BASE_MAPA.read_bytes()
+    if build_mod.BASE_MAPA.exists():
+        return build_mod.BASE_MAPA.read_bytes()
     copia = CACHE / "map.brres"
     if not copia.exists():
-        copia.write_bytes(hacer_mod.descomprimir(hacer_mod.original()))
+        copia.write_bytes(build_mod.descomprimir(build_mod.original()))
     return copia.read_bytes()
 
 
 def firma_base():
-    return hacer_mod.BASE_MAPA.stat().st_mtime_ns if hacer_mod.BASE_MAPA.exists() else 0
+    return build_mod.BASE_MAPA.stat().st_mtime_ns if build_mod.BASE_MAPA.exists() else 0
 
 
 RAW = original()
 FIRMA = firma_base()
-if not texturas.ORIGINALES.exists():
-    texturas.exportar(RAW)
-texturas.EDITADAS.mkdir(parents=True, exist_ok=True)
-TABLA_TEX = texturas.lista(RAW)
+if not textures.ORIGINALES.exists():
+    textures.exportar(RAW)
+textures.EDITADAS.mkdir(parents=True, exist_ok=True)
+TABLA_TEX = textures.lista(RAW)
 
 
 def al_dia():
@@ -66,21 +67,21 @@ def al_dia():
     global RAW, FIRMA, TABLA_TEX
     if firma_base() != FIRMA:
         RAW, FIRMA = original(), firma_base()
-        TABLA_TEX = texturas.lista(RAW)
+        TABLA_TEX = textures.lista(RAW)
 
 
 def info_base():
-    if not hacer_mod.BASE_MAPA.exists():
+    if not build_mod.BASE_MAPA.exists():
         return None
-    return json.loads(hacer_mod.BASE_INFO.read_text(encoding="utf-8"))
+    return json.loads(build_mod.BASE_INFO.read_text(encoding="utf-8"))
 
 
 def info_disco():
     try:
-        ruta = hacer_mod.disco()
+        ruta = build_mod.disco()
     except SystemExit:
         return None
-    return {"nombre": Path(ruta).name, "ruta": ruta, "elegido": hacer_mod.disco_elegido() is not None}
+    return {"nombre": Path(ruta).name, "ruta": ruta, "elegido": build_mod.disco_elegido() is not None}
 
 
 def elegir_disco():
@@ -95,33 +96,33 @@ def elegir_disco():
     raiz.destroy()
     if not ruta:
         return {"cancelado": True}
-    hacer_mod.guardar_disco(ruta)
+    build_mod.guardar_disco(ruta)
     return {"ok": True, "disco": info_disco()}
 
 
 def problemas_con(raw):
     """Lo que del proyecto actual no encaja en otro mapa (vacio si todo encaja)."""
     res = []
-    casillas = editor_casillas.leer(raw)
+    casillas = spaces.leer(raw)
     if not casillas:
         raise ValueError("ese mapa no tiene casillas: no es el tablero de la isla (mr001)")
-    proyecto = editor_casillas.cargar_proyecto()
+    proyecto = spaces.cargar_proyecto()
     try:
-        tablero = bytearray(nuevas_casillas.anadir(raw, proyecto))
-        editor_casillas.aplicar(tablero, proyecto, avisar=lambda *_: None)
-        eventos.comprobar(editor_casillas.leer(bytes(tablero)), proyecto.get("lianas", []),
+        tablero = bytearray(new_spaces.anadir(raw, proyecto))
+        spaces.aplicar(tablero, proyecto, avisar=lambda *_: None)
+        events.comprobar(spaces.leer(bytes(tablero)), proyecto.get("lianas", []),
                           proyecto.get("precipicios", []), proyecto.get("puentes", []))
     except (ValueError, KeyError, IndexError) as e:
         res.append(f"Tus cambios de casillas no encajan en ese mapa ({e}).")
-    tabla = texturas.lista(raw)
+    tabla = textures.lista(raw)
     malas = []
-    for png in texturas.EDITADAS.glob("*.png"):
+    for png in textures.EDITADAS.glob("*.png"):
         if png.stem not in tabla or Image.open(png).size != tuple(tabla[png.stem][1:3]):
             malas.append(png.stem)
     if malas:
         res.append(f"Texturas cambiadas que no existen igual en ese mapa: {', '.join(sorted(malas))}.")
     if blender.BLEND.exists():
-        res.append("tablero.blend (Blender) se hizo con el otro mapa: si se usara, desharía las formas del mapa nuevo.")
+        res.append("board.blend (Blender) se hizo con el otro mapa: si se usara, desharía las formas del mapa nuevo.")
     return res
 
 
@@ -146,7 +147,7 @@ def elegir_base():
 
 
 def preparar_base(ruta):
-    raw = hacer_mod.leer_mapa(ruta)
+    raw = build_mod.leer_mapa(ruta)
     pendiente.clear()
     pendiente.update(raw=raw, nombre=Path(ruta).name, origen=str(ruta))
     problemas = problemas_con(raw)
@@ -158,7 +159,7 @@ def preparar_base(ruta):
 def quitar_base():
     pendiente.clear()
     pendiente.update(raw=None, nombre="original")
-    problemas = problemas_con(hacer_mod.descomprimir(hacer_mod.original()))
+    problemas = problemas_con(build_mod.descomprimir(build_mod.original()))
     if problemas:
         return {"problemas": problemas, "nombre": "el mapa original"}
     return usar_base(False)
@@ -171,41 +172,41 @@ def usar_base(apartar):
         raise ValueError("no hay ningun mapa elegido")
     raw = pendiente["raw"]
     if apartar:
-        problemas = problemas_con(raw if raw is not None else hacer_mod.descomprimir(hacer_mod.original()))
+        problemas = problemas_con(raw if raw is not None else build_mod.descomprimir(build_mod.original()))
         sello = time.strftime("%Y%m%d-%H%M%S")
-        proyecto = editor_casillas.cargar_proyecto()
+        proyecto = spaces.cargar_proyecto()
         if any(p.startswith("Tus cambios") for p in problemas):
-            editor_casillas.PROYECTO.with_name(f"proyecto.antes-{sello}.json").write_text(
+            spaces.PROYECTO.with_name(f"project.backup-{sello}.json").write_text(
                 json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
             for k in ("casillas", "conexiones", "nuevas", "lianas", "precipicios", "puentes"):
                 proyecto.pop(k, None)
-            editor_casillas.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-        tabla = texturas.lista(raw if raw is not None else hacer_mod.descomprimir(hacer_mod.original()))
-        for png in list(texturas.EDITADAS.glob("*.png")):
+            spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
+        tabla = textures.lista(raw if raw is not None else build_mod.descomprimir(build_mod.original()))
+        for png in list(textures.EDITADAS.glob("*.png")):
             if png.stem not in tabla or Image.open(png).size != tuple(tabla[png.stem][1:3]):
-                apartadas = texturas.EDITADAS.parent / f"editadas-antes-{sello}"
+                apartadas = textures.EDITADAS.parent / f"edited-backup-{sello}"
                 apartadas.mkdir(exist_ok=True)
                 png.rename(apartadas / png.name)
         if blender.BLEND.exists():
-            blender.BLEND.rename(blender.BLEND.with_name(f"tablero.antes-{sello}.blend"))
+            blender.BLEND.rename(blender.BLEND.with_name(f"board.backup-{sello}.blend"))
     if raw is None:
-        if hacer_mod.BASE.exists():
-            hacer_mod.BASE_MAPA.unlink(missing_ok=True)
-            hacer_mod.BASE_INFO.unlink(missing_ok=True)
+        if build_mod.BASE.exists():
+            build_mod.BASE_MAPA.unlink(missing_ok=True)
+            build_mod.BASE_INFO.unlink(missing_ok=True)
     else:
-        hacer_mod.BASE.mkdir(exist_ok=True)
-        hacer_mod.BASE_INFO.write_text(json.dumps({
+        build_mod.BASE.mkdir(exist_ok=True)
+        build_mod.BASE_INFO.write_text(json.dumps({
             "nombre": pendiente["nombre"], "origen": pendiente["origen"], "fecha": time.strftime("%Y-%m-%d %H:%M"),
-            "compresion": hacer_mod.original()[0]}, ensure_ascii=False, indent=1), encoding="utf-8")
-        hacer_mod.BASE_MAPA.write_bytes(raw)
+            "compresion": build_mod.original()[0]}, ensure_ascii=False, indent=1), encoding="utf-8")
+        build_mod.BASE_MAPA.write_bytes(raw)
     pendiente.clear()
     # todo lo que salia del mapa anterior se vuelve a sacar
     (CACHE / "escena.json").unlink(missing_ok=True)
     import shutil
-    shutil.rmtree(texturas.ORIGINALES, ignore_errors=True)
+    shutil.rmtree(textures.ORIGINALES, ignore_errors=True)
     RAW, FIRMA = original(), firma_base()
-    texturas.exportar(RAW)
-    TABLA_TEX = texturas.lista(RAW)
+    textures.exportar(RAW)
+    TABLA_TEX = textures.lista(RAW)
     return {"ok": True, "base": info_base()}
 
 
@@ -215,7 +216,7 @@ def escena():
     if archivo.exists():
         return archivo.read_bytes()
     grupos = {}
-    for p in modelo.piezas(RAW)[0]:
+    for p in geometry.piezas(RAW)[0]:
         if p["modelo"] in OCULTOS:
             continue
         m = p["matriz"]
@@ -237,9 +238,9 @@ def escena():
 
 def casillas3d():
     """La forma de cada casilla (en sus coordenadas, sin mover) para dibujarla como en el juego."""
-    tablero = nuevas_casillas.anadir(RAW, editor_casillas.cargar_proyecto())
+    tablero = new_spaces.anadir(RAW, spaces.cargar_proyecto())
     res = {}
-    for p in modelo.piezas(tablero)[0]:
+    for p in geometry.piezas(tablero)[0]:
         if p["modelo"] not in ("m001_77", "m001_78") or not all(q["uv"] for q in p["partes"]):
             continue  # las tmsh (camino) no tienen dibujo
         m = p["matriz"]
@@ -266,32 +267,32 @@ def textura_casilla(nombre):
         TEX_CASILLAS.mkdir(exist_ok=True)
         tool = Path(os.environ["LOCALAPPDATA"]) / "Wii Party Launcher/tools/dolphin/Dolphin/DolphinTool.exe"
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([str(tool), "extract", "-i", hacer_mod.disco(), "-s", "mr001/pictures", "-o", tmp, "-q"],
+            subprocess.run([str(tool), "extract", "-i", build_mod.disco(), "-s", "mr001/pictures", "-o", tmp, "-q"],
                            check=True, creationflags=subprocess.CREATE_NO_WINDOW)
             for lz in Path(tmp).rglob("mr001_t5*.brtex.lz"):
-                datos = hacer_mod.descomprimir(lz.read_bytes())
-                for n, (ini, w, h, f, _) in texturas.lista(datos).items():
-                    img = texturas.decodificar(datos[ini:ini + texturas.tamano(w, h, f)], w, h, f)
+                datos = build_mod.descomprimir(lz.read_bytes())
+                for n, (ini, w, h, f, _) in textures.lista(datos).items():
+                    img = textures.decodificar(datos[ini:ini + textures.tamano(w, h, f)], w, h, f)
                     img.save(TEX_CASILLAS / f"{n}.png")
     return png.read_bytes()
 
 
 def cambio():
-    """Marca de la ultima vez que se guardo proyecto.json (el editor o la IA por MCP)."""
+    """Marca de la ultima vez que se guardo project.json (el editor o la IA por MCP)."""
     try:
-        return str(editor_casillas.PROYECTO.stat().st_mtime_ns)
+        return str(spaces.PROYECTO.stat().st_mtime_ns)
     except FileNotFoundError:
         return ""
 
 
 def estado():
-    proyecto = editor_casillas.cargar_proyecto()
-    proyecto["lianas"] = eventos.lianas_de(proyecto)
+    proyecto = spaces.cargar_proyecto()
+    proyecto["lianas"] = events.lianas_de(proyecto)
     proyecto.setdefault("precipicios", [])
     proyecto.setdefault("puentes", [])
-    tablero = nuevas_casillas.anadir(RAW, proyecto)
-    casillas = editor_casillas.publico(editor_casillas.leer(tablero))
-    nuevas, copiables = {nv["nombre"] for nv in proyecto.get("nuevas", [])}, nuevas_casillas.copiables(tablero)
+    tablero = new_spaces.anadir(RAW, proyecto)
+    casillas = spaces.publico(spaces.leer(tablero))
+    nuevas, copiables = {nv["nombre"] for nv in proyecto.get("nuevas", [])}, new_spaces.copiables(tablero)
     for c in casillas:
         c["nueva"], c["copiable"] = c["nombre"] in nuevas, c["nombre"] in copiables and bool(c["opciones"])
     return {
@@ -299,18 +300,18 @@ def estado():
         "cambio": cambio(),
         "base": info_base(),
         "disco": info_disco(),
-        "maximo_casillas": nuevas_casillas.MAXIMO,
-        "nombres": editor_casillas.NOMBRES,
+        "maximo_casillas": new_spaces.MAXIMO,
+        "nombres": spaces.NOMBRES,
         "proyecto": proyecto,
-        "texturas": [{"nombre": n, "ancho": t[1], "alto": t[2], "editada": (texturas.EDITADAS / f"{n}.png").exists()}
+        "texturas": [{"nombre": n, "ancho": t[1], "alto": t[2], "editada": (textures.EDITADAS / f"{n}.png").exists()}
                      for n, t in sorted(TABLA_TEX.items())],
-        "blender": (AQUI / "tablero.blend").exists(),
-        "maximo_modelos": modelos.MAXIMO,
-        "liana": {"maximo": eventos.MAXIMO, "distancia": eventos.DISTANCIA, "altura": eventos.ALTURA,
-                  "pasos": eventos.PASOS_LIBRES},
-        "precipicio": {"maximo": eventos.MAXIMO_PRECIPICIOS, "pasos": eventos.PASOS_PRECIPICIO},
-        "puente": {"maximo": eventos.MAXIMO_PUENTES, "vano": eventos.VANO, "antes": eventos.ANTES,
-                   "despues": eventos.DESPUES},
+        "blender": (AQUI / "board.blend").exists(),
+        "maximo_modelos": models.MAXIMO,
+        "liana": {"maximo": events.MAXIMO, "distancia": events.DISTANCIA, "altura": events.ALTURA,
+                  "pasos": events.PASOS_LIBRES},
+        "precipicio": {"maximo": events.MAXIMO_PRECIPICIOS, "pasos": events.PASOS_PRECIPICIO},
+        "puente": {"maximo": events.MAXIMO_PUENTES, "vano": events.VANO, "antes": events.ANTES,
+                   "despues": events.DESPUES},
     }
 
 
@@ -323,47 +324,47 @@ def importar_modelo():
     raiz.withdraw()
     raiz.attributes("-topmost", True)
     ruta = filedialog.askopenfilename(parent=raiz, title="Elige el modelo exportado de Blender",
-                                      initialdir=str(AQUI / "modelos"),
+                                      initialdir=str(AQUI / "models"),
                                       filetypes=[("Modelos FBX", "*.fbx"), ("Todos", "*.*")])
     raiz.destroy()
     if not ruta:
         return {"cancelado": True}
-    proyecto = editor_casillas.cargar_proyecto()
+    proyecto = spaces.cargar_proyecto()
     usados = proyecto.setdefault("modelos", {})
-    base = ident = modelos.identificador(ruta)
+    base = ident = models.identificador(ruta)
     n = 2
     while ident in usados and usados[ident].get("origen") != ruta:
         ident, n = f"{base}{n}", n + 1
-    modelos.convertir(ruta, ident)
+    models.convertir(ruta, ident)
     usados[ident] = {"origen": ruta}
-    editor_casillas.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
+    spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
     return {"ident": ident, "proyecto": proyecto}
 
 
 def borrar_modelo(ident):
-    proyecto = editor_casillas.cargar_proyecto()
+    proyecto = spaces.cargar_proyecto()
     proyecto.get("modelos", {}).pop(ident, None)
     proyecto["colocados"] = [c for c in proyecto.get("colocados", []) if c.get("modelo") != ident]
-    (modelos.CARPETA / f"{ident}.brres").unlink(missing_ok=True)
-    editor_casillas.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
+    (models.CARPETA / f"{ident}.brres").unlink(missing_ok=True)
+    spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
     return {"proyecto": proyecto}
 
 
 def guardar_proyecto(proyecto):
-    tablero = bytearray(nuevas_casillas.anadir(RAW, proyecto))
-    editor_casillas.aplicar(tablero, proyecto, avisar=lambda *_: None)  # comprueba antes de guardar
-    eventos.comprobar(editor_casillas.leer(bytes(tablero)), proyecto.get("lianas", []),
+    tablero = bytearray(new_spaces.anadir(RAW, proyecto))
+    spaces.aplicar(tablero, proyecto, avisar=lambda *_: None)  # comprueba antes de guardar
+    events.comprobar(spaces.leer(bytes(tablero)), proyecto.get("lianas", []),
                       proyecto.get("precipicios", []), proyecto.get("puentes", []))
-    if len(proyecto.get("colocados", [])) > modelos.MAXIMO:
-        raise ValueError(f"como mucho {modelos.MAXIMO} modelos colocados")
-    editor_casillas.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-    if "lianas" in proyecto:  # ya estan en proyecto.json
-        eventos.CONFIG.unlink(missing_ok=True)
+    if len(proyecto.get("colocados", [])) > models.MAXIMO:
+        raise ValueError(f"como mucho {models.MAXIMO} modelos colocados")
+    spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
+    if "lianas" in proyecto:  # ya estan en project.json
+        events.CONFIG.unlink(missing_ok=True)
 
 
 def construir():
     with construyendo:
-        r = subprocess.run([sys.executable.replace("pythonw", "python"), "-B", str(AQUI / "hacer_mod.py")],
+        r = subprocess.run([sys.executable.replace("pythonw", "python"), "-B", str(AQUI / "build_mod.py")],
                            cwd=AQUI, capture_output=True, text=True, errors="replace",
                            creationflags=subprocess.CREATE_NO_WINDOW)
     salida = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("aviso:"))
@@ -404,9 +405,9 @@ class Peticion(BaseHTTPRequestHandler):
                 nombre = Path(ruta).stem
                 if nombre not in TABLA_TEX:
                     return self.responder({"error": "no existe"}, codigo=404)
-                png = texturas.EDITADAS / f"{nombre}.png"
+                png = textures.EDITADAS / f"{nombre}.png"
                 if "original" in self.path or not png.exists():
-                    png = texturas.ORIGINALES / f"{nombre}.png"
+                    png = textures.ORIGINALES / f"{nombre}.png"
                 return self.responder(png.read_bytes(), "image/png")
             if metodo == "POST" and ruta == "/api/latido":
                 ultimo_latido = time.time()
@@ -434,7 +435,7 @@ class Peticion(BaseHTTPRequestHandler):
                 nombre = ruta.rsplit("/", 1)[1]
                 if nombre not in TABLA_TEX:
                     return self.responder({"error": "no existe"}, codigo=404)
-                destino = texturas.EDITADAS / f"{nombre}.png"
+                destino = textures.EDITADAS / f"{nombre}.png"
                 if metodo == "DELETE":
                     destino.unlink(missing_ok=True)
                     return self.responder({"ok": True})
@@ -445,10 +446,10 @@ class Peticion(BaseHTTPRequestHandler):
                 datos = json.loads(self.cuerpo())
                 proyecto = datos["proyecto"]
                 if ruta.endswith("nueva"):
-                    nombre = nuevas_casillas.crear(RAW, proyecto, datos["casilla"])
+                    nombre = new_spaces.crear(RAW, proyecto, datos["casilla"])
                 else:
                     nombre = None
-                    nuevas_casillas.borrar(RAW, proyecto, datos["casilla"])
+                    new_spaces.borrar(RAW, proyecto, datos["casilla"])
                     for k in ("lianas", "precipicios", "puentes"):
                         proyecto[k] = [l for l in proyecto.get(k, []) if l["casilla"] != datos["casilla"]]
                 guardar_proyecto(proyecto)
@@ -457,11 +458,11 @@ class Peticion(BaseHTTPRequestHandler):
                 return self.responder(importar_modelo())
             if ruta.startswith("/api/modelo/"):
                 ident = ruta.rsplit("/", 1)[1]
-                if ident not in editor_casillas.cargar_proyecto().get("modelos", {}):
+                if ident not in spaces.cargar_proyecto().get("modelos", {}):
                     return self.responder({"error": "no existe"}, codigo=404)
                 if metodo == "DELETE":
                     return self.responder(borrar_modelo(ident))
-                return self.responder(modelos.vista(ident))
+                return self.responder(models.vista(ident))
             if metodo == "POST" and ruta == "/api/disco/elegir":
                 return self.responder(elegir_disco())
             if metodo == "POST" and ruta == "/api/base/elegir":
