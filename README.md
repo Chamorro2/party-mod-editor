@@ -236,7 +236,10 @@ Contributions of every size are welcome — new translations, other boards, othe
 
 ## Credits
 
-The look of the editor is inspired by [Board Game Island Spots Editor](https://gamebanana.com/tools/23632) by [Dorian15](https://gamebanana.com/members/4937628). Thanks for the idea!
+- The art of the editor is inspired by [Board Game Island Spots Editor](https://gamebanana.com/tools/23632) by [Dorian15](https://gamebanana.com/members/4937628).
+- The layout (colours, side bar, cards and buttons) is inspired by [PartyLauncher](https://github.com/prstance/wp-launcher) by [prstance](https://github.com/prstance).
+
+Thanks to both for the ideas!
 
 ## Legal
 
