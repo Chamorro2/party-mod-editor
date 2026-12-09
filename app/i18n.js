@@ -541,6 +541,22 @@ const TEXTS = {
 
 // Messages that come from the Python server (always English): regex -> translation, $1.. are the captured parts
 const SERVER = [
+  [/^(\S+): (\S+) -> (\S+)$/, {"es": "$1: $2 → $3", "de": "$1: $2 → $3", "fr": "$1 : $2 → $3"}],
+  [/^(\S+): moved$/, {"es": "$1: movida", "de": "$1: verschoben", "fr": "$1 : déplacée"}],
+  [/^(\S+): now goes to (\S+)$/, {"es": "$1: ahora va a $2", "de": "$1: führt jetzt zu $2", "fr": "$1 : mène maintenant à $2"}],
+  [/^extra vine on (\S+): hangs at (.+)$/, {"es": "liana extra en $1: cuelga en $2", "de": "zusätzliche Liane auf $1: hängt bei $2", "fr": "liane supplémentaire sur $1 : suspendue à $2"}],
+  [/^extra cliff on (\S+)$/, {"es": "precipicio extra en $1", "de": "zusätzliche Klippe auf $1", "fr": "falaise supplémentaire sur $1"}],
+  [/^extra bridge on (\S+) towards (\S+)$/, {"es": "puente extra en $1 hacia $2", "de": "zusätzliche Brücke auf $1 nach $2", "fr": "pont supplémentaire sur $1 vers $2"}],
+  [/^base map: (.+)$/, {"es": "mapa base: $1", "de": "Basiskarte: $1", "fr": "carte de base : $1"}],
+  [/^new spaces: (\d+)$/, {"es": "casillas nuevas: $1", "de": "neue Felder: $1", "fr": "nouvelles cases : $1"}],
+  [/^placed models: (\d+)$/, {"es": "modelos colocados: $1", "de": "platzierte Modelle: $1", "fr": "modèles placés : $1"}],
+  [/^map\.brres\.lz: (\d+) bytes$/, {"es": "map.brres.lz: $1 bytes", "de": "map.brres.lz: $1 Bytes", "fr": "map.brres.lz : $1 octets"}],
+  [/^Blender: (\d+) pieces changed$/, {"es": "Blender: $1 piezas cambiadas", "de": "Blender: $1 Teile geändert", "fr": "Blender : $1 pièces modifiées"}],
+  [/^texture changed: (\S+) \((\S+)\)$/, {"es": "textura cambiada: $1 ($2)", "de": "Textur geändert: $1 ($2)", "fr": "texture modifiée : $1 ($2)"}],
+  [/^(\S+): same as the original, left alone$/, {"es": "$1: igual que la original, no se toca", "de": "$1: wie das Original, unverändert", "fr": "$1 : identique à l'originale, inchangée"}],
+  [/^\(not installed\)$/, {"es": "(no instalado)", "de": "(nicht installiert)", "fr": "(non installé)"}],
+  [/^PartyLauncher: installed (.+)$/, {"es": "PartyLauncher: instalado $1", "de": "PartyLauncher: $1 installiert", "fr": "PartyLauncher : $1 installé"}],
+  [/^PartyLauncher didn't confirm the installation\.$/, {"es": "PartyLauncher no ha confirmado la instalación.", "de": "PartyLauncher hat die Installation nicht bestätigt.", "fr": "PartyLauncher n'a pas confirmé l'installation."}],
   [/^space (\S+) doesn't exist, so it can't be copied$/, {"es": "la casilla $1 no existe, así que no se puede copiar", "de": "Feld $1 existiert nicht und kann nicht kopiert werden", "fr": "la case $1 n'existe pas, elle ne peut donc pas être copiée"}],
   [/^space (\S+) doesn't exist$/, {"es": "la casilla $1 no existe", "de": "Feld $1 existiert nicht", "fr": "la case $1 n'existe pas"}],
   [/^(\S+): it can't be (.+)$/, {"es": "$1: no puede ser $2", "de": "$1: kann nicht $2 sein", "fr": "$1 : ne peut pas être $2"}],
