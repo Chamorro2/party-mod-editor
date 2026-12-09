@@ -4,7 +4,7 @@
 
 ![Changing a space's type, moving it and adding a vine in Party Mod Editor](docs/editor-demo.gif)
 
-**[⬇ Download the latest release](https://github.com/Chamorro2/party-mod-editor/releases/latest)**
+**[⬇ Download the latest release](https://github.com/Chamorro2/party-mod-editor/releases/latest)** · [Also on GameBanana](https://gamebanana.com/tools/25348)
 
 Party Mod Editor lets you redesign the Island Tour board of Wii Party (PAL, `SUPP01`) without touching a hex editor: click a space and change its type, drag it somewhere else, add new spaces, put vines, cliffs and rope bridges where you want them, recolour textures, drop in your own 3D models, and press one button to build and install the mod in [PartyLauncher](#requirements).
 
