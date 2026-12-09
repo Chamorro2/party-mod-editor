@@ -60,7 +60,7 @@ You need all of these on **Windows**:
    ```
    `tkinter` (included with the standard Windows installer) is used for file pickers.
 4. **Wii Party Mod SDK 0.2.0**, unpacked next to this folder as `..\sdk\WiiParty-ModSDK-0.2.0` (the SDK also needs its compiler, which it sets up itself the first time).
-5. **RiiStudio** command line (`rszst.exe`) in `..\herramientas\RiiStudio\` — only needed to import 3D models.
+5. **RiiStudio** command line (`rszst.exe`) in `..\tools\RiiStudio\` — only needed to import 3D models.
 6. **Blender** — optional, only to reshape the terrain.
 7. **Microsoft Edge** (preinstalled on Windows) — the editor opens in an Edge app window. Any modern browser works too at `http://127.0.0.1:8765`.
 
@@ -70,7 +70,7 @@ The expected folder layout is:
 WiiPartyMods\
 ├─ party-mod-editor\          ← this repository
 ├─ sdk\WiiParty-ModSDK-0.2.0\
-└─ herramientas\RiiStudio\rszst.exe
+└─ tools\RiiStudio\rszst.exe
 ```
 
 ## Installation
@@ -135,7 +135,7 @@ Copy `.mcp.json.example` to `.mcp.json` and fix the paths to your Python and to 
 
 | Command | What it does |
 |---|---|
-| `python editor.py` | Starts the local server on port 8765 and opens the editor window. `--sin-ventana` starts only the server. |
+| `python editor.py` | Starts the local server on port 8765 and opens the editor window. `--no-window` starts only the server. |
 | `python build_mod.py` | Builds the mod from `project.json` and installs it in PartyLauncher (same as the *Build and install* button). |
 | `python mcp_editor.py` | MCP server (stdio). |
 | `blender --python blender.py` | Creates/opens `board.blend` to reshape the terrain. |
@@ -149,7 +149,7 @@ Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the s
                                               │  editor.py (HTTP server, 127.0.0.1:8765)
  project.json ◄── app/index.html (WebGL) ────┤      ▲
  textures/edited/                           │      │ mcp_editor.py (AI)
- modelos/                                     ▼
+ models/                                      ▼
                          build_mod.py ── patched map.brres.lz
                               │          + generated C++ (generated_events.cpp, generated_models.cpp)
                               │          + wpmod.json
@@ -179,7 +179,7 @@ Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the s
 | `models.py` | Import 3D models with RiiStudio and generate placement code. |
 | `blender.py`, `blender_export.py`, `blender_import.py` | Blender round-trip for the terrain shape. |
 | `build_mod.py` | Build and install the mod; reading discs and base maps. |
-| `legacy.py` | Renames files of projects made with the old Spanish file names. |
+| `legacy.py` | Upgrades projects made with older versions (Spanish file names and JSON keys). |
 | `mcp_editor.py` | MCP server for AI assistants. |
 | `wpmod.template.json` | Template for the mod manifest. |
 | `models/example/` | An example tree model to try the Models tab. |
@@ -187,23 +187,21 @@ Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the s
 
 Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`, `textures/original/`, `textures/index.png`, `project.json`, `wpmod.json`, `generated_*.cpp`, `board.blend`, `base/`.
 
-> The code (identifiers and comments) is written in Spanish, because that is the language the project started in. Documentation is in English. Pull requests in either language are welcome.
-
 ## Project file format
 
-`project.json` holds everything you changed (never game data):
+`project.json` holds everything you changed (never game data). Projects made with older versions, which used Spanish keys, are upgraded automatically when the editor starts:
 
 ```jsonc
 {
-  "mod": {"nombre": "Crazy spaces", "autor": "Ana", "version": "1.0.0", "descripcion": "..."},
-  "casillas":   {"msh12": {"tipo": 6, "pos": [x, y, z], "valor": 3}},   // per-space changes
-  "conexiones": {"connect2": "msh73"},                                 // re-routed paths (connect bone -> target)
-  "nuevas":     [{"nombre": "msh73", "plantilla": "msh2", "pos": [x, y, z], "destino": "msh3"}], // added spaces
-  "lianas":     [{"casilla": "msh20"}],                                 // extra vines
-  "precipicios":[{"casilla": "msh31"}],                                 // extra cliffs
-  "puentes":    [{"casilla": "tmsh4"}],                                 // extra bridges
-  "modelos":    {"tree": {"origen": "C:/.../tree.fbx"}},              // imported models
-  "colocados":  [{"modelo": "tree", "pos": [x, y, z], "giro": 0, "escala": 1}]
+  "mod":     {"name": "Crazy spaces", "author": "Ana", "version": "1.0.0", "description": "..."},
+  "spaces":  {"msh12": {"type": 6, "pos": [x, y, z], "value": 3}},     // per-space changes
+  "links":   {"connect2": "msh73"},                                    // re-routed paths (connect bone -> target)
+  "added":   [{"name": "msh73", "template": "msh2", "pos": [x, y, z], "target": "msh3"}], // added spaces
+  "vines":   [{"space": "msh20"}],                                     // extra vines
+  "cliffs":  [{"space": "msh31"}],                                     // extra cliffs
+  "bridges": [{"space": "tmsh4"}],                                     // extra bridges
+  "models":  {"tree": {"source": "C:/.../tree.fbx"}},                 // imported models
+  "placed":  [{"model": "tree", "pos": [x, y, z], "rotation": 0, "scale": 1}]
 }
 ```
 
@@ -221,8 +219,7 @@ Space type ids: 0 normal, 1 forward, 2 back, 3 duel, 4 special, 5 dinosaur, 6 to
 - **"Can't find your disc"** — choose it again in the *Build* tab or the desktop app. It must be `SUPP01`.
 - **"Not installed: close PartyLauncher"** — PartyLauncher keeps its own copy of mods; close it and build again.
 - **The editor window closed** — run `Party Mod Editor.bat` again. The log is in `cache\editor.log`.
-- **Model import fails** — check that `rszst.exe` is in `..\herramientas\RiiStudio\`, and that textures are next to the `.fbx`.
-- **Server messages in Spanish** — some messages from the Python backend are not translated yet ([help wanted](CONTRIBUTING.md)).
+- **Model import fails** — check that `rszst.exe` is in `..	ools\RiiStudio\`, and that textures are next to the `.fbx`.
 
 ## Contributing
 

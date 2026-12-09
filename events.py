@@ -1,199 +1,178 @@
-"""Eventos extra del tablero (de momento: lianas como la de tarzan1).
+"""Extra board events: vines (like tarzan1), cliffs (like cliff1) and rope bridges (like bridge1).
 
-Se configuran en events.json:
-    {"lianas": [{"casilla": "msh8"}]}
-Al pasar (o caer) por esa casilla sale el reto de la liana: tiras un dado y vas
-colgado ese numero de casillas hacia delante. La liana se cuelga sola encima del
-camino, delante de la casilla (o donde digas con "pos": [x, y, z]).
+They live in project.json:
+    "vines":   [{"space": "msh8"}]     roll a die and the vine carries you that many spaces forward
+    "cliffs":  [{"space": "msh1"}]     roll to cross; if you fail you fall into the volcano cave
+    "bridges": [{"space": "tmsh4"}]    the player walks across a rope bridge to the next space
+A vine hangs by itself above the path, in front of its space (or where you say with "pos": [x, y, z]).
 
-build_mod.py llama a generar() y mete el codigo C++ en el mod.
+build_mod.py calls generate() and puts the C++ code into the mod.
 """
-import json
 import math
 from pathlib import Path
 
-AQUI = Path(__file__).resolve().parent
-CONFIG = AQUI / "events.json"
-CODIGO = AQUI / "generated_events.cpp"
+HERE = Path(__file__).resolve().parent
+CODE = HERE / "generated_events.cpp"
 
-# La liana original: gancho del arbol (hook_tarzan en m001_04) y su casilla (tmsh2)
-GANCHO = (-2685.0, 700.0, 2895.0)
-DISTANCIA = 630.0   # de la casilla a la liana, por el camino (como la original)
-ALTURA = 498.0      # de la liana sobre el camino (como la original)
-MARCA = 0x80000000  # marca de casilla que el juego no usa: la comparten todas las lianas extra
-PASOS_LIBRES = 6    # el dado puede llevarte hasta 6 casillas
-
-
-def cargar():
-    if not CONFIG.exists():
-        return {}
-    return json.loads(CONFIG.read_text(encoding="utf-8"))
+# The original vine: hook of the tree (hook_tarzan in m001_04) and its space (tmsh2)
+HOOK = (-2685.0, 700.0, 2895.0)
+DISTANCE = 630.0    # from the space to the vine, along the path (like the original)
+HEIGHT = 498.0      # of the vine above the path (like the original)
+FLAG = 0x80000000   # a space flag the game doesn't use: all extra vines share it
+FREE_STEPS = 6      # the die can take you up to 6 spaces
 
 
-def _siguiente(casillas, c):
-    return casillas[c["conexiones"][0]["destino"]] if c["conexiones"] else None
+def _next(spaces, c):
+    return spaces[c["links"][0]["target"]] if c["links"] else None
 
 
-def posicion_liana(casillas, nombre):
-    """Punto del camino a DISTANCIA de la casilla, elevado ALTURA."""
-    c = casillas[nombre]
-    p, falta = c["pos"], DISTANCIA
+def vine_position(spaces, name):
+    """Point on the path DISTANCE away from the space, raised by HEIGHT."""
+    c = spaces[name]
+    p, left = c["pos"], DISTANCE
     while True:
-        s = _siguiente(casillas, c)
+        s = _next(spaces, c)
         if s is None:
             break
         d = math.dist(p, s["pos"])
-        if d >= falta:
-            t = falta / d
+        if d >= left:
+            t = left / d
             p = [a + (b - a) * t for a, b in zip(p, s["pos"])]
             break
-        falta -= d
+        left -= d
         p, c = s["pos"], s
-    return [p[0], p[1] + ALTURA, p[2]]
+    return [p[0], p[1] + HEIGHT, p[2]]
 
 
-MAXIMO = 6  # cada liana carga su arbol: no pasarse con la memoria
-MARCA_PRECIPICIO = 0x00000001  # otra marca que el juego no usa: la de los precipicios extra
-MAXIMO_PRECIPICIOS = 10
-PASOS_PRECIPICIO = 3  # el precipicio cruza la casilla y las siguientes
+MAX_VINES = 6  # each vine loads its own tree: don't overdo it with the memory
+CLIFF_FLAG = 0x00000001  # another flag the game doesn't use: the one for extra cliffs
+MAX_CLIFFS = 10
+CLIFF_STEPS = 3  # the cliff crosses the space and the next ones
 
 
-# El puente colgante original (bridge1 -> bridge2): ganchos hook_bridge1/2 de m001_04 y sus casillas.
-# El juego guarda cuantas tablas tiene en una variable compartida por todos los puentes, asi que
-# los puentes extra miden exactamente lo mismo que el original (mismo numero de tablas).
-PUENTE_GANCHOS = ((-4618.0, 550.0, -282.0), (-4392.0, 550.0, -1563.0))
-PUENTE_CASILLAS = ((-4639.0, 551.0, -164.0), (-4367.0, 555.0, -1682.0))  # tmsh4, tmsh5
-VANO = math.dist(PUENTE_GANCHOS[0][::2], PUENTE_GANCHOS[1][::2])          # largo del puente
-ANTES = math.dist(PUENTE_CASILLAS[0][::2], PUENTE_GANCHOS[0][::2])        # casilla -> principio
-DESPUES = math.dist(PUENTE_GANCHOS[1][::2], PUENTE_CASILLAS[1][::2])      # final -> casilla siguiente
-MAXIMO_PUENTES = 3
+# The original rope bridge (bridge1 -> bridge2): hooks hook_bridge1/2 of m001_04 and their spaces.
+# The game keeps the number of planks in a variable shared by every bridge, so extra bridges
+# are exactly as long as the original (same number of planks).
+BRIDGE_HOOKS = ((-4618.0, 550.0, -282.0), (-4392.0, 550.0, -1563.0))
+BRIDGE_SPACES = ((-4639.0, 551.0, -164.0), (-4367.0, 555.0, -1682.0))  # tmsh4, tmsh5
+SPAN = math.dist(BRIDGE_HOOKS[0][::2], BRIDGE_HOOKS[1][::2])           # length of the bridge
+BEFORE = math.dist(BRIDGE_SPACES[0][::2], BRIDGE_HOOKS[0][::2])        # space -> start
+AFTER = math.dist(BRIDGE_HOOKS[1][::2], BRIDGE_SPACES[1][::2])         # end -> next space
+MAX_BRIDGES = 3
 
 
-def puentes_de(proyecto):
-    return (proyecto or {}).get("puentes", [])
-
-
-def puente(casillas, nombre):
-    """(principio, final, donde deberia estar la casilla siguiente, nombre de la siguiente) del puente."""
-    a = casillas[nombre]
-    b = _siguiente(casillas, a)
+def bridge(spaces, name):
+    """(start, end, where the next space should be, name of the next space) of the bridge."""
+    a = spaces[name]
+    b = _next(spaces, a)
     if b is None:
-        raise ValueError(f"puente: {nombre} no tiene casilla siguiente")
+        raise ValueError(f"bridge: {name} has no next space")
     dx, dz = b["pos"][0] - a["pos"][0], b["pos"][2] - a["pos"][2]
-    largo = math.hypot(dx, dz) or 1.0
-    dx, dz = dx / largo, dz / largo
+    length = math.hypot(dx, dz) or 1.0
+    dx, dz = dx / length, dz / length
     y = a["pos"][1]
-    ini = [a["pos"][0] + dx * ANTES, y, a["pos"][2] + dz * ANTES]
-    fin = [ini[0] + dx * VANO, y, ini[2] + dz * VANO]
-    otra = [fin[0] + dx * DESPUES, y, fin[2] + dz * DESPUES]
-    return ini, fin, otra, b["nombre"]
+    start = [a["pos"][0] + dx * BEFORE, y, a["pos"][2] + dz * BEFORE]
+    end = [start[0] + dx * SPAN, y, start[2] + dz * SPAN]
+    other = [end[0] + dx * AFTER, y, end[2] + dz * AFTER]
+    return start, end, other, b["name"]
 
 
-def lianas_de(proyecto):
-    """Las lianas del proyecto (antes estaban en events.json)."""
-    if proyecto and "lianas" in proyecto:
-        return proyecto["lianas"]
-    return cargar().get("lianas", [])
+def check(spaces, vines, cliffs=(), bridges=()):
+    if len(bridges) > MAX_BRIDGES:
+        raise ValueError(f"{MAX_BRIDGES} extra bridges at most")
+    if len(vines) > MAX_VINES:
+        raise ValueError(f"{MAX_VINES} extra vines at most")
+    if len(cliffs) > MAX_CLIFFS:
+        raise ValueError(f"{MAX_CLIFFS} extra cliffs at most")
+    seen = set()
+    for what, items in (("vine", vines), ("cliff", cliffs), ("bridge", bridges)):
+        for l in items:
+            if l["space"] in seen:
+                raise ValueError(f"{what}: {l['space']} already has another challenge")
+            seen.add(l["space"])
+            c = spaces.get(l["space"])
+            if c is None or c["zone"] != "island":
+                raise ValueError(f"{what}: there is no space {l['space']} on the island")
+            if c["events"]:
+                raise ValueError(f"{what}: {l['space']} already has a game event")
+            if what == "bridge":
+                if len(c["links"]) != 1:
+                    raise ValueError(f"bridge: {l['space']} must have a single next space")
+                b = _next(spaces, c)
+                if b is None or b["events"]:
+                    raise ValueError(f"bridge: the space after {l['space']} can't have events")
+    # cliffs and bridges share a flag: two of them can't both be the next space of the same space
+    challenges = {l["space"] for l in list(cliffs) + list(bridges)}
+    for c in spaces.values():
+        together = [k["target"] for k in c["links"] if k["target"] in challenges]
+        if len(together) > 1:
+            raise ValueError(f"{' and '.join(together)} come out of the same space ({c['name']}): "
+                             "only one of them can have a cliff or a bridge")
 
 
-def precipicios_de(proyecto):
-    return (proyecto or {}).get("precipicios", [])
-
-
-def comprobar(casillas, lianas, precipicios=(), puentes=()):
-    if len(puentes) > MAXIMO_PUENTES:
-        raise ValueError(f"como mucho {MAXIMO_PUENTES} puentes extra")
-    if len(lianas) > MAXIMO:
-        raise ValueError(f"como mucho {MAXIMO} lianas extra")
-    if len(precipicios) > MAXIMO_PRECIPICIOS:
-        raise ValueError(f"como mucho {MAXIMO_PRECIPICIOS} precipicios extra")
-    vistas = set()
-    for que, lista in (("liana", lianas), ("precipicio", precipicios), ("puente", puentes)):
-        for l in lista:
-            if l["casilla"] in vistas:
-                raise ValueError(f"{que}: {l['casilla']} ya tiene otro reto")
-            vistas.add(l["casilla"])
-            c = casillas.get(l["casilla"])
-            if c is None or c["zona"] != "isla":
-                raise ValueError(f"{que}: no hay casilla {l['casilla']} en la isla")
-            if c["eventos"]:
-                raise ValueError(f"{que}: {l['casilla']} ya tiene un evento del juego")
-            if que == "puente":
-                if len(c["conexiones"]) != 1:
-                    raise ValueError(f"puente: {l['casilla']} tiene que tener una sola casilla siguiente")
-                b = _siguiente(casillas, c)
-                if b is None or b["eventos"]:
-                    raise ValueError(f"puente: la casilla de despues de {l['casilla']} no puede tener eventos")
-    # precipicios y puentes comparten marca: dos no pueden ser a la vez la siguiente de la misma casilla
-    retos = {l["casilla"] for l in list(precipicios) + list(puentes)}
-    for c in casillas.values():
-        juntos = [k["destino"] for k in c["conexiones"] if k["destino"] in retos]
-        if len(juntos) > 1:
-            raise ValueError(f"{' y '.join(juntos)} salen de la misma casilla ({c['nombre']}): "
-                             "solo una puede tener precipicio o puente")
-
-
-def camino_libre(casillas, nombre, pasos):
-    """Cuantas casillas normales seguidas hay delante (hasta pasos) y donde se corta."""
-    s, n = casillas[nombre], 0
-    while n < pasos:
-        s = _siguiente(casillas, s)
-        if s is None or s["tipo"] in (9, 10) or len(s["conexiones"]) != 1:
-            return n, s["nombre"] if s else None
+def free_path(spaces, name, steps):
+    """How many normal spaces in a row there are ahead (up to steps) and where it stops."""
+    s, n = spaces[name], 0
+    while n < steps:
+        s = _next(spaces, s)
+        if s is None or s["type"] in (9, 10) or len(s["links"]) != 1:
+            return n, s["name"] if s else None
         n += 1
     return n, None
 
 
-def generar(casillas, proyecto=None, avisar=print):
-    """casillas: las del tablero final (spaces.leer). Devuelve la parte "code" o None."""
-    lianas, precipicios, puentes = lianas_de(proyecto), precipicios_de(proyecto), puentes_de(proyecto)
-    if not lianas and not precipicios and not puentes:
+def generate(spaces, project=None, log=print):
+    """spaces: those of the final board (spaces.read). Returns the "code" part or None."""
+    project = project or {}
+    vines, cliffs, bridges = project.get("vines", []), project.get("cliffs", []), project.get("bridges", [])
+    if not vines and not cliffs and not bridges:
         return None
-    comprobar(casillas, lianas, precipicios, puentes)
-    filas = []
-    for l in lianas:
-        nombre = l["casilla"]
-        n, para = camino_libre(casillas, nombre, PASOS_LIBRES)
-        if n < PASOS_LIBRES:
-            avisar(f"aviso: la liana de {nombre} tiene solo {n} casillas normales delante "
-                   f"(con un dado mayor caerias en {para or 'el final'})")
-        pos = l.get("pos") or posicion_liana(casillas, nombre)
-        avisar(f"liana extra en {nombre}: cuelga en ({pos[0]:.0f}, {pos[1]:.0f}, {pos[2]:.0f})")
-        filas.append(f'    {{"{nombre}", {pos[0]:.1f}f, {pos[1]:.1f}f, {pos[2]:.1f}f}}')
-    filas.append("    {0, 0.0f, 0.0f, 0.0f}")
-    precs = []
-    for l in precipicios:
-        n, para = camino_libre(casillas, l["casilla"], PASOS_PRECIPICIO)
-        if n < PASOS_PRECIPICIO:
-            avisar(f"aviso: el precipicio de {l['casilla']} tiene solo {n} casillas normales delante")
-        avisar(f"precipicio extra en {l['casilla']}")
-        precs.append(f'    "{l["casilla"]}"')
-    precs.append("    0")
-    filas_p = []
-    for l in puentes:
-        ini, fin, otra, sig = puente(casillas, l["casilla"])
-        lejos = math.dist(otra, casillas[sig]["pos"])
-        if lejos > 80:
-            avisar(f"aviso: {sig} esta a {lejos:.0f} del final del puente de {l['casilla']}: "
-                   "en el editor, quita y vuelve a poner el puente para colocarla")
-        avisar(f"puente extra en {l['casilla']} hacia {sig}")
-        filas_p.append(f'    {{"{l["casilla"]}", {{{ini[0]:.1f}f, {ini[1]:.1f}f, {ini[2]:.1f}f}}, '
-                       f'{{{fin[0]:.1f}f, {fin[1]:.1f}f, {fin[2]:.1f}f}}}}')
-    filas_p.append("    {0, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}}")
-    CODIGO.write_text(PLANTILLA.replace("@FILAS@", ",\n".join(filas)).replace("@PUENTES@", ",\n".join(filas_p)).replace("@PRECIPICIOS@", ",\n".join(precs))
-                      .replace("@MARCA_PRECIPICIO@", f"0x{MARCA_PRECIPICIO:08X}u")
-                      .replace("@MARCA@", f"0x{MARCA:08X}u").replace("@GANCHO@", ", ".join(f"{v:.1f}f" for v in GANCHO)),
-                      encoding="utf-8")
-    return {"mr001": {"sources": [CODIGO.name], "hooks": {
-        "Island_challengeActions": "CasillasLocas_retos",
-        "Tarzan_action": "CasillasLocas_lianaReto",
-        "Player_step": "CasillasLocas_paso"}}}
+    check(spaces, vines, cliffs, bridges)
+    vine_rows = []
+    for l in vines:
+        name = l["space"]
+        n, stop = free_path(spaces, name, FREE_STEPS)
+        if n < FREE_STEPS:
+            log(f"warning: the vine on {name} has only {n} normal spaces ahead "
+                f"(with a higher roll you would land on {stop or 'the end'})")
+        pos = l.get("pos") or vine_position(spaces, name)
+        log(f"extra vine on {name}: hangs at ({pos[0]:.0f}, {pos[1]:.0f}, {pos[2]:.0f})")
+        vine_rows.append(f'    {{"{name}", {pos[0]:.1f}f, {pos[1]:.1f}f, {pos[2]:.1f}f}}')
+    vine_rows.append("    {0, 0.0f, 0.0f, 0.0f}")
+    cliff_rows = []
+    for l in cliffs:
+        n, stop = free_path(spaces, l["space"], CLIFF_STEPS)
+        if n < CLIFF_STEPS:
+            log(f"warning: the cliff on {l['space']} has only {n} normal spaces ahead")
+        log(f"extra cliff on {l['space']}")
+        cliff_rows.append(f'    "{l["space"]}"')
+    cliff_rows.append("    0")
+    bridge_rows = []
+    for l in bridges:
+        start, end, other, nxt = bridge(spaces, l["space"])
+        away = math.dist(other, spaces[nxt]["pos"])
+        if away > 80:
+            log(f"warning: {nxt} is {away:.0f} away from the end of the bridge on {l['space']}: "
+                "in the editor, remove the bridge and add it again to place it")
+        log(f"extra bridge on {l['space']} towards {nxt}")
+        bridge_rows.append(f'    {{"{l["space"]}", {{{start[0]:.1f}f, {start[1]:.1f}f, {start[2]:.1f}f}}, '
+                           f'{{{end[0]:.1f}f, {end[1]:.1f}f, {end[2]:.1f}f}}}}')
+    bridge_rows.append("    {0, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}}")
+    CODE.write_text(TEMPLATE.replace("@VINES@", ",\n".join(vine_rows)).replace("@BRIDGES@", ",\n".join(bridge_rows))
+                    .replace("@CLIFFS@", ",\n".join(cliff_rows))
+                    .replace("@CLIFF_FLAG@", f"0x{CLIFF_FLAG:08X}u")
+                    .replace("@FLAG@", f"0x{FLAG:08X}u").replace("@HOOK@", ", ".join(f"{v:.1f}f" for v in HOOK)),
+                    encoding="utf-8")
+    return {"mr001": {"sources": [CODE.name], "hooks": {
+        "Island_challengeActions": "PartyMod_challenges",
+        "Tarzan_action": "PartyMod_vineChallenge",
+        "Player_step": "PartyMod_step"}}}
 
 
-PLANTILLA = """// Generado por events.py: no lo edites a mano, se rehace al crear el mod.
-// Lianas extra: el mismo reto que la liana de tarzan1, en otras casillas.
-// Todas comparten una marca de casilla que el juego no usa; al pasar por una casilla con la marca,
-// el juego avisa a todas las lianas extra y CasillasLocas_lianaReto deja seguir solo a la suya.
+TEMPLATE = """// Generated by events.py: don't edit it by hand, it is rebuilt every time the mod is built.
+// Extra vines: the same challenge as the tarzan1 vine, on other spaces.
+// They all share a space flag the game doesn't use; when a player passes a space with that flag,
+// the game notifies every extra vine and PartyMod_vineChallenge only lets its own one go on.
 #include "types.h"
 #include "wp/mod/mod.h"
 #include "wp/mod/log.h"
@@ -203,152 +182,152 @@ PLANTILLA = """// Generado por events.py: no lo edites a mano, se rehace al crea
 #include "wp/mr001/SpaceManager.hpp"
 #include "wp/mr001/ActionManager.hpp"
 
-struct LianaExtra {
-    const char* casilla;
+struct ExtraVine {
+    const char* space;
     f32 x, y, z;
 };
 
-// La ultima fila es solo de cierre
-static const LianaExtra kLianas[] = {
-@FILAS@
+// The last row only closes the list
+static const ExtraVine kVines[] = {
+@VINES@
 };
-static const u32 kNum = sizeof(kLianas) / sizeof(kLianas[0]) - 1;
-static const u32 kMarca = @MARCA@;
+static const u32 kNum = sizeof(kVines) / sizeof(kVines[0]) - 1;
+static const u32 kFlag = @FLAG@;
 
-// Donde cuelga la liana original (su arbol esta dibujado alrededor de este punto)
-static const f32 kGancho[3] = {@GANCHO@};
+// Where the original vine hangs (its tree is drawn around this point)
+static const f32 kHook[3] = {@HOOK@};
 
-// Las lianas creadas en esta partida y su casilla
-static Tarzan* sLianas[kNum + 1];
-static Space* sCasillas[kNum + 1];
-static u32 sCreadas;
+// The vines created in this game and their spaces
+static Tarzan* sVines[kNum + 1];
+static Space* sSpaces[kNum + 1];
+static u32 sCreated;
 
-static void crearLianas(SpaceManager* sm) {
-    sCreadas = 0;
+static void createVines(SpaceManager* sm) {
+    sCreated = 0;
     for (u32 i = 0; i < kNum; i++) {
-        const LianaExtra& l = kLianas[i];
-        Space* s = sm ? sm->findByName(l.casilla) : 0;
+        const ExtraVine& l = kVines[i];
+        Space* s = sm ? sm->findByName(l.space) : 0;
         if (s == 0) {
-            WP_LOG("liana extra: no encuentro la casilla %s", l.casilla);
+            WP_LOG("extra vine: space %s not found", l.space);
             continue;
         }
-        if (!s->hasFlag(kMarca))
-            s->mFlags.push_back((SpaceFlag)kMarca);
+        if (!s->hasFlag(kFlag))
+            s->mFlags.push_back((SpaceFlag)kFlag);
         Vec pos = {l.x, l.y, l.z};
-        Tarzan* t = new Tarzan(&pos, kMarca); // se apunta solo en el ActionManager
-        // Su arbol sale donde el original: lo movemos lo mismo que la liana
+        Tarzan* t = new Tarzan(&pos, kFlag); // registers itself in the ActionManager
+        // Its tree appears where the original one is: move it as much as the vine
         if (t->mModel.get())
-            t->mModel->setPos(l.x - kGancho[0], l.y - kGancho[1], l.z - kGancho[2]);
-        // La cuerda mira a su casilla (el juego la gira hacia la ultima casilla con la marca)
+            t->mModel->setPos(l.x - kHook[0], l.y - kHook[1], l.z - kHook[2]);
+        // The rope faces its space (the game turns it towards the last space with the flag)
         if (t->mVines.size()) {
             nw4r::math::VEC3 c = s->getPos();
             t->vine()->setRot(0.0f, atan2Deg(-(l.x - c.x), -(l.z - c.z)), 0.0f);
         }
-        sLianas[sCreadas] = t;
-        sCasillas[sCreadas] = s;
-        sCreadas++;
-        WP_LOG("liana extra en %s (%d, %d, %d)", l.casilla, (int)l.x, (int)l.y, (int)l.z);
+        sVines[sCreated] = t;
+        sSpaces[sCreated] = s;
+        sCreated++;
+        WP_LOG("extra vine on %s (%d, %d, %d)", l.space, (int)l.x, (int)l.y, (int)l.z);
     }
 }
 
-// true = esta liana no es la de esta casilla: el juego no hace su reto
-WP_EXPORT bool CasillasLocas_lianaReto(Tarzan* vine, Player* player, Space* space) {
-    for (u32 i = 0; i < sCreadas; i++)
-        if (sLianas[i] == vine)
-            return sCasillas[i] != space;
-    return false; // la liana original
+// true = this vine doesn't belong to this space: the game skips its challenge
+WP_EXPORT bool PartyMod_vineChallenge(Tarzan* vine, Player* player, Space* space) {
+    for (u32 i = 0; i < sCreated; i++)
+        if (sVines[i] == vine)
+            return sSpaces[i] != space;
+    return false; // the original vine
 }
 
-// --- Precipicios extra (el reto de cliff1): si fallas la tirada, caes a la cueva del volcan ---
-// Comparten la marca @MARCA_PRECIPICIO@ y el juego no deja filtrar su reto, asi que cada precipicio
-// solo lleva la marca "encendida" cuando el jugador va a pisar su casilla (CasillasLocas_paso).
-static const char* const kPrecipicios[] = {
-@PRECIPICIOS@
+// --- Extra cliffs (the cliff1 challenge): fail the roll and you fall into the volcano cave ---
+// They share the flag @CLIFF_FLAG@ and the game can't filter their challenge, so each cliff only
+// has the flag "switched on" while a player is about to step on its space (PartyMod_step).
+static const char* const kCliffs[] = {
+@CLIFFS@
 };
-static const u32 kNumPrec = sizeof(kPrecipicios) / sizeof(kPrecipicios[0]) - 1;
-static const u32 kMarcaPrec = @MARCA_PRECIPICIO@;
-// Retos con interruptor (precipicios y puentes): su accion y su casilla
-static Action* sPrec[kNumPrec + 4];
-static Space* sPrecCasilla[kNumPrec + 4];
-static u32 sPrecCreados;
+static const u32 kNumCliffs = sizeof(kCliffs) / sizeof(kCliffs[0]) - 1;
+static const u32 kCliffFlag = @CLIFF_FLAG@;
+// Switchable challenges (cliffs and bridges): their action and their space
+static Action* sSwitch[kNumCliffs + 4];
+static Space* sSwitchSpace[kNumCliffs + 4];
+static u32 sSwitchCreated;
 
-static void crearPrecipicios(SpaceManager* sm) {
-    sPrecCreados = 0;
-    for (u32 i = 0; i < kNumPrec; i++) {
-        Space* s = sm ? sm->findByName(kPrecipicios[i]) : 0;
+static void createCliffs(SpaceManager* sm) {
+    sSwitchCreated = 0;
+    for (u32 i = 0; i < kNumCliffs; i++) {
+        Space* s = sm ? sm->findByName(kCliffs[i]) : 0;
         if (s == 0) {
-            WP_LOG("precipicio extra: no encuentro la casilla %s", kPrecipicios[i]);
+            WP_LOG("extra cliff: space %s not found", kCliffs[i]);
             continue;
         }
-        if (!s->hasFlag(kMarcaPrec))
-            s->mFlags.push_back((SpaceFlag)kMarcaPrec);
-        CliffEdge* c = new CliffEdge(0, 0); // apagado hasta que alguien vaya a pisar su casilla
-        sPrec[sPrecCreados] = c;
-        sPrecCasilla[sPrecCreados] = s;
-        sPrecCreados++;
-        WP_LOG("precipicio extra en %s", kPrecipicios[i]);
+        if (!s->hasFlag(kCliffFlag))
+            s->mFlags.push_back((SpaceFlag)kCliffFlag);
+        CliffEdge* c = new CliffEdge(0, 0); // switched off until someone is about to step on its space
+        sSwitch[sSwitchCreated] = c;
+        sSwitchSpace[sSwitchCreated] = s;
+        sSwitchCreated++;
+        WP_LOG("extra cliff on %s", kCliffs[i]);
     }
 }
 
-// --- Puentes colgantes extra (el de bridge1): el jugador cruza por las tablas hasta la casilla siguiente ---
-// Miden lo mismo que el original: el juego cuenta las tablas con una sola variable para todos los puentes.
-struct PuenteExtra {
-    const char* casilla;
-    f32 ini[3];
-    f32 fin[3];
+// --- Extra rope bridges (the bridge1 one): the player walks over the planks to the next space ---
+// They are as long as the original: the game counts the planks with a single variable for every bridge.
+struct ExtraBridge {
+    const char* space;
+    f32 start[3];
+    f32 end[3];
 };
-static const PuenteExtra kPuentes[] = {
-@PUENTES@
+static const ExtraBridge kBridges[] = {
+@BRIDGES@
 };
-static const u32 kNumPuentes = sizeof(kPuentes) / sizeof(kPuentes[0]) - 1;
+static const u32 kNumBridges = sizeof(kBridges) / sizeof(kBridges[0]) - 1;
 
-static void crearPuentes(SpaceManager* sm) {
-    for (u32 i = 0; i < kNumPuentes && sPrecCreados < kNumPrec + 4; i++) {
-        const PuenteExtra& p = kPuentes[i];
-        Space* s = sm ? sm->findByName(p.casilla) : 0;
+static void createBridges(SpaceManager* sm) {
+    for (u32 i = 0; i < kNumBridges && sSwitchCreated < kNumCliffs + 4; i++) {
+        const ExtraBridge& p = kBridges[i];
+        Space* s = sm ? sm->findByName(p.space) : 0;
         if (s == 0) {
-            WP_LOG("puente extra: no encuentro la casilla %s", p.casilla);
+            WP_LOG("extra bridge: space %s not found", p.space);
             continue;
         }
-        if (!s->hasFlag(kMarcaPrec))
-            s->mFlags.push_back((SpaceFlag)kMarcaPrec);
-        Vec ini = {p.ini[0], p.ini[1], p.ini[2]};
-        Vec fin = {p.fin[0], p.fin[1], p.fin[2]};
-        SuspensionBridge* b = new SuspensionBridge(&ini, &fin, 0, 0); // apagado como los precipicios
-        sPrec[sPrecCreados] = b;
-        sPrecCasilla[sPrecCreados] = s;
-        sPrecCreados++;
-        WP_LOG("puente extra en %s (%d tablas)", p.casilla, (int)b->mBoards.size());
+        if (!s->hasFlag(kCliffFlag))
+            s->mFlags.push_back((SpaceFlag)kCliffFlag);
+        Vec start = {p.start[0], p.start[1], p.start[2]};
+        Vec end = {p.end[0], p.end[1], p.end[2]};
+        SuspensionBridge* b = new SuspensionBridge(&start, &end, 0, 0); // switched off like the cliffs
+        sSwitch[sSwitchCreated] = b;
+        sSwitchSpace[sSwitchCreated] = s;
+        sSwitchCreated++;
+        WP_LOG("extra bridge on %s (%d planks)", p.space, (int)b->mBoards.size());
     }
 }
 
-// Un jugador empieza a andar hacia la siguiente casilla: enciende solo el reto de esa casilla
-WP_EXPORT void CasillasLocas_paso(Player* player) {
-    if (sPrecCreados == 0)
+// A player starts walking to the next space: switch on only that space's challenge
+WP_EXPORT void PartyMod_step(Player* player) {
+    if (sSwitchCreated == 0)
         return;
-    Space* actual = *(Space**)((u8*)player + 0x2e8);    // PlayerStatus::mSpace
-    Space* siguiente = *(Space**)((u8*)player + 0x2ec); // PlayerStatus::mNextSpace
-    for (u32 i = 0; i < sPrecCreados; i++) {
-        Space* s = sPrecCasilla[i];
-        bool cerca = s == siguiente;
-        if (actual && !cerca) {
-            int n = actual->getNextNum();
+    Space* current = *(Space**)((u8*)player + 0x2e8); // PlayerStatus::mSpace
+    Space* next = *(Space**)((u8*)player + 0x2ec);    // PlayerStatus::mNextSpace
+    for (u32 i = 0; i < sSwitchCreated; i++) {
+        Space* s = sSwitchSpace[i];
+        bool isNear = s == next;
+        if (current && !isNear) {
+            int n = current->getNextNum();
             for (int k = 0; k < n; k++)
-                if (actual->getNext(k) == s)
-                    cerca = true;
+                if (current->getNext(k) == s)
+                    isNear = true;
         }
-        sPrec[i]->mSpaceFlagA = cerca ? kMarcaPrec : 0;
+        sSwitch[i]->mSpaceFlagA = isNear ? kCliffFlag : 0;
     }
 }
 
-// Se llama justo despues de que el juego crea sus retos (los originales incluidos)
-WP_EXPORT void CasillasLocas_retos(Island* island) {
-    crearLianas(island->mSpaceManager);
-    crearPrecipicios(island->mSpaceManager);
-    crearPuentes(island->mSpaceManager);
+// Called right after the game creates its challenges (the original ones included)
+WP_EXPORT void PartyMod_challenges(Island* island) {
+    createVines(island->mSpaceManager);
+    createCliffs(island->mSpaceManager);
+    createBridges(island->mSpaceManager);
 }
 
-WP_CHECK(Island_challengeActions, CasillasLocas_retos);
-WP_CHECK(Tarzan_action, CasillasLocas_lianaReto);
-WP_CHECK(Player_step, CasillasLocas_paso);
+WP_CHECK(Island_challengeActions, PartyMod_challenges);
+WP_CHECK(Tarzan_action, PartyMod_vineChallenge);
+WP_CHECK(Player_step, PartyMod_step);
 """

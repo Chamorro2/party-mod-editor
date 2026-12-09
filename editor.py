@@ -1,530 +1,523 @@
-"""Party Mod Editor: servidor local + ventana (Edge en modo app). Lo abre "Party Mod Editor.bat"."""
+"""Party Mod Editor: local server + window (Edge in app mode). "Party Mod Editor.bat" opens it."""
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-AQUI = Path(__file__).resolve().parent
-sys.path.insert(0, str(AQUI))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-CACHE = AQUI / "cache"
+CACHE = HERE / "cache"
 CACHE.mkdir(exist_ok=True)
-REGISTRO = CACHE / "editor.log"
-if sys.stdout is None:  # pythonw: sin consola
-    sys.stdout = sys.stderr = open(REGISTRO, "a", encoding="utf-8", buffering=1)
+LOG = CACHE / "editor.log"
+if sys.stdout is None:  # pythonw: no console
+    sys.stdout = sys.stderr = open(LOG, "a", encoding="utf-8", buffering=1)
 
-import legacy  # noqa: F401  (pasa los nombres de archivo antiguos a los nuevos)
-import spaces
-import blender
-import events
-import build_mod
-import geometry
-import models
-import new_spaces
-import textures
-from PIL import Image
+import legacy  # noqa: F401,E402  (renames files and keys from the old Spanish names)
+import blender  # noqa: E402
+import build_mod  # noqa: E402
+import events  # noqa: E402
+import geometry  # noqa: E402
+import models  # noqa: E402
+import new_spaces  # noqa: E402
+import spaces  # noqa: E402
+import textures  # noqa: E402
+from PIL import Image  # noqa: E402
 
-PUERTO = 8765
-# cielo, nubes, interior del volcan y las piezas de las casillas (se dibujan aparte)
-OCULTOS = {"m001_02", "m001_05", "m001_06", "m001_10", "m001_41", "m001_42", "m001_77", "m001_78"}
-ultimo_latido = time.time()
-despedida = 0.0  # cuando la ventana avisa de que se cierra
-construyendo = threading.Lock()
+PORT = 8765
+# sky, clouds, inside of the volcano and the space pieces (those are drawn separately)
+HIDDEN = {"m001_02", "m001_05", "m001_06", "m001_10", "m001_41", "m001_42", "m001_77", "m001_78"}
+last_heartbeat = time.time()
+goodbye = 0.0  # when the window said it is closing
+building = threading.Lock()
 
 
 def original():
-    """El modelo del que se parte: el mapa modificado elegido (base/) o el del disco (copia en cache/)."""
-    if build_mod.BASE_MAPA.exists():
-        return build_mod.BASE_MAPA.read_bytes()
-    copia = CACHE / "map.brres"
-    if not copia.exists():
-        copia.write_bytes(build_mod.descomprimir(build_mod.original()))
-    return copia.read_bytes()
+    """The model the mod starts from: the chosen modified map (base/) or the disc's one (copy in cache/)."""
+    if build_mod.BASE_MAP.exists():
+        return build_mod.BASE_MAP.read_bytes()
+    copy = CACHE / "map.brres"
+    if not copy.exists():
+        copy.write_bytes(build_mod.decompress(build_mod.original()))
+    return copy.read_bytes()
 
 
-def firma_base():
-    return build_mod.BASE_MAPA.stat().st_mtime_ns if build_mod.BASE_MAPA.exists() else 0
+def base_stamp():
+    return build_mod.BASE_MAP.stat().st_mtime_ns if build_mod.BASE_MAP.exists() else 0
 
 
 RAW = original()
-FIRMA = firma_base()
-if not textures.ORIGINALES.exists():
-    textures.exportar(RAW)
-textures.EDITADAS.mkdir(parents=True, exist_ok=True)
-TABLA_TEX = textures.lista(RAW)
+STAMP = base_stamp()
+if not textures.ORIGINAL.exists():
+    textures.export(RAW)
+textures.EDITED.mkdir(parents=True, exist_ok=True)
+TEXTURES = textures.table(RAW)
 
 
-def al_dia():
-    """Si han cambiado el mapa base (otro programa, p. ej. la IA), vuelve a leerlo."""
-    global RAW, FIRMA, TABLA_TEX
-    if firma_base() != FIRMA:
-        RAW, FIRMA = original(), firma_base()
-        TABLA_TEX = textures.lista(RAW)
+def refresh():
+    """If the base map changed (another program, e.g. the AI), read it again."""
+    global RAW, STAMP, TEXTURES
+    if base_stamp() != STAMP:
+        RAW, STAMP = original(), base_stamp()
+        TEXTURES = textures.table(RAW)
 
 
-def info_base():
-    if not build_mod.BASE_MAPA.exists():
+def base_info():
+    if not build_mod.BASE_MAP.exists():
         return None
     return json.loads(build_mod.BASE_INFO.read_text(encoding="utf-8"))
 
 
-def info_disco():
+def disc_info():
     try:
-        ruta = build_mod.disco()
+        path = build_mod.disc()
     except SystemExit:
         return None
-    return {"nombre": Path(ruta).name, "ruta": ruta, "elegido": build_mod.disco_elegido() is not None}
+    return {"name": Path(path).name, "path": path, "chosen": build_mod.chosen_disc() is not None}
 
 
-def elegir_disco():
+def pick_file(title, filetypes, initialdir=None):
+    """Opens the Windows file dialog. Returns the path, or "" if cancelled."""
     import tkinter
     from tkinter import filedialog
 
-    raiz = tkinter.Tk()
-    raiz.withdraw()
-    raiz.attributes("-topmost", True)
-    ruta = filedialog.askopenfilename(parent=raiz, title="Elige tu disco de Wii Party (europeo, SUPP01)",
-                                      filetypes=[("Discos de Wii", "*.iso *.rvz *.wbfs *.wia *.ciso"), ("Todos", "*.*")])
-    raiz.destroy()
-    if not ruta:
-        return {"cancelado": True}
-    build_mod.guardar_disco(ruta)
-    return {"ok": True, "disco": info_disco()}
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    path = filedialog.askopenfilename(parent=root, title=title, filetypes=filetypes, initialdir=initialdir)
+    root.destroy()
+    return path
 
 
-def problemas_con(raw):
-    """Lo que del proyecto actual no encaja en otro mapa (vacio si todo encaja)."""
+def choose_disc():
+    path = pick_file("Choose your Wii Party disc (European, SUPP01)",
+                     [("Wii discs", "*.iso *.rvz *.wbfs *.wia *.ciso"), ("All files", "*.*")])
+    if not path:
+        return {"cancelled": True}
+    build_mod.save_disc(path)
+    return {"ok": True, "disc": disc_info()}
+
+
+def problems_with(raw):
+    """What in the current project doesn't fit another map (empty if everything fits)."""
     res = []
-    casillas = spaces.leer(raw)
-    if not casillas:
-        raise ValueError("ese mapa no tiene casillas: no es el tablero de la isla (mr001)")
-    proyecto = spaces.cargar_proyecto()
+    board_spaces = spaces.read(raw)
+    if not board_spaces:
+        raise ValueError("that map has no spaces: it isn't the island board (mr001)")
+    project = spaces.load_project()
     try:
-        tablero = bytearray(new_spaces.anadir(raw, proyecto))
-        spaces.aplicar(tablero, proyecto, avisar=lambda *_: None)
-        events.comprobar(spaces.leer(bytes(tablero)), proyecto.get("lianas", []),
-                          proyecto.get("precipicios", []), proyecto.get("puentes", []))
+        board = bytearray(new_spaces.add(raw, project))
+        spaces.apply(board, project, log=lambda *_: None)
+        events.check(spaces.read(bytes(board)), project.get("vines", []),
+                     project.get("cliffs", []), project.get("bridges", []))
     except (ValueError, KeyError, IndexError) as e:
-        res.append(f"Tus cambios de casillas no encajan en ese mapa ({e}).")
-    tabla = textures.lista(raw)
-    malas = []
-    for png in textures.EDITADAS.glob("*.png"):
-        if png.stem not in tabla or Image.open(png).size != tuple(tabla[png.stem][1:3]):
-            malas.append(png.stem)
-    if malas:
-        res.append(f"Texturas cambiadas que no existen igual en ese mapa: {', '.join(sorted(malas))}.")
+        res.append(f"Your space changes don't fit that map ({e}).")
+    texture_table = textures.table(raw)
+    wrong = []
+    for png in textures.EDITED.glob("*.png"):
+        if png.stem not in texture_table or Image.open(png).size != tuple(texture_table[png.stem][1:3]):
+            wrong.append(png.stem)
+    if wrong:
+        res.append(f"Changed textures that don't exist with the same size in that map: {', '.join(sorted(wrong))}.")
     if blender.BLEND.exists():
-        res.append("board.blend (Blender) se hizo con el otro mapa: si se usara, desharía las formas del mapa nuevo.")
+        res.append("board.blend (Blender) was made with the other map: using it would undo the shapes of the new map.")
     return res
 
 
-pendiente = {}  # el mapa elegido que espera a que el usuario confirme
+pending = {}  # the chosen map, waiting for the user to confirm
 
 
-def elegir_base():
-    """Abre la ventana de Windows para elegir el mapa modificado y mira si encaja con el proyecto."""
-    import tkinter
-    from tkinter import filedialog
-
-    raiz = tkinter.Tk()
-    raiz.withdraw()
-    raiz.attributes("-topmost", True)
-    ruta = filedialog.askopenfilename(
-        parent=raiz, title="Elige el mapa modificado (map.brres.lz, map.brres o un disco ISO/RVZ)",
-        filetypes=[("Mapas y discos", "*.lz *.brres *.iso *.rvz *.wbfs *.ciso *.gcz *.wia"), ("Todos", "*.*")])
-    raiz.destroy()
-    if not ruta:
-        return {"cancelado": True}
-    return preparar_base(ruta)
+def choose_base():
+    """Opens the Windows dialog to choose the modified map and checks whether it fits the project."""
+    path = pick_file("Choose the modified map (map.brres.lz, map.brres or an ISO/RVZ disc)",
+                     [("Maps and discs", "*.lz *.brres *.iso *.rvz *.wbfs *.ciso *.gcz *.wia"), ("All files", "*.*")])
+    if not path:
+        return {"cancelled": True}
+    return prepare_base(path)
 
 
-def preparar_base(ruta):
-    raw = build_mod.leer_mapa(ruta)
-    pendiente.clear()
-    pendiente.update(raw=raw, nombre=Path(ruta).name, origen=str(ruta))
-    problemas = problemas_con(raw)
-    if problemas:
-        return {"problemas": problemas, "nombre": Path(ruta).name}
-    return usar_base(False)
+def prepare_base(path):
+    raw = build_mod.read_map(path)
+    pending.clear()
+    pending.update(raw=raw, name=Path(path).name, source=str(path))
+    problems = problems_with(raw)
+    if problems:
+        return {"problems": problems, "name": Path(path).name}
+    return use_base(False)
 
 
-def quitar_base():
-    pendiente.clear()
-    pendiente.update(raw=None, nombre="original")
-    problemas = problemas_con(build_mod.descomprimir(build_mod.original()))
-    if problemas:
-        return {"problemas": problemas, "nombre": "el mapa original"}
-    return usar_base(False)
+def remove_base():
+    pending.clear()
+    pending.update(raw=None, name="original")
+    problems = problems_with(build_mod.decompress(build_mod.original()))
+    if problems:
+        return {"problems": problems, "name": "the original map"}
+    return use_base(False)
 
 
-def usar_base(apartar):
-    """Cambia el mapa base al pendiente. Con apartar=True guarda una copia de lo que no encaja y lo quita."""
-    global RAW, FIRMA, TABLA_TEX
-    if not pendiente:
-        raise ValueError("no hay ningun mapa elegido")
-    raw = pendiente["raw"]
-    if apartar:
-        problemas = problemas_con(raw if raw is not None else build_mod.descomprimir(build_mod.original()))
-        sello = time.strftime("%Y%m%d-%H%M%S")
-        proyecto = spaces.cargar_proyecto()
-        if any(p.startswith("Tus cambios") for p in problemas):
-            spaces.PROYECTO.with_name(f"project.backup-{sello}.json").write_text(
-                json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-            for k in ("casillas", "conexiones", "nuevas", "lianas", "precipicios", "puentes"):
-                proyecto.pop(k, None)
-            spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-        tabla = textures.lista(raw if raw is not None else build_mod.descomprimir(build_mod.original()))
-        for png in list(textures.EDITADAS.glob("*.png")):
-            if png.stem not in tabla or Image.open(png).size != tuple(tabla[png.stem][1:3]):
-                apartadas = textures.EDITADAS.parent / f"edited-backup-{sello}"
-                apartadas.mkdir(exist_ok=True)
-                png.rename(apartadas / png.name)
+def use_base(set_aside):
+    """Switches the base map to the pending one. With set_aside=True it backs up what doesn't fit and removes it."""
+    global RAW, STAMP, TEXTURES
+    if not pending:
+        raise ValueError("no map has been chosen")
+    raw = pending["raw"]
+    if set_aside:
+        new_raw = raw if raw is not None else build_mod.decompress(build_mod.original())
+        problems = problems_with(new_raw)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        project = spaces.load_project()
+        if any(p.startswith("Your space changes") for p in problems):
+            spaces.PROJECT.with_name(f"project.backup-{stamp}.json").write_text(
+                json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
+            for k in ("spaces", "links", "added", "vines", "cliffs", "bridges"):
+                project.pop(k, None)
+            spaces.PROJECT.write_text(json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
+        texture_table = textures.table(new_raw)
+        for png in list(textures.EDITED.glob("*.png")):
+            if png.stem not in texture_table or Image.open(png).size != tuple(texture_table[png.stem][1:3]):
+                backup = textures.EDITED.parent / f"edited-backup-{stamp}"
+                backup.mkdir(exist_ok=True)
+                png.rename(backup / png.name)
         if blender.BLEND.exists():
-            blender.BLEND.rename(blender.BLEND.with_name(f"board.backup-{sello}.blend"))
+            blender.BLEND.rename(blender.BLEND.with_name(f"board.backup-{stamp}.blend"))
     if raw is None:
         if build_mod.BASE.exists():
-            build_mod.BASE_MAPA.unlink(missing_ok=True)
+            build_mod.BASE_MAP.unlink(missing_ok=True)
             build_mod.BASE_INFO.unlink(missing_ok=True)
     else:
         build_mod.BASE.mkdir(exist_ok=True)
         build_mod.BASE_INFO.write_text(json.dumps({
-            "nombre": pendiente["nombre"], "origen": pendiente["origen"], "fecha": time.strftime("%Y-%m-%d %H:%M"),
-            "compresion": build_mod.original()[0]}, ensure_ascii=False, indent=1), encoding="utf-8")
-        build_mod.BASE_MAPA.write_bytes(raw)
-    pendiente.clear()
-    # todo lo que salia del mapa anterior se vuelve a sacar
-    (CACHE / "escena.json").unlink(missing_ok=True)
-    import shutil
-    shutil.rmtree(textures.ORIGINALES, ignore_errors=True)
-    RAW, FIRMA = original(), firma_base()
-    textures.exportar(RAW)
-    TABLA_TEX = textures.lista(RAW)
-    return {"ok": True, "base": info_base()}
+            "name": pending["name"], "source": pending["source"], "date": time.strftime("%Y-%m-%d %H:%M"),
+            "compression": build_mod.original()[0]}, ensure_ascii=False, indent=1), encoding="utf-8")
+        build_mod.BASE_MAP.write_bytes(raw)
+    pending.clear()
+    # everything that came from the previous map is extracted again
+    (CACHE / "scene.json").unlink(missing_ok=True)
+    shutil.rmtree(textures.ORIGINAL, ignore_errors=True)
+    RAW, STAMP = original(), base_stamp()
+    textures.export(RAW)
+    TEXTURES = textures.table(RAW)
+    return {"ok": True, "base": base_info()}
 
 
-def escena():
-    """Triangulos del tablero agrupados por textura, en coordenadas del juego."""
-    archivo = CACHE / "escena.json"
-    if archivo.exists():
-        return archivo.read_bytes()
-    grupos = {}
-    for p in geometry.piezas(RAW)[0]:
-        if p["modelo"] in OCULTOS:
+def scene():
+    """Triangles of the board grouped by texture, in game coordinates."""
+    path = CACHE / "scene.json"
+    if path.exists():
+        return path.read_bytes()
+    groups = {}
+    for p in geometry.pieces(RAW)[0]:
+        if p["model"] in HIDDEN:
             continue
-        m = p["matriz"]
-        mundo = [[m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7],
+        m = p["matrix"]
+        world = [[m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7],
                   m[8] * x + m[9] * y + m[10] * z + m[11]] for x, y, z in p["verts"]]
-        for parte in p["partes"]:
-            tex = next((t for t in parte["texturas"] if t.startswith("mr001_t") and not t.startswith(("mr001_t3", "mr001_t004"))),
-                       "mr001_t000")  # (solo luces: agua)
-            g = grupos.setdefault(tex, {"tex": tex, "pos": [], "uv": []})
-            for tri in parte["caras"]:
+        for part in p["parts"]:
+            tex = next((t for t in part["textures"] if t.startswith("mr001_t") and not t.startswith(("mr001_t3", "mr001_t004"))),
+                       "mr001_t000")  # (only lights: water)
+            g = groups.setdefault(tex, {"tex": tex, "pos": [], "uv": []})
+            for tri in part["faces"]:
                 for v, u in tri:
-                    g["pos"] += [round(c, 1) for c in mundo[v]]
-                    uv = parte["uv"][u] if parte["uv"] and u is not None else (0, 0)
+                    g["pos"] += [round(c, 1) for c in world[v]]
+                    uv = part["uv"][u] if part["uv"] and u is not None else (0, 0)
                     g["uv"] += [round(uv[0], 4), round(uv[1] if len(uv) > 1 else 0, 4)]
-    datos = json.dumps(list(grupos.values()), separators=(",", ":")).encode()
-    archivo.write_bytes(datos)
-    return datos
+    data = json.dumps(list(groups.values()), separators=(",", ":")).encode()
+    path.write_bytes(data)
+    return data
 
 
-def casillas3d():
-    """La forma de cada casilla (en sus coordenadas, sin mover) para dibujarla como en el juego."""
-    tablero = new_spaces.anadir(RAW, spaces.cargar_proyecto())
+def space_shapes():
+    """The shape of each space (in its own coordinates, not moved) to draw it like in the game."""
+    board = new_spaces.add(RAW, spaces.load_project())
     res = {}
-    for p in geometry.piezas(tablero)[0]:
-        if p["modelo"] not in ("m001_77", "m001_78") or not all(q["uv"] for q in p["partes"]):
-            continue  # las tmsh (camino) no tienen dibujo
-        m = p["matriz"]
+    for p in geometry.pieces(board)[0]:
+        if p["model"] not in ("m001_77", "m001_78") or not all(q["uv"] for q in p["parts"]):
+            continue  # the tmsh ones (path) have no drawing
+        m = p["matrix"]
         pos, uv = [], []
-        for parte in p["partes"]:
-            for tri in parte["caras"]:
+        for part in p["parts"]:
+            for tri in part["faces"]:
                 for v, u in tri:
                     pos += [round(c, 2) for c in p["verts"][v]]
-                    t = parte["uv"][u] if parte["uv"] and u is not None else (0, 0)
+                    t = part["uv"][u] if part["uv"] and u is not None else (0, 0)
                     uv += [round(t[0], 4), round(t[1] if len(t) > 1 else 0, 4)]
-        # giro del hueso (sin la posicion: el editor pone la casilla donde este ahora)
-        res[p["hueso"]] = {"giro": [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]], "pos": pos, "uv": uv}
+        # rotation of the bone (without the position: the editor puts the space wherever it is now)
+        res[p["bone"]] = {"rotation": [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]], "pos": pos, "uv": uv}
     return res
 
 
-TEX_CASILLAS = CACHE / "casillas_tex"
+SPACE_TEXTURES = CACHE / "space_textures"
 
 
-def textura_casilla(nombre):
-    """Las imagenes de los tipos de casilla (mr001_t500..t514, archivos sueltos del disco), en PNG."""
-    png = TEX_CASILLAS / f"{nombre}.png"
+def space_texture(name):
+    """The pictures of the space types (mr001_t500..t514, loose files on the disc), as PNG."""
+    png = SPACE_TEXTURES / f"{name}.png"
     if not png.exists():
-        import tempfile
-        TEX_CASILLAS.mkdir(exist_ok=True)
-        tool = Path(os.environ["LOCALAPPDATA"]) / "Wii Party Launcher/tools/dolphin/Dolphin/DolphinTool.exe"
+        SPACE_TEXTURES.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([str(tool), "extract", "-i", build_mod.disco(), "-s", "mr001/pictures", "-o", tmp, "-q"],
-                           check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            subprocess.run([str(build_mod.DOLPHIN_TOOL), "extract", "-i", build_mod.disc(), "-s", "mr001/pictures",
+                            "-o", tmp, "-q"], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
             for lz in Path(tmp).rglob("mr001_t5*.brtex.lz"):
-                datos = build_mod.descomprimir(lz.read_bytes())
-                for n, (ini, w, h, f, _) in textures.lista(datos).items():
-                    img = textures.decodificar(datos[ini:ini + textures.tamano(w, h, f)], w, h, f)
-                    img.save(TEX_CASILLAS / f"{n}.png")
+                data = build_mod.decompress(lz.read_bytes())
+                for n, (start, w, h, f, _) in textures.table(data).items():
+                    img = textures.decode(data[start:start + textures.size(w, h, f)], w, h, f)
+                    img.save(SPACE_TEXTURES / f"{n}.png")
     return png.read_bytes()
 
 
-def cambio():
-    """Marca de la ultima vez que se guardo project.json (el editor o la IA por MCP)."""
+def change_stamp():
+    """Mark of the last time project.json was saved (by the editor or by the AI over MCP)."""
     try:
-        return str(spaces.PROYECTO.stat().st_mtime_ns)
+        return str(spaces.PROJECT.stat().st_mtime_ns)
     except FileNotFoundError:
         return ""
 
 
-def estado():
-    proyecto = spaces.cargar_proyecto()
-    proyecto["lianas"] = events.lianas_de(proyecto)
-    proyecto.setdefault("precipicios", [])
-    proyecto.setdefault("puentes", [])
-    tablero = new_spaces.anadir(RAW, proyecto)
-    casillas = spaces.publico(spaces.leer(tablero))
-    nuevas, copiables = {nv["nombre"] for nv in proyecto.get("nuevas", [])}, new_spaces.copiables(tablero)
-    for c in casillas:
-        c["nueva"], c["copiable"] = c["nombre"] in nuevas, c["nombre"] in copiables and bool(c["opciones"])
+def state():
+    project = spaces.load_project()
+    for k in ("vines", "cliffs", "bridges"):
+        project.setdefault(k, [])
+    board = new_spaces.add(RAW, project)
+    board_spaces = spaces.public(spaces.read(board))
+    added, copyable = {nv["name"] for nv in project.get("added", [])}, new_spaces.copyable(board)
+    for c in board_spaces:
+        c["new"], c["copyable"] = c["name"] in added, c["name"] in copyable and bool(c["options"])
     return {
-        "casillas": casillas,
-        "cambio": cambio(),
-        "base": info_base(),
-        "disco": info_disco(),
-        "maximo_casillas": new_spaces.MAXIMO,
-        "nombres": spaces.NOMBRES,
-        "proyecto": proyecto,
-        "texturas": [{"nombre": n, "ancho": t[1], "alto": t[2], "editada": (textures.EDITADAS / f"{n}.png").exists()}
-                     for n, t in sorted(TABLA_TEX.items())],
-        "blender": (AQUI / "board.blend").exists(),
-        "maximo_modelos": models.MAXIMO,
-        "liana": {"maximo": events.MAXIMO, "distancia": events.DISTANCIA, "altura": events.ALTURA,
-                  "pasos": events.PASOS_LIBRES},
-        "precipicio": {"maximo": events.MAXIMO_PRECIPICIOS, "pasos": events.PASOS_PRECIPICIO},
-        "puente": {"maximo": events.MAXIMO_PUENTES, "vano": events.VANO, "antes": events.ANTES,
-                   "despues": events.DESPUES},
+        "spaces": board_spaces,
+        "change": change_stamp(),
+        "base": base_info(),
+        "disc": disc_info(),
+        "max_new_spaces": new_spaces.MAX_NEW,
+        "type_names": spaces.TYPE_NAMES,
+        "project": project,
+        "textures": [{"name": n, "width": t[1], "height": t[2], "edited": (textures.EDITED / f"{n}.png").exists()}
+                     for n, t in sorted(TEXTURES.items())],
+        "blender": blender.BLEND.exists(),
+        "max_models": models.MAX_PLACED,
+        "vine": {"max": events.MAX_VINES, "distance": events.DISTANCE, "height": events.HEIGHT,
+                 "steps": events.FREE_STEPS},
+        "cliff": {"max": events.MAX_CLIFFS, "steps": events.CLIFF_STEPS},
+        "bridge": {"max": events.MAX_BRIDGES, "span": events.SPAN, "before": events.BEFORE, "after": events.AFTER},
     }
 
 
-def importar_modelo():
-    """Abre la ventana de Windows para elegir el archivo, lo convierte y lo anade al proyecto."""
-    import tkinter
-    from tkinter import filedialog
+def save_project_file(project):
+    spaces.PROJECT.write_text(json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
 
-    raiz = tkinter.Tk()
-    raiz.withdraw()
-    raiz.attributes("-topmost", True)
-    ruta = filedialog.askopenfilename(parent=raiz, title="Elige el modelo exportado de Blender",
-                                      initialdir=str(AQUI / "models"),
-                                      filetypes=[("Modelos FBX", "*.fbx"), ("Todos", "*.*")])
-    raiz.destroy()
-    if not ruta:
-        return {"cancelado": True}
-    proyecto = spaces.cargar_proyecto()
-    usados = proyecto.setdefault("modelos", {})
-    base = ident = models.identificador(ruta)
+
+def import_model():
+    """Opens the Windows dialog to choose the file, converts it and adds it to the project."""
+    path = pick_file("Choose the model exported from Blender", [("FBX models", "*.fbx"), ("All files", "*.*")],
+                     initialdir=str(HERE / "models"))
+    if not path:
+        return {"cancelled": True}
+    project = spaces.load_project()
+    used = project.setdefault("models", {})
+    base = ident = models.identifier(path)
     n = 2
-    while ident in usados and usados[ident].get("origen") != ruta:
+    while ident in used and used[ident].get("source") != path:
         ident, n = f"{base}{n}", n + 1
-    models.convertir(ruta, ident)
-    usados[ident] = {"origen": ruta}
-    spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-    return {"ident": ident, "proyecto": proyecto}
+    models.convert(path, ident)
+    used[ident] = {"source": path}
+    save_project_file(project)
+    return {"id": ident, "project": project}
 
 
-def borrar_modelo(ident):
-    proyecto = spaces.cargar_proyecto()
-    proyecto.get("modelos", {}).pop(ident, None)
-    proyecto["colocados"] = [c for c in proyecto.get("colocados", []) if c.get("modelo") != ident]
-    (models.CARPETA / f"{ident}.brres").unlink(missing_ok=True)
-    spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-    return {"proyecto": proyecto}
+def delete_model(ident):
+    project = spaces.load_project()
+    project.get("models", {}).pop(ident, None)
+    project["placed"] = [c for c in project.get("placed", []) if c.get("model") != ident]
+    (models.FOLDER / f"{ident}.brres").unlink(missing_ok=True)
+    save_project_file(project)
+    return {"project": project}
 
 
-def guardar_proyecto(proyecto):
-    tablero = bytearray(new_spaces.anadir(RAW, proyecto))
-    spaces.aplicar(tablero, proyecto, avisar=lambda *_: None)  # comprueba antes de guardar
-    events.comprobar(spaces.leer(bytes(tablero)), proyecto.get("lianas", []),
-                      proyecto.get("precipicios", []), proyecto.get("puentes", []))
-    if len(proyecto.get("colocados", [])) > models.MAXIMO:
-        raise ValueError(f"como mucho {models.MAXIMO} modelos colocados")
-    spaces.PROYECTO.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False), encoding="utf-8")
-    if "lianas" in proyecto:  # ya estan en project.json
-        events.CONFIG.unlink(missing_ok=True)
+def save_project(project):
+    board = bytearray(new_spaces.add(RAW, project))
+    spaces.apply(board, project, log=lambda *_: None)  # checks before saving
+    events.check(spaces.read(bytes(board)), project.get("vines", []),
+                 project.get("cliffs", []), project.get("bridges", []))
+    if len(project.get("placed", [])) > models.MAX_PLACED:
+        raise ValueError(f"{models.MAX_PLACED} placed models at most")
+    save_project_file(project)
 
 
-def construir():
-    with construyendo:
-        r = subprocess.run([sys.executable.replace("pythonw", "python"), "-B", str(AQUI / "build_mod.py")],
-                           cwd=AQUI, capture_output=True, text=True, errors="replace",
+def build():
+    with building:
+        r = subprocess.run([sys.executable.replace("pythonw", "python"), "-B", str(HERE / "build_mod.py")],
+                           cwd=HERE, capture_output=True, text=True, errors="replace",
                            creationflags=subprocess.CREATE_NO_WINDOW)
-    salida = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("aviso:"))
-    return {"ok": r.returncode == 0 and "installed" in salida, "salida": salida}
+    output = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("warning:"))
+    return {"ok": r.returncode == 0 and "installed" in output, "output": output}
 
 
-class Peticion(BaseHTTPRequestHandler):
+class Request(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def responder(self, cuerpo, tipo="application/json", codigo=200):
-        if isinstance(cuerpo, (dict, list)):
-            cuerpo = json.dumps(cuerpo, ensure_ascii=False).encode()
-        self.send_response(codigo)
-        self.send_header("Content-Type", tipo)
-        self.send_header("Content-Length", str(len(cuerpo)))
+    def reply(self, body, content_type="application/json", status=200):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(cuerpo)
+        self.wfile.write(body)
 
-    def cuerpo(self):
+    def body(self):
         return self.rfile.read(int(self.headers.get("Content-Length", 0)))
 
-    def manejar(self, metodo):
-        global ultimo_latido, despedida
-        ruta = unquote(urlparse(self.path).path)
+    def handle_request(self, method):
+        global last_heartbeat, goodbye
+        url = urlparse(self.path)
+        path = unquote(url.path)
         try:
-            al_dia()
-            if metodo == "GET" and ruta == "/":
-                return self.responder((AQUI / "app" / "index.html").read_bytes(), "text/html; charset=utf-8")
-            if metodo == "GET" and ruta == "/i18n.js":
-                return self.responder((AQUI / "app" / "i18n.js").read_bytes(), "text/javascript; charset=utf-8")
-            if metodo == "GET" and ruta == "/api/estado":
-                return self.responder(estado())
-            if metodo == "GET" and ruta == "/api/escena":
-                return self.responder(escena())
-            if metodo == "GET" and ruta.startswith("/tex/"):
-                nombre = Path(ruta).stem
-                if nombre not in TABLA_TEX:
-                    return self.responder({"error": "no existe"}, codigo=404)
-                png = textures.EDITADAS / f"{nombre}.png"
+            refresh()
+            if method == "GET" and path == "/":
+                return self.reply((HERE / "app" / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if method == "GET" and path == "/i18n.js":
+                return self.reply((HERE / "app" / "i18n.js").read_bytes(), "text/javascript; charset=utf-8")
+            if method == "GET" and path == "/api/state":
+                return self.reply(state())
+            if method == "GET" and path == "/api/scene":
+                return self.reply(scene())
+            if method == "GET" and path.startswith("/tex/"):
+                name = Path(path).stem
+                if name not in TEXTURES:
+                    return self.reply({"error": "not found"}, status=404)
+                png = textures.EDITED / f"{name}.png"
                 if "original" in self.path or not png.exists():
-                    png = textures.ORIGINALES / f"{nombre}.png"
-                return self.responder(png.read_bytes(), "image/png")
-            if metodo == "POST" and ruta == "/api/latido":
-                ultimo_latido = time.time()
-                return self.responder({})
-            if metodo == "POST" and ruta == "/api/adios":
-                despedida = time.time() + 0.001
-                return self.responder({})
-            if metodo == "GET" and ruta == "/api/casillas3d":
-                return self.responder(casillas3d())
-            if metodo == "GET" and ruta.startswith("/tex-casilla/"):
-                nombre = Path(ruta).stem
-                if nombre not in {f"mr001_t{i}" for i in range(500, 515)}:
-                    return self.responder({"error": "no existe"}, codigo=404)
-                return self.responder(textura_casilla(nombre), "image/png")
-            if metodo == "GET" and ruta == "/api/cambio":
-                return self.responder({"cambio": cambio()})
-            if metodo == "POST" and ruta == "/api/proyecto":
-                base = dict(p.split("=", 1) for p in urlparse(self.path).query.split("&") if "=" in p).get("base")
-                if base is not None and base != cambio():  # alguien (la IA) lo ha cambiado mientras tanto
-                    return self.responder({"ok": False, "conflicto": True,
-                                           "error": "el proyecto ha cambiado desde fuera (IA)"})
-                guardar_proyecto(json.loads(self.cuerpo()))
-                return self.responder({"ok": True, "cambio": cambio()})
-            if ruta.startswith("/api/textura/"):
-                nombre = ruta.rsplit("/", 1)[1]
-                if nombre not in TABLA_TEX:
-                    return self.responder({"error": "no existe"}, codigo=404)
-                destino = textures.EDITADAS / f"{nombre}.png"
-                if metodo == "DELETE":
-                    destino.unlink(missing_ok=True)
-                    return self.responder({"ok": True})
-                img = Image.open(io.BytesIO(self.cuerpo())).convert("RGBA")
-                img.resize(TABLA_TEX[nombre][1:3], Image.LANCZOS).save(destino)
-                return self.responder({"ok": True})
-            if metodo == "POST" and ruta in ("/api/casilla/nueva", "/api/casilla/borrar"):
-                datos = json.loads(self.cuerpo())
-                proyecto = datos["proyecto"]
-                if ruta.endswith("nueva"):
-                    nombre = new_spaces.crear(RAW, proyecto, datos["casilla"])
+                    png = textures.ORIGINAL / f"{name}.png"
+                return self.reply(png.read_bytes(), "image/png")
+            if method == "POST" and path == "/api/heartbeat":
+                last_heartbeat = time.time()
+                return self.reply({})
+            if method == "POST" and path == "/api/bye":
+                goodbye = time.time() + 0.001
+                return self.reply({})
+            if method == "GET" and path == "/api/space-shapes":
+                return self.reply(space_shapes())
+            if method == "GET" and path.startswith("/tex-space/"):
+                name = Path(path).stem
+                if name not in {f"mr001_t{i}" for i in range(500, 515)}:
+                    return self.reply({"error": "not found"}, status=404)
+                return self.reply(space_texture(name), "image/png")
+            if method == "GET" and path == "/api/change":
+                return self.reply({"change": change_stamp()})
+            if method == "POST" and path == "/api/project":
+                base = parse_qs(url.query, keep_blank_values=True).get("base", [None])[0]
+                if base is not None and base != change_stamp():  # someone (the AI) changed it in the meantime
+                    return self.reply({"ok": False, "conflict": True,
+                                       "error": "the project was changed from outside (AI)"})
+                save_project(json.loads(self.body()))
+                return self.reply({"ok": True, "change": change_stamp()})
+            if path.startswith("/api/texture/"):
+                name = path.rsplit("/", 1)[1]
+                if name not in TEXTURES:
+                    return self.reply({"error": "not found"}, status=404)
+                target = textures.EDITED / f"{name}.png"
+                if method == "DELETE":
+                    target.unlink(missing_ok=True)
+                    return self.reply({"ok": True})
+                img = Image.open(io.BytesIO(self.body())).convert("RGBA")
+                img.resize(TEXTURES[name][1:3], Image.LANCZOS).save(target)
+                return self.reply({"ok": True})
+            if method == "POST" and path in ("/api/space/new", "/api/space/delete"):
+                data = json.loads(self.body())
+                project = data["project"]
+                if path.endswith("new"):
+                    name = new_spaces.create(RAW, project, data["space"])
                 else:
-                    nombre = None
-                    new_spaces.borrar(RAW, proyecto, datos["casilla"])
-                    for k in ("lianas", "precipicios", "puentes"):
-                        proyecto[k] = [l for l in proyecto.get(k, []) if l["casilla"] != datos["casilla"]]
-                guardar_proyecto(proyecto)
-                return self.responder({"ok": True, "nombre": nombre})
-            if metodo == "POST" and ruta == "/api/modelo/importar":
-                return self.responder(importar_modelo())
-            if ruta.startswith("/api/modelo/"):
-                ident = ruta.rsplit("/", 1)[1]
-                if ident not in spaces.cargar_proyecto().get("modelos", {}):
-                    return self.responder({"error": "no existe"}, codigo=404)
-                if metodo == "DELETE":
-                    return self.responder(borrar_modelo(ident))
-                return self.responder(models.vista(ident))
-            if metodo == "POST" and ruta == "/api/disco/elegir":
-                return self.responder(elegir_disco())
-            if metodo == "POST" and ruta == "/api/base/elegir":
-                return self.responder(elegir_base())
-            if metodo == "POST" and ruta == "/api/base/quitar":
-                return self.responder(quitar_base())
-            if metodo == "POST" and ruta == "/api/base/usar":  # confirmado: aparta lo que no encaja
-                return self.responder(usar_base(True))
-            if metodo == "POST" and ruta == "/api/construir":
-                return self.responder(construir())
-            return self.responder({"error": "no encontrado"}, codigo=404)
+                    name = None
+                    new_spaces.delete(RAW, project, data["space"])
+                    for k in ("vines", "cliffs", "bridges"):
+                        project[k] = [l for l in project.get(k, []) if l["space"] != data["space"]]
+                save_project(project)
+                return self.reply({"ok": True, "name": name})
+            if method == "POST" and path == "/api/model/import":
+                return self.reply(import_model())
+            if path.startswith("/api/model/"):
+                ident = path.rsplit("/", 1)[1]
+                if ident not in spaces.load_project().get("models", {}):
+                    return self.reply({"error": "not found"}, status=404)
+                if method == "DELETE":
+                    return self.reply(delete_model(ident))
+                return self.reply(models.preview(ident))
+            if method == "POST" and path == "/api/disc/choose":
+                return self.reply(choose_disc())
+            if method == "POST" and path == "/api/base/choose":
+                return self.reply(choose_base())
+            if method == "POST" and path == "/api/base/remove":
+                return self.reply(remove_base())
+            if method == "POST" and path == "/api/base/use":  # confirmed: set aside what doesn't fit
+                return self.reply(use_base(True))
+            if method == "POST" and path == "/api/build":
+                return self.reply(build())
+            return self.reply({"error": "not found"}, status=404)
         except ValueError as e:
-            return self.responder({"error": str(e)}, codigo=400)
+            return self.reply({"error": str(e)}, status=400)
         except Exception as e:
             traceback.print_exc()
-            return self.responder({"error": f"{type(e).__name__}: {e}"}, codigo=500)
+            return self.reply({"error": f"{type(e).__name__}: {e}"}, status=500)
 
     def do_GET(self):
-        self.manejar("GET")
+        self.handle_request("GET")
 
     def do_POST(self):
-        self.manejar("POST")
+        self.handle_request("POST")
 
     def do_DELETE(self):
-        self.manejar("DELETE")
+        self.handle_request("DELETE")
 
 
-def abrir_ventana():
-    url = f"http://127.0.0.1:{PUERTO}/"
+def open_window():
+    url = f"http://127.0.0.1:{PORT}/"
     for edge in (Path(os.environ.get("ProgramFiles(x86)", "")) / "Microsoft/Edge/Application/msedge.exe",
                  Path(os.environ.get("ProgramFiles", "")) / "Microsoft/Edge/Application/msedge.exe"):
         if edge.exists():
             subprocess.Popen([str(edge), f"--app={url}", "--window-size=1400,900",
-                              f"--user-data-dir={CACHE / 'ventana'}"])
+                              f"--user-data-dir={CACHE / 'window'}"])
             return
     webbrowser.open(url)
 
 
-def vigilar(servidor):
-    """Se cierra solo cuando la ventana lleva un rato cerrada.
+def watch(server):
+    """Shuts down by itself when the window has been closed for a while.
 
-    Al cerrar la ventana llega /api/adios y se cierra a los 15 s (si no vuelve). Si no llega, espera
-    10 minutos sin latidos: con la ventana en segundo plano Windows los retrasa hasta un minuto.
+    When the window closes, /api/bye arrives and the server stops after 15 s (unless it comes back). If it
+    doesn't arrive, it waits 10 minutes without heartbeats: Windows delays them up to a minute for
+    background windows.
     """
     while True:
         time.sleep(5)
-        espera = 15 if despedida > ultimo_latido else 600
-        if time.time() - ultimo_latido > espera and not construyendo.locked():
-            servidor.shutdown()
+        wait = 15 if goodbye > last_heartbeat else 600
+        if time.time() - last_heartbeat > wait and not building.locked():
+            server.shutdown()
             return
 
 
 if __name__ == "__main__":
-    escena()
+    scene()
+    no_window = "--no-window" in sys.argv or "--sin-ventana" in sys.argv  # (old flag name)
     try:
-        servidor = ThreadingHTTPServer(("127.0.0.1", PUERTO), Peticion)
-    except OSError:  # ya estaba abierto
-        if "--sin-ventana" not in sys.argv:
-            abrir_ventana()
+        server = ThreadingHTTPServer(("127.0.0.1", PORT), Request)
+    except OSError:  # already running
+        if not no_window:
+            open_window()
         sys.exit()
-    print(time.strftime("%H:%M:%S"), "editor en marcha")
-    if "--sin-ventana" not in sys.argv:
-        abrir_ventana()
-    threading.Thread(target=vigilar, args=(servidor,), daemon=True).start()
-    servidor.serve_forever()
+    print(time.strftime("%H:%M:%S"), "editor running")
+    if not no_window:
+        open_window()
+    threading.Thread(target=watch, args=(server,), daemon=True).start()
+    server.serve_forever()

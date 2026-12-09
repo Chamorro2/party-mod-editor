@@ -1,165 +1,166 @@
-"""Modelos nuevos: convertir .fbx/.dae a .brres (RiiStudio) y generar el codigo que los coloca.
+"""New models: convert .fbx to .brres (RiiStudio) and generate the code that places them.
 
 project.json:
-  "modelos":   {"tree": {"origen": "C:/.../tree.fbx"}}            modelos importados
-  "colocados": [{"modelo": "tree", "pos": [x, y, z], "giro": 0, "escala": 1}]
+  "models": {"tree": {"source": "C:/.../tree.fbx"}}                          imported models
+  "placed": [{"model": "tree", "pos": [x, y, z], "rotation": 0, "scale": 1}]   models on the board
 """
-import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import geometry
 
-AQUI = Path(__file__).resolve().parent
-RIISTUDIO = AQUI.parent / "herramientas" / "RiiStudio" / "rszst.exe"
-CARPETA = AQUI / "files" / "disc" / "party_mod"   # en el disco del juego: /party_mod/
-DISCO = "/party_mod"
-CODIGO = AQUI / "generated_models.cpp"
-MAXIMO = 40  # el kit vfx admite 48 por mod
+HERE = Path(__file__).resolve().parent
+RIISTUDIO = next((p for p in (HERE.parent / "tools" / "RiiStudio" / "rszst.exe",
+                              HERE.parent / "herramientas" / "RiiStudio" / "rszst.exe") if p.exists()),
+                 HERE.parent / "tools" / "RiiStudio" / "rszst.exe")
+FOLDER = HERE / "files" / "disc" / "party_mod"   # on the game disc: /party_mod/
+DISC_FOLDER = "/party_mod"
+CODE = HERE / "generated_models.cpp"
+MAX_PLACED = 40  # the vfx kit allows 48 per mod
 
 
-def identificador(nombre):
-    base = re.sub(r"[^a-z0-9_]", "_", Path(nombre).stem.lower()).strip("_")[:20] or "modelo"
+def identifier(name):
+    base = re.sub(r"[^a-z0-9_]", "_", Path(name).stem.lower()).strip("_")[:20] or "model"
     return base if base[0].isalpha() else "m_" + base
 
 
-def convertir(origen, ident):
-    """Convierte el archivo de Blender (.fbx o .dae) a files/disc/party_mod/<ident>.brres."""
-    origen = Path(origen).resolve()
-    if origen.suffix.lower() != ".fbx":
-        raise ValueError("el modelo tiene que ser .fbx (en Blender: Archivo > Exportar > FBX)")
+def convert(source, ident):
+    """Converts the Blender file (.fbx) to files/disc/party_mod/<ident>.brres."""
+    source = Path(source).resolve()
+    if source.suffix.lower() != ".fbx":
+        raise ValueError("the model must be .fbx (in Blender: File > Export > FBX)")
     if not RIISTUDIO.exists():
-        raise ValueError(f"no encuentro RiiStudio en {RIISTUDIO}")
-    CARPETA.mkdir(parents=True, exist_ok=True)
-    destino = CARPETA / f"{ident}.brres"
-    temporal = destino.with_suffix(".tmp.brres")
-    # 1 metro de Blender = 100 unidades del juego. RiiStudio 5.11.5 aplica la escala dos veces:
-    # medido con el arbol de ejemplo (4,5 m): --scale 1000 da 450 unidades.
-    escala = "1000"
-    r = subprocess.run([str(RIISTUDIO), "import-brres", str(origen), str(temporal), "--scale", escala,
+        raise ValueError(f"I can't find RiiStudio in {RIISTUDIO}")
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    target = FOLDER / f"{ident}.brres"
+    temporary = target.with_suffix(".tmp.brres")
+    # 1 Blender metre = 100 game units. RiiStudio 5.11.5 applies the scale twice:
+    # measured with the example tree (4.5 m): --scale 1000 gives 450 units.
+    scale = "1000"
+    r = subprocess.run([str(RIISTUDIO), "import-brres", str(source), str(temporary), "--scale", scale,
                         "--mipmaps", "--merge-mats", "--auto-transparency", "--fuse-vertices",
-                        "--model-name", ident], cwd=origen.parent, capture_output=True, text=True,
+                        "--model-name", ident], cwd=source.parent, capture_output=True, text=True,
                        errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if not temporal.exists():
-        raise ValueError("RiiStudio no ha podido convertirlo:\n" + (r.stdout + r.stderr)[-1500:])
-    raw = temporal.read_bytes()
-    piezas, _ = geometry.piezas(raw)
-    if not piezas:
-        temporal.unlink()
-        raise ValueError("el modelo convertido esta vacio (tiene esqueleto o no tiene caras?)")
-    temporal.replace(destino)
-    return destino
+    if not temporary.exists():
+        raise ValueError("RiiStudio couldn't convert it:\n" + (r.stdout + r.stderr)[-1500:])
+    raw = temporary.read_bytes()
+    pieces, _ = geometry.pieces(raw)
+    if not pieces:
+        temporary.unlink()
+        raise ValueError("the converted model is empty (does it have a skeleton or no faces?)")
+    temporary.replace(target)
+    return target
 
 
-def vista(ident):
-    """Triangulos del modelo (en sus coordenadas) y sus texturas, para el editor."""
-    import textures
-    from PIL import Image
+def preview(ident):
+    """Triangles of the model (in its own coordinates) and its textures, for the editor."""
     import base64
     import io
 
-    raw = (CARPETA / f"{ident}.brres").read_bytes()
-    tabla = textures.lista(raw)
-    imagenes = {}
-    for nombre, (pos, ancho, alto, formato, _) in tabla.items():
+    import textures
+    from PIL import Image
+
+    raw = (FOLDER / f"{ident}.brres").read_bytes()
+    texture_table = textures.table(raw)
+    images = {}
+    for name, (pos, width, height, fmt, _) in texture_table.items():
         try:
-            img = textures.decodificar(raw[pos:pos + textures.tamano(ancho, alto, formato)], ancho, alto, formato)
-        except KeyError:  # un formato que el editor no sabe leer: gris
-            img = Image.new("RGBA", (ancho, alto), (160, 160, 160, 255))
+            img = textures.decode(raw[pos:pos + textures.size(width, height, fmt)], width, height, fmt)
+        except KeyError:  # a format the editor can't read: grey
+            img = Image.new("RGBA", (width, height), (160, 160, 160, 255))
         buf = io.BytesIO()
         img.save(buf, "PNG")
-        imagenes[nombre] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
-    grupos = {}
-    for p in geometry.piezas(raw)[0]:
-        m = p["matriz"]
-        mundo = [[m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7],
+        images[name] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    groups = {}
+    for p in geometry.pieces(raw)[0]:
+        m = p["matrix"]
+        world = [[m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7],
                   m[8] * x + m[9] * y + m[10] * z + m[11]] for x, y, z in p["verts"]]
-        for parte in p["partes"]:
-            tex = parte["texturas"][0] if parte["texturas"] else ""
-            g = grupos.setdefault(tex, {"tex": tex, "pos": [], "uv": []})
-            for tri in parte["caras"]:
+        for part in p["parts"]:
+            tex = part["textures"][0] if part["textures"] else ""
+            g = groups.setdefault(tex, {"tex": tex, "pos": [], "uv": []})
+            for tri in part["faces"]:
                 for v, u in tri:
-                    g["pos"] += [round(c, 2) for c in mundo[v]]
-                    uv = parte["uv"][u] if parte["uv"] and u is not None else (0, 0)
+                    g["pos"] += [round(c, 2) for c in world[v]]
+                    uv = part["uv"][u] if part["uv"] and u is not None else (0, 0)
                     g["uv"] += [round(uv[0], 4), round(uv[1] if len(uv) > 1 else 0, 4)]
-    return {"grupos": list(grupos.values()), "imagenes": imagenes}
+    return {"groups": list(groups.values()), "images": images}
 
 
-def generar(proyecto):
-    """Para el empaquetado: (archivos del parche "files", parte "code" de wpmod.json o None)."""
-    colocados = [c for c in proyecto.get("colocados", []) if c.get("modelo") in proyecto.get("modelos", {})]
-    if len(colocados) > MAXIMO:
-        raise ValueError(f"como mucho {MAXIMO} modelos colocados (hay {len(colocados)})")
-    usados = sorted({c["modelo"] for c in colocados})
-    for ident in usados:
-        if not (CARPETA / f"{ident}.brres").exists():
-            raise ValueError(f"falta el archivo del modelo {ident}: vuelve a importarlo")
-    archivos = [{"disc": f"{DISCO}/{i}.brres", "file": f"disc/party_mod/{i}.brres"} for i in usados]
-    if not colocados:
-        return archivos, None
-    filas = ",\n".join(
-        f'    {{"{DISCO}/{c["modelo"]}.brres", "{c["modelo"]}", {c["pos"][0]:.1f}f, {c["pos"][1]:.1f}f, '
-        f'{c["pos"][2]:.1f}f, {float(c.get("giro", 0)):.1f}f, {float(c.get("escala", 1)):.3f}f}}'
-        for c in colocados)
-    CODIGO.write_text(PLANTILLA.replace("@FILAS@", filas), encoding="utf-8")
-    codigo = {"mr001": {"sources": [CODIGO.name], "hooks": {
-        "Island_setupBoard": "CasillasLocas_setupBoard",
-        "Island_calc": "CasillasLocas_calc",
-        "Island_destroy": "CasillasLocas_destroy"}}}
-    return archivos, codigo
+def generate(project):
+    """For packaging: (files for the "files" patch, "code" part of wpmod.json or None)."""
+    placed = [c for c in project.get("placed", []) if c.get("model") in project.get("models", {})]
+    if len(placed) > MAX_PLACED:
+        raise ValueError(f"{MAX_PLACED} placed models at most (there are {len(placed)})")
+    used = sorted({c["model"] for c in placed})
+    for ident in used:
+        if not (FOLDER / f"{ident}.brres").exists():
+            raise ValueError(f"the file of model {ident} is missing: import it again")
+    files = [{"disc": f"{DISC_FOLDER}/{i}.brres", "file": f"disc/party_mod/{i}.brres"} for i in used]
+    if not placed:
+        return files, None
+    rows = ",\n".join(
+        f'    {{"{DISC_FOLDER}/{c["model"]}.brres", "{c["model"]}", {c["pos"][0]:.1f}f, {c["pos"][1]:.1f}f, '
+        f'{c["pos"][2]:.1f}f, {float(c.get("rotation", 0)):.1f}f, {float(c.get("scale", 1)):.3f}f}}'
+        for c in placed)
+    CODE.write_text(TEMPLATE.replace("@ROWS@", rows), encoding="utf-8")
+    code = {"mr001": {"sources": [CODE.name], "hooks": {
+        "Island_setupBoard": "PartyMod_setupBoard",
+        "Island_calc": "PartyMod_calc",
+        "Island_destroy": "PartyMod_destroy"}}}
+    return files, code
 
 
-PLANTILLA = """// Generado por el editor (models.py): no lo edites a mano, se rehace al crear el mod.
-// Pone en el tablero los modelos colocados en el editor.
+TEMPLATE = """// Generated by the editor (models.py): don't edit it by hand, it is rebuilt every time the mod is built.
+// Puts the models placed in the editor on the board.
 #include "types.h"
 #include "wp/mod/mod.h"
 #include "wp/mod/log.h"
 #include "wp/mod/hooks_mr001.h"
 #include "wp/mod/vfx.h"
 
-struct Colocado {
+struct Placed {
     const char* res;
     const char* mdl;
-    f32 x, y, z, giro, escala;
+    f32 x, y, z, rotation, scale;
 };
 
-static const Colocado kColocados[] = {
-@FILAS@
+static const Placed kPlaced[] = {
+@ROWS@
 };
 
-static vfx::Set sModelos;
-static bool sPuestos;
+static vfx::Set sModels;
+static bool sReady;
 
-WP_EXPORT void CasillasLocas_setupBoard(Island* island, int newGame, int isMinigameSpace) {
-    if (sPuestos)
-        sModelos.release();
+WP_EXPORT void PartyMod_setupBoard(Island* island, int newGame, int isMinigameSpace) {
+    if (sReady)
+        sModels.release();
     int n = 0;
-    for (u32 i = 0; i < sizeof(kColocados) / sizeof(kColocados[0]); i++) {
-        const Colocado& c = kColocados[i];
-        cs::Model* m = sModelos.model(c.res, c.mdl, vfx::GROUP_MAP);
+    for (u32 i = 0; i < sizeof(kPlaced) / sizeof(kPlaced[0]); i++) {
+        const Placed& c = kPlaced[i];
+        cs::Model* m = sModels.model(c.res, c.mdl, vfx::GROUP_MAP);
         if (m == 0)
             continue;
         m->setPos(c.x, c.y, c.z);
-        m->setRot(0.0f, c.giro, 0.0f);
-        m->setScale(c.escala);
+        m->setRot(0.0f, c.rotation, 0.0f);
+        m->setScale(c.scale);
         n++;
     }
-    sPuestos = true;
-    WP_LOG("%d modelos colocados", n);
+    sReady = true;
+    WP_LOG("%d models placed", n);
 }
 
-WP_EXPORT void CasillasLocas_calc(Island* island) {
-    sModelos.update();
+WP_EXPORT void PartyMod_calc(Island* island) {
+    sModels.update();
 }
 
-WP_EXPORT void CasillasLocas_destroy(Island* island) {
-    sModelos.release();
-    sPuestos = false;
+WP_EXPORT void PartyMod_destroy(Island* island) {
+    sModels.release();
+    sReady = false;
 }
 
-WP_CHECK(Island_setupBoard, CasillasLocas_setupBoard);
-WP_CHECK(Island_calc, CasillasLocas_calc);
-WP_CHECK(Island_destroy, CasillasLocas_destroy);
+WP_CHECK(Island_setupBoard, PartyMod_setupBoard);
+WP_CHECK(Island_calc, PartyMod_calc);
+WP_CHECK(Island_destroy, PartyMod_destroy);
 """

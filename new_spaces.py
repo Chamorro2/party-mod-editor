@@ -1,400 +1,400 @@
-"""Casillas nuevas: copia una casilla del tablero (hueso + su "connect", malla y material) dentro de map.brres.
+"""New spaces: copies a board space (bone + its "connect", mesh and material) inside map.brres.
 
 project.json:
-  "nuevas": [{"nombre": "msh73", "plantilla": "msh5"}, ...]
-La posicion, el tipo y el camino de cada casilla nueva van en "casillas" y "conexiones", como las demas.
+  "added": [{"name": "msh73", "template": "msh5", "pos": [x, y, z], "target": "msh6"}, ...]
+The type and the path of each new space go in "spaces" and "links", like the others.
 
-Como se hace sin romper nada: lo original no se mueve. Todo lo nuevo (huesos, mallas, materiales, nombres y
-los diccionarios ampliados) se escribe al final del archivo, y el modelo apunta alli (las direcciones del
-formato son relativas, asi que pueden apuntar mas alla del final del modelo).
+How it works without breaking anything: nothing original moves. Everything new (bones, meshes, materials,
+names and the enlarged dictionaries) is written at the end of the file, and the model points there (the
+format's offsets are relative, so they can point past the end of the model).
 """
 import re
 import struct
 
-from spaces import Hueso, _escribir_hueso
 from geometry import Brres
+from spaces import Bone, _write_bone
 
-MAXIMO = 40
+MAX_NEW = 40
 
 
-# --- diccionarios de nw4r (arbol patricia) ---
-def _bit(nombre, ref):
+# --- nw4r dictionaries (patricia tree) ---
+def _bit(name, ref):
     i = ref >> 3
-    return (nombre[i] >> (ref & 7)) & 1 if i < len(nombre) else 0
+    return (name[i] >> (ref & 7)) & 1 if i < len(name) else 0
 
 
-def _diferencia(a, b):
-    """El bit mas alto en el que se diferencian dos nombres."""
+def _difference(a, b):
+    """The highest bit where two names differ."""
     for i in range(max(len(a), len(b)) - 1, -1, -1):
         x = (a[i] if i < len(a) else 0) ^ (b[i] if i < len(b) else 0)
         if x:
             return (i << 3) | (x.bit_length() - 1)
-    raise ValueError("nombre repetido")
+    raise ValueError("repeated name")
 
 
-def arbol(nombres):
-    """Lista de (ref, izquierda, derecha) para la entrada 0 (raiz) y cada nombre, en orden."""
-    nb = [b""] + [n.encode("latin-1") for n in nombres]
+def patricia_tree(names):
+    """List of (ref, left, right) for entry 0 (root) and each name, in order."""
+    nb = [b""] + [n.encode("latin-1") for n in names]
     e = [[0xFFFF, 0, 0]]
     for k in range(1, len(nb)):
-        nuevo = nb[k]
+        new = nb[k]
         prev, cur = 0, e[0][1]
         while e[prev][0] > e[cur][0]:
-            prev, cur = cur, (e[cur][2] if _bit(nuevo, e[cur][0]) else e[cur][1])
-        ref = _diferencia(nuevo, nb[cur])
+            prev, cur = cur, (e[cur][2] if _bit(new, e[cur][0]) else e[cur][1])
+        ref = _difference(new, nb[cur])
         prev, cur = 0, e[0][1]
         while e[prev][0] > e[cur][0] and e[cur][0] > ref:
-            prev, cur = cur, (e[cur][2] if _bit(nuevo, e[cur][0]) else e[cur][1])
-        e.append([ref, cur, k] if _bit(nuevo, ref) else [ref, k, cur])
+            prev, cur = cur, (e[cur][2] if _bit(new, e[cur][0]) else e[cur][1])
+        e.append([ref, cur, k] if _bit(new, ref) else [ref, k, cur])
         if prev == 0:
             e[0][1] = k
-        elif _bit(nuevo, e[prev][0]):
+        elif _bit(new, e[prev][0]):
             e[prev][2] = k
         else:
             e[prev][1] = k
     return e
 
 
-class Escritor:
-    """El archivo con una zona nueva al final, alineada a 32 bytes."""
+class Writer:
+    """The file with a new area at the end, aligned to 32 bytes."""
 
     def __init__(self, raw):
         self.d = bytearray(raw)
-        self.nombres = {}
+        self.names = {}
 
-    def alinear(self, a=32):
+    def align(self, a=32):
         self.d += bytes(-len(self.d) % a)
 
-    def poner(self, datos, a=32):
-        self.alinear(a)
+    def put(self, data, a=32):
+        self.align(a)
         o = len(self.d)
-        self.d += datos
+        self.d += data
         return o
 
-    def nombre(self, texto):
-        """Un nombre al estilo brres (longitud delante). Devuelve la direccion del texto."""
-        if texto not in self.nombres:
-            t = texto.encode("latin-1")
-            self.alinear(4)
+    def name(self, text):
+        """A brres-style name (length in front). Returns the offset of the text."""
+        if text not in self.names:
+            t = text.encode("latin-1")
+            self.align(4)
             self.d += struct.pack(">I", len(t)) + t + b"\0"
-            self.nombres[texto] = len(self.d) - len(t) - 1
-        return self.nombres[texto]
+            self.names[text] = len(self.d) - len(t) - 1
+        return self.names[text]
 
-    def rel(self, campo, base, destino):
-        struct.pack_into(">i", self.d, campo, destino - base)
+    def rel(self, field, base, target):
+        struct.pack_into(">i", self.d, field, target - base)
 
-    def diccionario(self, entradas):
-        """entradas: [(nombre, direccion de los datos)] -> direccion del diccionario nuevo."""
-        e = arbol([n for n, _ in entradas])
-        g = self.poner(bytes(8 + 16 * len(e)), 4)
-        struct.pack_into(">II", self.d, g, 8 + 16 * len(e), len(entradas))
-        for i, (ref, izq, der) in enumerate(e):
-            struct.pack_into(">HHHH", self.d, g + 8 + 16 * i, ref, 0, izq, der)
-        for i, (n, datos) in enumerate(entradas, 1):
-            self.rel(g + 8 + 16 * i + 8, g, self.nombre(n))
-            self.rel(g + 8 + 16 * i + 12, g, datos)
+    def dictionary(self, entries):
+        """entries: [(name, offset of the data)] -> offset of the new dictionary."""
+        e = patricia_tree([n for n, _ in entries])
+        g = self.put(bytes(8 + 16 * len(e)), 4)
+        struct.pack_into(">II", self.d, g, 8 + 16 * len(e), len(entries))
+        for i, (ref, left, right) in enumerate(e):
+            struct.pack_into(">HHHH", self.d, g + 8 + 16 * i, ref, 0, left, right)
+        for i, (n, data) in enumerate(entries, 1):
+            self.rel(g + 8 + 16 * i + 8, g, self.name(n))
+            self.rel(g + 8 + 16 * i + 12, g, data)
         return g
 
 
-def copiar(w, origen, largo, campos):
-    """Copia un bloque al final; los campos (desplazamiento, base) que apuntan fuera se corrigen."""
-    nuevo = w.poner(bytes(w.d[origen:origen + largo]))
-    for campo, base in campos:
-        valor = struct.unpack_from(">i", w.d, origen + campo)[0]
-        if valor == 0:
+def copy_block(w, source, length, fields):
+    """Copies a block to the end; fields (offset, base) that point outside it are fixed."""
+    new = w.put(bytes(w.d[source:source + length]))
+    for field, base in fields:
+        value = struct.unpack_from(">i", w.d, source + field)[0]
+        if value == 0:
             continue
-        destino = origen + base + valor
-        if not origen <= destino < origen + largo:
-            w.rel(nuevo + campo, nuevo + base, destino)
-    return nuevo
+        target = source + base + value
+        if not source <= target < source + length:
+            w.rel(new + field, new + base, target)
+    return new
 
 
-def _campos_datos_usuario(b, hueso):
-    """Campos con direcciones dentro de los datos de usuario de un hueso (relativos al hueso)."""
-    ud = hueso + b.s32(hueso + 0x6C)
+def _user_data_fields(b, bone):
+    """Fields with offsets inside a bone's user data (relative to the bone)."""
+    ud = bone + b.s32(bone + 0x6C)
     g = ud + 4
-    campos = []
+    fields = []
     for i in range(1, b.u32(g + 4) + 1):
         ent = g + 8 + 16 * i
-        campos += [(ent + 8 - hueso, g - hueso), (ent + 12 - hueso, g - hueso)]
+        fields += [(ent + 8 - bone, g - bone), (ent + 12 - bone, g - bone)]
         v = g + b.s32(ent + 12)
-        campos += [(v + 4 - hueso, v - hueso), (v + 0x10 - hueso, v - hueso)]
-    return campos
+        fields += [(v + 4 - bone, v - bone), (v + 0x10 - bone, v - bone)]
+    return fields
 
 
-def anadir(raw, proyecto):
-    """Devuelve el archivo con las casillas nuevas del proyecto (o el mismo si no hay)."""
-    nuevas = proyecto.get("nuevas", [])
-    if not nuevas:
+def add(raw, project):
+    """Returns the file with the project's new spaces (or the same one if there are none)."""
+    added = project.get("added", [])
+    if not added:
         return raw
-    if len(nuevas) > MAXIMO:
-        raise ValueError(f"como mucho {MAXIMO} casillas nuevas")
+    if len(added) > MAX_NEW:
+        raise ValueError(f"{MAX_NEW} new spaces at most")
     b = Brres(raw)
-    w = Escritor(raw)
-    por_modelo = {}
-    for nv in nuevas:
-        for m in b.modelos():
-            if any(n == nv["plantilla"] for n, _ in b.seccion(m, 1)) and any(n == "masu_data" for n, _ in b.seccion(m, 1)):
-                por_modelo.setdefault(m, []).append(nv)
+    w = Writer(raw)
+    by_model = {}
+    for nv in added:
+        for m in b.models():
+            if any(n == nv["template"] for n, _ in b.section(m, 1)) and any(n == "masu_data" for n, _ in b.section(m, 1)):
+                by_model.setdefault(m, []).append(nv)
                 break
         else:
-            raise ValueError(f"no existe la casilla {nv['plantilla']} para copiarla")
-    todos = {n for m in b.modelos() for i in (1, 8, 10) for n, _ in b.seccion(m, i)}
-    for nv in nuevas:
-        if nv["nombre"] in todos:
-            raise ValueError(f"ya hay algo que se llama {nv['nombre']}")
-        todos.add(nv["nombre"])
-    conexiones = {}
-    for m, lista in por_modelo.items():
-        conexiones.update(_anadir_modelo(w, Brres(w.d), m, lista))
-    struct.pack_into(">I", w.d, 8, len(w.d))  # tamano del brres
-    # posicion de cada casilla nueva, y su "connect" encima de la casilla a la que va
+            raise ValueError(f"space {nv['template']} doesn't exist, so it can't be copied")
+    every = {n for m in b.models() for i in (1, 8, 10) for n, _ in b.section(m, i)}
+    for nv in added:
+        if nv["name"] in every:
+            raise ValueError(f"there is already something called {nv['name']}")
+        every.add(nv["name"])
+    links = {}
+    for m, items in by_model.items():
+        links.update(_add_to_model(w, Brres(w.d), m, items))
+    struct.pack_into(">I", w.d, 8, len(w.d))  # size of the brres
+    # position of each new space, and its "connect" on top of the space it goes to
     b = Brres(w.d)
-    for m, lista in por_modelo.items():
-        huesos = dict(b.seccion(m, 1))
-        for nv in lista:
+    for m, items in by_model.items():
+        bones = dict(b.section(m, 1))
+        for nv in items:
             if nv.get("pos"):
-                _mover(w.d, b, huesos[nv["nombre"]], nv["pos"])
-        for nv in lista:
-            destino = huesos.get(nv.get("destino"))
-            if destino is None or "ms_type" not in Hueso(b, destino, "").datos:
-                raise ValueError(f"{nv['nombre']}: no puede ir a {nv.get('destino')}")
-            _mover(w.d, b, huesos[conexiones[nv["nombre"]]], struct.unpack_from(">12f", w.d, destino + 0x70)[3::4])
+                _move(w.d, b, bones[nv["name"]], nv["pos"])
+        for nv in items:
+            target = bones.get(nv.get("target"))
+            if target is None or "ms_type" not in Bone(b, target, "").data:
+                raise ValueError(f"{nv['name']}: it can't go to {nv.get('target')}")
+            _move(w.d, b, bones[links[nv["name"]]], struct.unpack_from(">12f", w.d, target + 0x70)[3::4])
     return bytes(w.d)
 
 
-def crear(original, proyecto, despues):
-    """Pone una casilla nueva entre 'despues' y la casilla a la que iba. Devuelve su nombre."""
+def create(original, project, after):
+    """Puts a new space between 'after' and the space it went to. Returns its name."""
     import spaces
 
-    tablero = anadir(original, proyecto)
-    casillas = spaces.leer(tablero)
-    a = casillas.get(despues)
+    board = add(original, project)
+    board_spaces = spaces.read(board)
+    a = board_spaces.get(after)
     if a is None:
-        raise ValueError(f"no existe la casilla {despues}")
-    if not a["opciones"] or despues not in copiables(tablero):
-        raise ValueError("esta casilla no se puede copiar: elige una casilla normal con un solo camino")
-    nuevas = proyecto.setdefault("nuevas", [])
-    if len(nuevas) >= MAXIMO:
-        raise ValueError(f"como mucho {MAXIMO} casillas nuevas")
-    conexion = a["conexiones"][0]
-    pedidas = proyecto.setdefault("conexiones", {})
-    b = pedidas.get(conexion["nombre"], conexion["destino"])
-    pos = lambda n: proyecto.get("casillas", {}).get(n, {}).get("pos") or casillas[n]["pos"]
-    pa, pb = pos(despues), pos(b)
-    # a mitad de camino, un poco hacia un lado para que se vea
+        raise ValueError(f"space {after} doesn't exist")
+    if not a["options"] or after not in copyable(board):
+        raise ValueError("this space can't be copied: pick a normal space with a single path")
+    added = project.setdefault("added", [])
+    if len(added) >= MAX_NEW:
+        raise ValueError(f"{MAX_NEW} new spaces at most")
+    link = a["links"][0]
+    wanted = project.setdefault("links", {})
+    b = wanted.get(link["name"], link["target"])
+    pos = lambda n: project.get("spaces", {}).get(n, {}).get("pos") or board_spaces[n]["pos"]
+    pa, pb = pos(after), pos(b)
+    # halfway, a little to one side so it can be seen
     dx, dz = pb[0] - pa[0], pb[2] - pa[2]
-    largo = max((dx * dx + dz * dz) ** 0.5, 1)
-    centro = [(x + y) / 2 for x, y in zip(pa, pb)]
-    lado = min(160.0, largo * 0.5)
-    nueva_pos = [round(centro[0] - dz / largo * lado, 1), round(centro[1], 1), round(centro[2] + dx / largo * lado, 1)]
-    plantilla = next((nv["plantilla"] for nv in nuevas if nv["nombre"] == despues), despues)
-    nombre = nombre_libre(original, proyecto, plantilla)
-    nuevas.append({"nombre": nombre, "plantilla": plantilla, "pos": nueva_pos, "destino": b})
-    pedidas[conexion["nombre"]] = nombre
-    if 0 in a["opciones"]:
-        proyecto.setdefault("casillas", {})[nombre] = {"tipo": 0}
-    return nombre
+    length = max((dx * dx + dz * dz) ** 0.5, 1)
+    centre = [(x + y) / 2 for x, y in zip(pa, pb)]
+    side = min(160.0, length * 0.5)
+    new_pos = [round(centre[0] - dz / length * side, 1), round(centre[1], 1), round(centre[2] + dx / length * side, 1)]
+    template = next((nv["template"] for nv in added if nv["name"] == after), after)
+    name = free_name(original, project, template)
+    added.append({"name": name, "template": template, "pos": new_pos, "target": b})
+    wanted[link["name"]] = name
+    if 0 in a["options"]:
+        project.setdefault("spaces", {})[name] = {"type": 0}
+    return name
 
 
-def borrar(original, proyecto, nombre):
-    """Quita una casilla nueva; las que iban a ella pasan a ir a donde iba ella."""
+def delete(original, project, name):
+    """Removes a new space; the spaces that went to it now go where it went."""
     import spaces
 
-    nuevas = proyecto.get("nuevas", [])
-    nv = next((x for x in nuevas if x["nombre"] == nombre), None)
+    added = project.get("added", [])
+    nv = next((x for x in added if x["name"] == name), None)
     if nv is None:
-        raise ValueError("solo se pueden borrar las casillas nuevas")
-    casillas = spaces.leer(anadir(original, proyecto))
-    pedidas = proyecto.setdefault("conexiones", {})
-    suya = casillas[nombre]["conexiones"][0]["nombre"]
-    siguiente = pedidas.pop(suya, nv["destino"])
-    nuevas.remove(nv)
-    proyecto.get("casillas", {}).pop(nombre, None)
-    for c in casillas.values():  # quien iba a ella
-        for k in c["conexiones"]:
-            if pedidas.get(k["nombre"], k["destino"]) == nombre:
-                pedidas[k["nombre"]] = siguiente
-    for x in nuevas:
-        if x["destino"] == nombre:
-            x["destino"] = siguiente
+        raise ValueError("only new spaces can be deleted")
+    board_spaces = spaces.read(add(original, project))
+    wanted = project.setdefault("links", {})
+    own = board_spaces[name]["links"][0]["name"]
+    following = wanted.pop(own, nv["target"])
+    added.remove(nv)
+    project.get("spaces", {}).pop(name, None)
+    for c in board_spaces.values():  # whoever went to it
+        for k in c["links"]:
+            if wanted.get(k["name"], k["target"]) == name:
+                wanted[k["name"]] = following
+    for x in added:
+        if x["target"] == name:
+            x["target"] = following
 
 
-def _mover(raw, b, o, pos):
-    mundo = list(struct.unpack_from(">12f", raw, o + 0x70))
-    mundo[3], mundo[7], mundo[11] = pos
-    _escribir_hueso(raw, b, o, mundo)
+def _move(raw, b, o, pos):
+    world = list(struct.unpack_from(">12f", raw, o + 0x70))
+    world[3], world[7], world[11] = pos
+    _write_bone(raw, b, o, world)
 
 
-def copiables(raw):
-    """Casillas que se pueden copiar: con material propio y un solo camino."""
+def copyable(raw):
+    """Spaces that can be copied: with their own material and a single path."""
     b = Brres(raw)
     res = set()
-    for m in b.modelos():
-        huesos = b.seccion(m, 1)
-        if not any(n == "masu_data" for n, _ in huesos):
+    for m in b.models():
+        bones = b.section(m, 1)
+        if not any(n == "masu_data" for n, _ in bones):
             continue
-        dib, o = [], dict(b.seccion(m, 0))["DrawXlu"]
+        draws, o = [], dict(b.section(m, 0))["DrawXlu"]
         while raw[o] == 4:
-            dib.append(struct.unpack_from(">HHHB", raw, o + 1))
+            draws.append(struct.unpack_from(">HHHB", raw, o + 1))
             o += 8
-        usos = {}
-        for e in dib:
-            usos[e[0]] = usos.get(e[0], 0) + 1
-        propios = {e[2] for e in dib if usos[e[0]] == 1}
-        hijos = {}
-        for n, o in huesos:
+        uses = {}
+        for e in draws:
+            uses[e[0]] = uses.get(e[0], 0) + 1
+        own = {e[2] for e in draws if uses[e[0]] == 1}
+        children = {}
+        for n, o in bones:
             if b.s32(o + 0x5C):
-                hijos[o + b.s32(o + 0x5C)] = hijos.get(o + b.s32(o + 0x5C), 0) + 1
-        for n, o in huesos:
-            if b.u32(o + 0x0C) in propios and hijos.get(o) == 1:
+                children[o + b.s32(o + 0x5C)] = children.get(o + b.s32(o + 0x5C), 0) + 1
+        for n, o in bones:
+            if b.u32(o + 0x0C) in own and children.get(o) == 1:
                 res.add(n)
     return res
 
 
-def nombre_libre(raw, proyecto, plantilla):
-    """Nombre para una casilla nueva copiada de 'plantilla' (msh + numero libre de su zona)."""
+def free_name(raw, project, template):
+    """Name for a new space copied from 'template' (msh + a free number in its zone)."""
     b = Brres(raw)
-    usados = {n for m in b.modelos() for i in (1, 8, 10) for n, _ in b.seccion(m, i)}
-    usados |= {nv["nombre"] for nv in proyecto.get("nuevas", [])}
-    numero = lambda n: int(n[3:]) if re.fullmatch(r"msh\d+", n) else 0
-    todos = {numero(n) for n in usados} - {0}
-    # la isla usa msh1-72 y la cueva msh101-108: cada zona sigue su numeracion
-    zona = [x for x in todos if (x >= 100) == (numero(plantilla) >= 100)]
-    n = max(zona) + 1
-    while n in todos:
+    used = {n for m in b.models() for i in (1, 8, 10) for n, _ in b.section(m, i)}
+    used |= {nv["name"] for nv in project.get("added", [])}
+    number = lambda n: int(n[3:]) if re.fullmatch(r"msh\d+", n) else 0
+    every = {number(n) for n in used} - {0}
+    # the island uses msh1-72 and the cave msh101-108: each zone keeps its own numbering
+    zone = [x for x in every if (x >= 100) == (number(template) >= 100)]
+    n = max(zone) + 1
+    while n in every:
         n += 1
     return f"msh{n}"
 
 
-def _libre(nombre, usados):
-    """El nombre, o con _2, _3... si ya existe."""
-    n, i = nombre, 2
-    while n in usados:
-        n, i = f"{nombre}_{i}", i + 1
+def _unique(name, used):
+    """The name, or with _2, _3... if it already exists."""
+    n, i = name, 2
+    while n in used:
+        n, i = f"{name}_{i}", i + 1
     return n
 
 
-def _anadir_modelo(w, b, m, lista):
+def _add_to_model(w, b, m, items):
     raw = w.d
-    sec = lambda i: b.seccion(m, i)
-    huesos = sec(1)
-    hueso_de = dict(huesos)
-    por_indice = {b.u32(o + 0x0C): (n, o) for n, o in huesos}
+    sec = lambda i: b.section(m, i)
+    bones = sec(1)
+    bone_at = dict(bones)
     info = m + 0x10 + 14 * 4 + 4
-    vistas = b.u32(info + 0x1C)
-    tabla = info + b.s32(info + 0x24)
-    mtx_a_hueso = list(struct.unpack_from(f">{b.u32(tabla)}i", raw, tabla + 4))
-    dibujo = dict(sec(0))["DrawXlu"]
-    arbol_nodos = dict(sec(0))["NodeTree"]
-    dib = []
-    o = dibujo
+    drawn = b.u32(info + 0x1C)
+    table = info + b.s32(info + 0x24)
+    mtx_to_bone = list(struct.unpack_from(f">{b.u32(table)}i", raw, table + 4))
+    draw_list = dict(sec(0))["DrawXlu"]
+    node_tree = dict(sec(0))["NodeTree"]
+    draws = []
+    o = draw_list
     while raw[o] == 4:
-        dib.append(list(struct.unpack_from(">HHHB", raw, o + 1)))
+        draws.append(list(struct.unpack_from(">HHHB", raw, o + 1)))
         o += 8
-    nodos = []
-    o = arbol_nodos
+    nodes = []
+    o = node_tree
     while raw[o] == 2:
-        nodos.append(list(struct.unpack_from(">HH", raw, o + 1)))
+        nodes.append(list(struct.unpack_from(">HH", raw, o + 1)))
         o += 5
-    materiales, objetos, sombreados = sec(8), sec(10), sec(9)
-    k = len(lista)
-    # las matrices que se dibujan van primero: las demas se corren k puestos
-    desplazar = lambda mtx: mtx + k if mtx >= vistas else mtx
-    for n, o in huesos:
-        struct.pack_into(">I", raw, o + 0x10, desplazar(b.u32(o + 0x10)))
-    nodos = [[h, desplazar(p)] for h, p in nodos]
-    mtx_nueva = mtx_a_hueso[:vistas] + [None] * k + mtx_a_hueso[vistas:]
-    n_huesos, n_mats, n_objs = len(huesos), len(materiales), len(objetos)
-    extra_huesos, extra_mats, extra_objs, extra_sombras = [], [], [], []
-    conex = {}
-    # enlaces de cada textura: (material, capa), relativos al principio de su lista
-    texturas = {n: [[t + v for v in struct.unpack_from(">ii", raw, t + 4 + 8 * i)] for i in range(b.u32(t))]
+    materials, objects, shaders = sec(8), sec(10), sec(9)
+    k = len(items)
+    # the matrices that are drawn go first: the rest move k places
+    shift = lambda mtx: mtx + k if mtx >= drawn else mtx
+    for n, o in bones:
+        struct.pack_into(">I", raw, o + 0x10, shift(b.u32(o + 0x10)))
+    nodes = [[h, shift(p)] for h, p in nodes]
+    new_mtx = mtx_to_bone[:drawn] + [None] * k + mtx_to_bone[drawn:]
+    n_bones, n_mats, n_objs = len(bones), len(materials), len(objects)
+    extra_bones, extra_mats, extra_objs, extra_shaders = [], [], [], []
+    links = {}
+    # links of each texture: (material, layer), relative to the start of its list
+    textures = {n: [[t + v for v in struct.unpack_from(">ii", raw, t + 4 + 8 * i)] for i in range(b.u32(t))]
                 for n, t in sec(11)}
-    for j, nv in enumerate(lista):
-        pl = hueso_de[nv["plantilla"]]
-        entrada = next((e for e in dib if e[2] == b.u32(pl + 0x0C)), None)
-        if entrada is None or sum(e[0] == entrada[0] for e in dib) != 1:
-            raise ValueError(f"{nv['plantilla']} no se puede copiar (no tiene material propio)")
-        hijos = [(n, o) for n, o in huesos if b.s32(o + 0x5C) and o + b.s32(o + 0x5C) == pl]
-        if len(hijos) != 1:
-            raise ValueError(f"{nv['plantilla']} no se puede copiar (tiene {len(hijos)} caminos)")
-        numero = nv["nombre"][3:]
-        idx_h, idx_c = n_huesos + 2 * j, n_huesos + 2 * j + 1
-        mtx_h, mtx_c = vistas + j, len(mtx_nueva)
-        mtx_nueva[mtx_h] = idx_h
-        mtx_nueva.append(idx_c)
-        # hueso de la casilla (con sus datos de usuario) y su "connect"
-        h = copiar(w, pl, b.u32(pl), [(4, 0), (8, 0), (0x5C, 0)] + _campos_datos_usuario(b, pl))
-        cn, co = hijos[0]
-        c = copiar(w, co, b.u32(co), [(4, 0), (8, 0)])
-        conexion = _libre(re.sub(r"\d+$", "", cn) + numero, [n for n, _ in huesos + extra_huesos])
-        w.rel(h + 8, h, w.nombre(nv["nombre"]))
-        w.rel(c + 8, c, w.nombre(conexion))
-        struct.pack_into(">II", raw, h + 0x0C, idx_h, mtx_h)
+    for j, nv in enumerate(items):
+        tpl = bone_at[nv["template"]]
+        entry = next((e for e in draws if e[2] == b.u32(tpl + 0x0C)), None)
+        if entry is None or sum(e[0] == entry[0] for e in draws) != 1:
+            raise ValueError(f"{nv['template']} can't be copied (it has no material of its own)")
+        children = [(n, o) for n, o in bones if b.s32(o + 0x5C) and o + b.s32(o + 0x5C) == tpl]
+        if len(children) != 1:
+            raise ValueError(f"{nv['template']} can't be copied (it has {len(children)} paths)")
+        number = nv["name"][3:]
+        idx_b, idx_c = n_bones + 2 * j, n_bones + 2 * j + 1
+        mtx_b, mtx_c = drawn + j, len(new_mtx)
+        new_mtx[mtx_b] = idx_b
+        new_mtx.append(idx_c)
+        # bone of the space (with its user data) and its "connect"
+        h = copy_block(w, tpl, b.u32(tpl), [(4, 0), (8, 0), (0x5C, 0)] + _user_data_fields(b, tpl))
+        cn, co = children[0]
+        c = copy_block(w, co, b.u32(co), [(4, 0), (8, 0)])
+        link = _unique(re.sub(r"\d+$", "", cn) + number, [n for n, _ in bones + extra_bones])
+        w.rel(h + 8, h, w.name(nv["name"]))
+        w.rel(c + 8, c, w.name(link))
+        struct.pack_into(">II", raw, h + 0x0C, idx_b, mtx_b)
         struct.pack_into(">II", raw, c + 0x0C, idx_c, mtx_c)
-        padre = pl + b.s32(pl + 0x5C)
+        parent = tpl + b.s32(tpl + 0x5C)
         w.rel(c + 0x5C, c, h)
         w.rel(h + 0x60, h, c)
-        for campo in (0x60, 0x64, 0x68):
-            struct.pack_into(">i", raw, c + campo, 0)
-        # al final de la lista de hermanos del padre
-        ultimo = padre + b.s32(padre + 0x60)
-        while b.s32(ultimo + 0x64):
-            ultimo += b.s32(ultimo + 0x64)
-        w.rel(ultimo + 0x64, ultimo, h)
-        w.rel(h + 0x68, h, ultimo)
+        for field in (0x60, 0x64, 0x68):
+            struct.pack_into(">i", raw, c + field, 0)
+        # at the end of the parent's list of siblings
+        last = parent + b.s32(parent + 0x60)
+        while b.s32(last + 0x64):
+            last += b.s32(last + 0x64)
+        w.rel(last + 0x64, last, h)
+        w.rel(h + 0x68, h, last)
         struct.pack_into(">i", raw, h + 0x64, 0)
         b = Brres(raw)
-        extra_huesos += [(nv["nombre"], h), (conexion, c)]
-        conex[nv["nombre"]] = conexion
-        nodos += [[idx_h, b.u32(padre + 0x10)], [idx_c, mtx_h]]
-        # material propio (el juego le cambia la textura segun el tipo)
-        mat = dict((i, o) for i, (_, o) in enumerate(materiales))[entrada[0]]
-        capas = mat + b.s32(mat + 0x30)
-        campos = [(4, 0), (8, 0), (0x28, 0)]
+        extra_bones += [(nv["name"], h), (link, c)]
+        links[nv["name"]] = link
+        nodes += [[idx_b, b.u32(parent + 0x10)], [idx_c, mtx_b]]
+        # its own material (the game changes its texture depending on the type)
+        mat = dict((i, o) for i, (_, o) in enumerate(materials))[entry[0]]
+        layers = mat + b.s32(mat + 0x30)
+        fields = [(4, 0), (8, 0), (0x28, 0)]
         for i in range(b.u32(mat + 0x2C)):
-            campos += [(capas - mat + i * 0x34, capas - mat + i * 0x34), (capas - mat + i * 0x34 + 4, capas - mat + i * 0x34)]
-        mt = copiar(w, mat, b.u32(mat), campos)
-        nombre_mat = _libre(re.sub(r"\d+$", "", materiales[entrada[0]][0]) + numero,
-                            [n for n, _ in materiales + extra_mats])
-        w.rel(mt + 8, mt, w.nombre(nombre_mat))
+            fields += [(layers - mat + i * 0x34, layers - mat + i * 0x34),
+                       (layers - mat + i * 0x34 + 4, layers - mat + i * 0x34)]
+        mt = copy_block(w, mat, b.u32(mat), fields)
+        mat_name = _unique(re.sub(r"\d+$", "", materials[entry[0]][0]) + number,
+                           [n for n, _ in materials + extra_mats])
+        w.rel(mt + 8, mt, w.name(mat_name))
         struct.pack_into(">I", raw, mt + 0x0C, n_mats + j)
         for i in range(b.u32(mat + 0x2C)):
-            capa = capas + i * 0x34
-            tex = b.texto(capa + b.s32(capa))
-            texturas.setdefault(tex, []).append([mt, mt + (capa - mat)])
-        extra_mats.append((nombre_mat, mt))
-        extra_sombras.append((nombre_mat, mat + b.s32(mat + 0x28)))
-        # la malla (comparte los vertices con la plantilla)
-        ob = objetos[entrada[1]][1]
-        no = copiar(w, ob, b.u32(ob), [(4, 0), (0x38, 0)])
-        nombre_obj = f"polygon{n_objs + j}"
-        w.rel(no + 0x38, no, w.nombre(nombre_obj))
-        struct.pack_into(">i", raw, no + 8, mtx_h)
+            layer = layers + i * 0x34
+            tex = b.text(layer + b.s32(layer))
+            textures.setdefault(tex, []).append([mt, mt + (layer - mat)])
+        extra_mats.append((mat_name, mt))
+        extra_shaders.append((mat_name, mat + b.s32(mat + 0x28)))
+        # the mesh (it shares the vertices with the template)
+        ob = objects[entry[1]][1]
+        no = copy_block(w, ob, b.u32(ob), [(4, 0), (0x38, 0)])
+        obj_name = f"polygon{n_objs + j}"
+        w.rel(no + 0x38, no, w.name(obj_name))
+        struct.pack_into(">i", raw, no + 8, mtx_b)
         struct.pack_into(">I", raw, no + 0x3C, n_objs + j)
-        extra_objs.append((nombre_obj, no))
-        dib.append([n_mats + j, n_objs + j, idx_h, entrada[3]])
+        extra_objs.append((obj_name, no))
+        draws.append([n_mats + j, n_objs + j, idx_b, entry[3]])
         b = Brres(raw)
-    for _, o in extra_huesos + extra_mats + extra_objs:  # su "modelo" es este
+    for _, o in extra_bones + extra_mats + extra_objs:  # their "model" is this one
         w.rel(o + 4, o, m)
-    # secciones nuevas
-    nt = w.poner(b"".join(b"\x02" + struct.pack(">HH", *x) for x in nodos) + b"\x01", 4)
-    dx = w.poner(b"".join(b"\x04" + struct.pack(">HHHB", *x) for x in dib) + b"\x01", 4)
+    # new sections
+    nt = w.put(b"".join(b"\x02" + struct.pack(">HH", *x) for x in nodes) + b"\x01", 4)
+    dx = w.put(b"".join(b"\x04" + struct.pack(">HHHB", *x) for x in draws) + b"\x01", 4)
     sec0 = [(n, {"NodeTree": nt, "DrawXlu": dx}.get(n, o)) for n, o in sec(0)]
-    nuevas_sec = {0: sec0, 1: huesos + extra_huesos, 8: materiales + extra_mats,
-                  9: sombreados + extra_sombras, 10: objetos + extra_objs}
-    enlaces = []
-    for n, lista_t in texturas.items():
-        t = w.poner(bytes(4 + 8 * len(lista_t)), 4)
-        struct.pack_into(">I", raw, t, len(lista_t))
-        for i, (a, c) in enumerate(lista_t):
+    new_sections = {0: sec0, 1: bones + extra_bones, 8: materials + extra_mats,
+                    9: shaders + extra_shaders, 10: objects + extra_objs}
+    texture_links = []
+    for n, users in textures.items():
+        t = w.put(bytes(4 + 8 * len(users)), 4)
+        struct.pack_into(">I", raw, t, len(users))
+        for i, (a, c) in enumerate(users):
             struct.pack_into(">ii", raw, t + 4 + 8 * i, a - t, c - t)
-        enlaces.append((n, t))
-    nuevas_sec[11] = enlaces
-    for i, entradas in nuevas_sec.items():
-        w.rel(m + 0x10 + 4 * i, m, w.diccionario(entradas))
-    tb = w.poner(struct.pack(f">I{len(mtx_nueva)}i", len(mtx_nueva), *mtx_nueva), 4)
+        texture_links.append((n, t))
+    new_sections[11] = texture_links
+    for i, entries in new_sections.items():
+        w.rel(m + 0x10 + 4 * i, m, w.dictionary(entries))
+    tb = w.put(struct.pack(f">I{len(new_mtx)}i", len(new_mtx), *new_mtx), 4)
     w.rel(info + 0x24, info, tb)
-    struct.pack_into(">I", raw, info + 0x1C, vistas + k)
-    return conex
+    struct.pack_into(">I", raw, info + 0x1C, drawn + k)
+    return links

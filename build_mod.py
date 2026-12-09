@@ -1,135 +1,139 @@
-"""Crea e instala el mod del proyecto (casillas de project.json, texturas y board.blend).
+"""Builds and installs the project's mod (spaces from project.json, textures and board.blend).
 
-Lo usa el editor (Party Mod Editor.bat). A mano:   python build_mod.py
-Necesita el Mod SDK (carpeta ../sdk) y tu disco PAL de Wii Party.
+The editor uses it (Party Mod Editor.bat). By hand:   python build_mod.py
+It needs the Mod SDK (../sdk folder) and your PAL Wii Party disc.
 """
 import json
 import os
-import struct
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-AQUI = Path(__file__).resolve().parent
-import legacy  # noqa: F401  (pasa los nombres de archivo antiguos a los nuevos)
-SDK = AQUI.parent / "sdk" / "WiiParty-ModSDK-0.2.0"
+HERE = Path(__file__).resolve().parent
+import legacy  # noqa: F401,E402  (renames files and keys from the old Spanish names)
+SDK = HERE.parent / "sdk" / "WiiParty-ModSDK-0.2.0"
+DOLPHIN_TOOL = Path(os.environ.get("LOCALAPPDATA", "")) / "Wii Party Launcher/tools/dolphin/Dolphin/DolphinTool.exe"
+
+APP_CONFIG = Path(os.environ.get("APPDATA", HERE)) / "party-mod-editor" / "config.json"  # shared with the Rust app
+OLD_CONFIG = APP_CONFIG.parent.parent / "casillas-locas" / "config.json"  # old app name
+if not APP_CONFIG.exists() and OLD_CONFIG.exists():
+    APP_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    APP_CONFIG.write_bytes(OLD_CONFIG.read_bytes())
 
 
-CONFIG_APP = Path(os.environ.get("APPDATA", AQUI)) / "party-mod-editor" / "config.json"  # la app de Rust lo comparte
-CONFIG_VIEJA = CONFIG_APP.parent.parent / "casillas-locas" / "config.json"  # nombre antiguo
-if not CONFIG_APP.exists() and CONFIG_VIEJA.exists():
-    CONFIG_APP.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_APP.write_bytes(CONFIG_VIEJA.read_bytes())
-
-
-def id_disco(ruta):
-    """El codigo del juego (SUPP01 = Wii Party europeo) de una ISO, WBFS, RVZ/WIA o CISO."""
-    with open(ruta, "rb") as f:
-        cab = f.read(0x8100)
-    if cab[:4] == b"WBFS":
-        ini = 0x200
-    elif cab[:3] in (b"RVZ", b"WIA"):
-        ini = 0x58  # la cabecera del disco va copiada dentro de la de WIA/RVZ
-    elif cab[:4] == b"CISO":
-        ini = 0x8000
+def disc_id(path):
+    """The game code (SUPP01 = European Wii Party) of an ISO, WBFS, RVZ/WIA or CISO."""
+    with open(path, "rb") as f:
+        header = f.read(0x8100)
+    if header[:4] == b"WBFS":
+        start = 0x200
+    elif header[:3] in (b"RVZ", b"WIA"):
+        start = 0x58  # the disc header is copied inside the WIA/RVZ header
+    elif header[:4] == b"CISO":
+        start = 0x8000
     else:
-        ini = 0
-    return cab[ini:ini + 6].decode("ascii", "replace")
+        start = 0
+    return header[start:start + 6].decode("ascii", "replace")
 
 
-def disco_elegido():
-    """El disco que eligio el usuario en la app (o en el editor), si sigue existiendo."""
-    ruta = os.environ.get("PARTY_MOD_DISC") or os.environ.get("CASILLAS_DISCO")
-    if not ruta and CONFIG_APP.exists():
-        ruta = json.loads(CONFIG_APP.read_text(encoding="utf-8")).get("disco")
-    return ruta if ruta and Path(ruta).is_file() else None
+def _read_config():
+    return json.loads(APP_CONFIG.read_text(encoding="utf-8")) if APP_CONFIG.exists() else {}
 
 
-def guardar_disco(ruta):
-    if id_disco(ruta) != "SUPP01":
-        raise ValueError(f"ese disco es {id_disco(ruta)!r}: tiene que ser Wii Party europeo (SUPP01)")
-    CONFIG_APP.parent.mkdir(parents=True, exist_ok=True)
-    datos = json.loads(CONFIG_APP.read_text(encoding="utf-8")) if CONFIG_APP.exists() else {}
-    datos["disco"] = str(ruta)
-    CONFIG_APP.write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+def chosen_disc():
+    """The disc the user chose in the app (or in the editor), if it still exists."""
+    path = os.environ.get("PARTY_MOD_DISC")
+    if not path:
+        config = _read_config()
+        path = config.get("disc") or config.get("disco")  # "disco": old key
+    return path if path and Path(path).is_file() else None
 
 
-def disco():
-    elegido = disco_elegido()
-    if elegido:
-        return elegido
-    ajustes = Path(os.environ["APPDATA"]) / "dev.wiiparty.launcher" / "settings.json"
-    if not ajustes.exists():
-        sys.exit("No sé dónde está tu disco de Wii Party: elígelo en la app (o en Crear mod > Tu disco).")
+def save_disc(path):
+    if disc_id(path) != "SUPP01":
+        raise ValueError(f"that disc is {disc_id(path)!r}: it must be European Wii Party (SUPP01)")
+    APP_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    config = _read_config()
+    config.pop("disco", None)
+    config["disc"] = str(path)
+    APP_CONFIG.write_text(json.dumps(config, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    def buscar(x):
+
+def disc():
+    chosen = chosen_disc()
+    if chosen:
+        return chosen
+    settings = Path(os.environ["APPDATA"]) / "dev.wiiparty.launcher" / "settings.json"
+    if not settings.exists():
+        sys.exit("I don't know where your Wii Party disc is: choose it in the app (or in Build > Your Wii Party disc).")
+
+    def find(x):
         if isinstance(x, dict):
             x = list(x.values())
         if isinstance(x, list):
             for v in x:
-                yield from buscar(v)
+                yield from find(v)
         elif isinstance(x, str) and "(Europe)" in x and Path(x).is_file():
             yield x
 
-    for ruta in buscar(json.loads(ajustes.read_text(encoding="utf-8"))):
-        return ruta
-    sys.exit("No encuentro tu disco europeo en los ajustes del launcher.")
+    for path in find(json.loads(settings.read_text(encoding="utf-8"))):
+        return path
+    sys.exit("I can't find your European disc in the launcher settings.")
 
 
 def original():
-    tool = Path(os.environ["LOCALAPPDATA"]) / "Wii Party Launcher/tools/dolphin/Dolphin/DolphinTool.exe"
+    """map.brres.lz (compressed) from the user's disc."""
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([str(tool), "extract", "-i", disco(), "-s", "mr001/map.brres.lz",
+        subprocess.run([str(DOLPHIN_TOOL), "extract", "-i", disc(), "-s", "mr001/map.brres.lz",
                         "-o", str(Path(tmp) / "x"), "-q"], check=True)
         return next(Path(tmp).rglob("map.brres.lz")).read_bytes()
 
 
-BASE = AQUI / "base"  # mapa modificado elegido en el editor (si no hay, se usa el del disco)
-BASE_MAPA = BASE / "map.brres"
+BASE = HERE / "base"  # modified map chosen in the editor (if there is none, the disc's map is used)
+BASE_MAP = BASE / "map.brres"
 BASE_INFO = BASE / "base.json"
-DISCOS = (".iso", ".rvz", ".wbfs", ".ciso", ".gcz", ".wia")
+DISC_EXTENSIONS = (".iso", ".rvz", ".wbfs", ".ciso", ".gcz", ".wia")
 
 
-def mapa_base():
-    """(modelo descomprimido, tipo de compresion) del mapa del que se parte."""
-    if BASE_MAPA.exists():
-        return BASE_MAPA.read_bytes(), json.loads(BASE_INFO.read_text(encoding="utf-8"))["compresion"]
-    comprimido = original()
-    return descomprimir(comprimido), comprimido[0]
+def base_map():
+    """(decompressed model, compression type) of the map the mod starts from."""
+    if BASE_MAP.exists():
+        return BASE_MAP.read_bytes(), json.loads(BASE_INFO.read_text(encoding="utf-8"))["compression"]
+    compressed = original()
+    return decompress(compressed), compressed[0]
 
 
-def leer_mapa(ruta):
-    """El modelo descomprimido de un archivo: map.brres.lz, map.brres o un disco (ISO, RVZ...)."""
-    ruta = Path(ruta)
-    if ruta.suffix.lower() in DISCOS:
-        tool = Path(os.environ["LOCALAPPDATA"]) / "Wii Party Launcher/tools/dolphin/Dolphin/DolphinTool.exe"
+def read_map(path):
+    """The decompressed model from a file: map.brres.lz, map.brres or a disc (ISO, RVZ...)."""
+    path = Path(path)
+    if path.suffix.lower() in DISC_EXTENSIONS:
         with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run([str(tool), "extract", "-i", str(ruta), "-s", "mr001/map.brres.lz",
+            r = subprocess.run([str(DOLPHIN_TOOL), "extract", "-i", str(path), "-s", "mr001/map.brres.lz",
                                 "-o", str(Path(tmp) / "x"), "-q"], capture_output=True,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            encontrado = next(Path(tmp).rglob("map.brres.lz"), None)
-            if r.returncode or not encontrado:
-                raise ValueError("en ese disco no encuentro mr001/map.brres.lz (¿es Wii Party?)")
-            datos = encontrado.read_bytes()
+            found = next(Path(tmp).rglob("map.brres.lz"), None)
+            if r.returncode or not found:
+                raise ValueError("I can't find mr001/map.brres.lz on that disc (is it Wii Party?)")
+            data = found.read_bytes()
     else:
-        datos = ruta.read_bytes()
-    if datos[:1] and datos[0] in (0x10, 0x11):
+        data = path.read_bytes()
+    if data[:1] and data[0] in (0x10, 0x11):
         try:
-            datos = descomprimir(datos)
+            data = decompress(data)
         except Exception:
-            raise ValueError("el archivo parece comprimido pero no se puede descomprimir")
-    if datos[:4] != b"bres":
-        raise ValueError("ese archivo no es un mapa (.brres)")
-    return datos
+            raise ValueError("the file looks compressed but it can't be decompressed")
+    if data[:4] != b"bres":
+        raise ValueError("that file isn't a map (.brres)")
+    return data
 
 
-def descomprimir(data):
-    tipo, size, pos = data[0], int.from_bytes(data[1:4], "little"), 4
+def decompress(data):
+    kind, size, pos = data[0], int.from_bytes(data[1:4], "little"), 4
     if size == 0:
         size, pos = int.from_bytes(data[4:8], "little"), 8
-    assert tipo in (0x10, 0x11), f"compresion desconocida {tipo:#x}"
+    assert kind in (0x10, 0x11), f"unknown compression {kind:#x}"
     out = bytearray()
     while len(out) < size:
         flags = data[pos]
@@ -142,7 +146,7 @@ def descomprimir(data):
                 pos += 1
                 continue
             a = data[pos] >> 4
-            if tipo == 0x10:
+            if kind == 0x10:
                 n, e = a + 3, 0
             elif a == 0:
                 n, e = ((data[pos] & 0xF) << 4 | data[pos + 1] >> 4) + 0x11, 1
@@ -157,207 +161,179 @@ def descomprimir(data):
     return bytes(out)
 
 
-def comprimir(raw, tipo):
-    """LZ10 o LZ11, el mismo formato que el archivo original."""
-    maximo = 18 if tipo == 0x10 else 0x1000
-    out = bytearray([tipo]) + len(raw).to_bytes(3, "little")
-    vistos = {}
+def compress(raw, kind):
+    """LZ10 or LZ11, the same format as the original file."""
+    max_length = 18 if kind == 0x10 else 0x1000
+    out = bytearray([kind]) + len(raw).to_bytes(3, "little")
+    seen = {}
     i, total = 0, len(raw)
     while i < total:
-        marca = len(out)
+        flag_pos = len(out)
         out.append(0)
         for bit in range(8):
             if i >= total:
                 break
-            largo, dist = 0, 0
-            for j in reversed(vistos.get(raw[i:i + 3], ())):
+            length, dist = 0, 0
+            for j in reversed(seen.get(raw[i:i + 3], ())):
                 if i - j > 0x1000:
                     break
-                n, tope = 0, min(maximo, total - i)
-                while n < tope and raw[j + n] == raw[i + n]:
+                n, limit = 0, min(max_length, total - i)
+                while n < limit and raw[j + n] == raw[i + n]:
                     n += 1
-                if n > largo:
-                    largo, dist = n, i - j
-                    if n == tope:
+                if n > length:
+                    length, dist = n, i - j
+                    if n == limit:
                         break
-            paso = largo if largo >= 3 else 1
-            for k in range(i, i + paso):
-                lista = vistos.setdefault(raw[k:k + 3], [])
-                lista.append(k)
-                if len(lista) > 32:
-                    del lista[0]
-            if largo < 3:
+            step = length if length >= 3 else 1
+            for k in range(i, i + step):
+                positions = seen.setdefault(raw[k:k + 3], [])
+                positions.append(k)
+                if len(positions) > 32:
+                    del positions[0]
+            if length < 3:
                 out.append(raw[i])
             else:
-                out[marca] |= 0x80 >> bit
+                out[flag_pos] |= 0x80 >> bit
                 d = dist - 1
-                if tipo == 0x10:
-                    out += bytes([(largo - 3) << 4 | d >> 8, d & 0xFF])
-                elif largo <= 0x10:
-                    out += bytes([(largo - 1) << 4 | d >> 8, d & 0xFF])
-                elif largo <= 0x110:
-                    n = largo - 0x11
+                if kind == 0x10:
+                    out += bytes([(length - 3) << 4 | d >> 8, d & 0xFF])
+                elif length <= 0x10:
+                    out += bytes([(length - 1) << 4 | d >> 8, d & 0xFF])
+                elif length <= 0x110:
+                    n = length - 0x11
                     out += bytes([n >> 4, (n & 0xF) << 4 | d >> 8, d & 0xFF])
                 else:
-                    n = largo - 0x111
+                    n = length - 0x111
                     out += bytes([0x10 | n >> 12, n >> 4 & 0xFF, (n & 0xF) << 4 | d >> 8, d & 0xFF])
-            i += paso
+            i += step
     return bytes(out)
 
 
-def casillas(d):
-    """nombre de casilla -> posicion en el archivo de su numero ms_type (isla principal)."""
-    s32 = lambda o: struct.unpack_from(">i", d, o)[0]
-    texto = lambda o: bytes(d[o:o + s32(o - 4)]).decode("latin-1")
-
-    def grupo(o):
-        for i in range(1, s32(o + 4) + 1):
-            e = o + 8 + i * 16
-            yield texto(o + s32(e + 8)), o + s32(e + 12)
-
-    mdl = d.find(b"MDL0")
-    while mdl >= 0:
-        if s32(mdl + 0x14):
-            huesos = dict(grupo(mdl + s32(mdl + 0x14)))
-            if "ms_mount" in huesos:
-                res = {}
-                for nombre, o in huesos.items():
-                    if not s32(o + 0x6C):
-                        continue
-                    datos = dict(grupo(o + s32(o + 0x6C) + 4))
-                    if "ms_type" in datos:
-                        e = datos["ms_type"]
-                        res[nombre] = (e + s32(e + 4), set(datos))
-                return res
-        mdl = d.find(b"MDL0", mdl + 4)
-    sys.exit("No encuentro las casillas en el modelo.")
-
-
-def slug(texto):
-    """'Ana' + 'Crazy spaces' -> 'ana.crazy-spaces' (lo que pide el id de wpmod.json)."""
+def slug(text):
+    """'Ana' + 'Crazy spaces' -> 'ana.crazy-spaces' (what the wpmod.json id needs)."""
     import re
-    return re.sub(r"[^a-z0-9]+", "-", texto.lower()).strip("-") or "mod"
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "mod"
 
 
-def especificacion_mod(proyecto):
-    """wpmod.json = el que ya hay (o wpmod.template.json) + los datos de "Tu mod" del proyecto."""
-    ruta = AQUI / "wpmod.json"
-    if not ruta.exists():
-        ruta = AQUI / "wpmod.template.json"
-    especificacion = json.loads(ruta.read_text(encoding="utf-8"))
-    mod = proyecto.get("mod") or {}
-    if mod.get("nombre"):
-        autor = mod.get("autor") or "anonymous"
-        especificacion["id"] = f"{slug(autor)}.{slug(mod['nombre'])}"
-        especificacion["name"] = {"en": mod["nombre"], "es": mod["nombre"]}
-        especificacion["authors"] = [autor]
-        texto = mod.get("descripcion") or mod["nombre"]
-        especificacion["description"] = {"en": texto, "es": texto}
+def mod_spec(project):
+    """wpmod.json = the existing one (or wpmod.template.json) + the "Your mod" fields of the project."""
+    path = HERE / "wpmod.json"
+    if not path.exists():
+        path = HERE / "wpmod.template.json"
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    mod = project.get("mod") or {}
+    if mod.get("name"):
+        author = mod.get("author") or "anonymous"
+        spec["id"] = f"{slug(author)}.{slug(mod['name'])}"
+        spec["name"] = {"en": mod["name"], "es": mod["name"]}
+        spec["authors"] = [author]
+        text = mod.get("description") or mod["name"]
+        spec["description"] = {"en": text, "es": text}
     if mod.get("version"):
-        especificacion["version"] = mod["version"]
-    return especificacion
+        spec["version"] = mod["version"]
+    return spec
 
 
 def main():
-    base, compresion = mapa_base()
+    base, compression = base_map()
     raw = bytearray(base)
-    if BASE_MAPA.exists():
-        print(f"mapa base: {json.loads(BASE_INFO.read_text(encoding='utf-8'))['nombre']}")
-    import spaces  # project.json: tipos, posiciones y caminos
-    import new_spaces  # casillas anadidas en el editor
+    if BASE_MAP.exists():
+        print(f"base map: {json.loads(BASE_INFO.read_text(encoding='utf-8'))['name']}")
+    import spaces  # project.json: types, positions and paths
+    import new_spaces  # spaces added in the editor
 
     try:
-        proyecto = spaces.cargar_proyecto()
-        raw = bytearray(new_spaces.anadir(bytes(raw), proyecto))
-        if proyecto.get("nuevas"):
-            print(f"casillas nuevas: {len(proyecto['nuevas'])}")
-        spaces.aplicar(raw, proyecto)
+        project = spaces.load_project()
+        raw = bytearray(new_spaces.add(bytes(raw), project))
+        if project.get("added"):
+            print(f"new spaces: {len(project['added'])}")
+        spaces.apply(raw, project)
     except ValueError as e:
-        sys.exit(f"Casillas: {e}")
+        sys.exit(f"Spaces: {e}")
 
-    import textures  # PNG de textures/edited/
+    import textures  # PNGs in textures/edited/
 
-    textures.aplicar(raw)
+    textures.apply(raw)
 
-    import blender  # piezas deformadas en board.blend, si existe
+    import blender  # pieces reshaped in board.blend, if it exists
 
-    blender.aplicar(raw)
+    blender.apply(raw)
 
-    nuevo_lz = comprimir(bytes(raw), compresion)
-    assert descomprimir(nuevo_lz) == bytes(raw), "la compresion ha fallado"
-    destino = AQUI / "files/disc/mr001/map.brres.lz"
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_bytes(nuevo_lz)
-    print(f"map.brres.lz: {len(nuevo_lz)} bytes")
+    new_lz = compress(bytes(raw), compression)
+    assert decompress(new_lz) == bytes(raw), "compression failed"
+    target = HERE / "files/disc/mr001/map.brres.lz"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(new_lz)
+    print(f"map.brres.lz: {len(new_lz)} bytes")
 
-    # Modelos nuevos: sus archivos y, si hay alguno colocado, el codigo C++ que los pone
+    # New models: their files and, if any is placed, the C++ code that puts them on the board
     import models
 
     try:
-        archivos_modelos, codigo = models.generar(spaces.cargar_proyecto())
+        model_files, code = models.generate(spaces.load_project())
     except ValueError as e:
-        sys.exit(f"Modelos: {e}")
+        sys.exit(f"Models: {e}")
 
-    # Eventos extra (lianas de events.json): mas codigo C++ en el mismo mod
+    # Extra events (vines, cliffs, bridges): more C++ code in the same mod
     import events
 
     try:
-        codigo_eventos = events.generar(spaces.leer(bytes(raw)), spaces.cargar_proyecto())
+        event_code = events.generate(spaces.read(bytes(raw)), spaces.load_project())
     except ValueError as e:
-        sys.exit(f"Eventos: {e}")
-    if codigo_eventos:
-        if codigo:
-            codigo["mr001"]["sources"] += codigo_eventos["mr001"]["sources"]
-            codigo["mr001"]["hooks"].update(codigo_eventos["mr001"]["hooks"])
+        sys.exit(f"Events: {e}")
+    if event_code:
+        if code:
+            code["mr001"]["sources"] += event_code["mr001"]["sources"]
+            code["mr001"]["hooks"].update(event_code["mr001"]["hooks"])
         else:
-            codigo = codigo_eventos
-    especificacion = especificacion_mod(spaces.cargar_proyecto())
-    especificacion["patches"] = [{"type": "files", "files": [
-        {"disc": "/mr001/map.brres.lz", "file": "disc/mr001/map.brres.lz"}] + archivos_modelos}]
-    especificacion.pop("code", None)
-    if codigo:
-        especificacion["code"] = codigo
-        print(f"modelos colocados: {sum(1 for _ in spaces.cargar_proyecto().get('colocados', []))}")
-    (AQUI / "wpmod.json").write_text(json.dumps(especificacion, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            code = event_code
+    spec = mod_spec(spaces.load_project())
+    spec["patches"] = [{"type": "files", "files": [
+        {"disc": "/mr001/map.brres.lz", "file": "disc/mr001/map.brres.lz"}] + model_files}]
+    spec.pop("code", None)
+    if code:
+        spec["code"] = code
+        print(f"placed models: {len(spaces.load_project().get('placed', []))}")
+    (HERE / "wpmod.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Empaquetar con el SDK (compila el codigo si lo hay)
+    # Package with the SDK (it compiles the code, if there is any)
     sys.path.insert(0, str(SDK))
     import wpmod
 
-    tablas = wpmod.setup()
-    informe = wpmod.wpcheck.Report()
-    wpmod.spec_checks(AQUI, especificacion, informe)
-    if codigo and not informe.errors:
+    tables = wpmod.setup()
+    report = wpmod.wpcheck.Report()
+    wpmod.spec_checks(HERE, spec, report)
+    if code and not report.errors:
         wpmod.ensure_compiler()
-    if informe.errors:
-        sys.exit(wpmod.show(informe, "wpmod.json"))
-    paquete = wpmod.build(AQUI, False, None)
-    if wpmod.show(wpmod.check_built(paquete, tablas, None, informe), paquete.name):
+    if report.errors:
+        sys.exit(wpmod.show(report, "wpmod.json"))
+    package = wpmod.build(HERE, False, None)
+    if wpmod.show(wpmod.check_built(package, tables, None, report), package.name):
         sys.exit(1)
-    instalar(paquete)
+    install(package)
 
 
-def instalar(paquete):
-    """PartyLauncher usa su propia copia del mod: sin esto los cambios no llegan al juego.
-    Se abre con el paquete, igual que hace play.py del SDK."""
-    if os.environ.get("SIN_INSTALAR"):
-        print("(sin instalar)")
+def install(package):
+    """PartyLauncher uses its own copy of the mod: without this, changes don't reach the game.
+    It opens the launcher with the package, like the SDK's play.py does."""
+    if os.environ.get("PARTY_MOD_NO_INSTALL"):
+        print("(not installed)")
         return
-    tareas = subprocess.run(["tasklist", "/fi", "imagename eq wp-launcher.exe"],
-                            capture_output=True, text=True, errors="replace").stdout
-    if "wp-launcher.exe" in tareas:
-        sys.exit("\nNO INSTALADO: cierra PartyLauncher y vuelve a ejecutar esto.")
-    programa = Path(os.environ["LOCALAPPDATA"]) / "Wii Party Launcher/wp-launcher.exe"
-    informe = Path(os.environ["APPDATA"]) / "dev.wiiparty.launcher/play.log"
-    desde = time.time() - 1
-    subprocess.Popen([str(programa), "--log", str(paquete)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    tasks = subprocess.run(["tasklist", "/fi", "imagename eq wp-launcher.exe"],
+                           capture_output=True, text=True, errors="replace").stdout
+    if "wp-launcher.exe" in tasks:
+        sys.exit("\nNOT INSTALLED: close PartyLauncher and run this again.")
+    launcher = Path(os.environ["LOCALAPPDATA"]) / "Wii Party Launcher/wp-launcher.exe"
+    log = Path(os.environ["APPDATA"]) / "dev.wiiparty.launcher/play.log"
+    since = time.time() - 1
+    subprocess.Popen([str(launcher), "--log", str(package)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      creationflags=subprocess.DETACHED_PROCESS)
     for _ in range(300):
-        if informe.is_file() and informe.stat().st_mtime >= desde:
-            print("PartyLauncher:", informe.read_text(encoding="utf-8", errors="replace").strip())
+        if log.is_file() and log.stat().st_mtime >= since:
+            print("PartyLauncher:", log.read_text(encoding="utf-8", errors="replace").strip())
             return
         time.sleep(0.1)
-    print("PartyLauncher no ha confirmado la instalacion.")
+    print("PartyLauncher didn't confirm the installation.")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
-"""Casillas del tablero: leerlas y aplicar los cambios de project.json (tipo, valor, posicion, caminos).
+"""Board spaces: read them and apply the changes in project.json (type, value, position, paths).
 
-Cada casilla es un hueso del modelo (m001_77 isla, m001_78 cueva) con datos de usuario (ms_type...).
-Sus hijos "connect" senalan la siguiente casilla: el juego une cada uno con la casilla mas cercana.
+Each space is a bone of the model (m001_77 island, m001_78 cave) with user data (ms_type...).
+Its "connect" children point at the next space: the game links each one to the nearest space.
 """
 import json
 import struct
@@ -9,15 +9,15 @@ from pathlib import Path
 
 from geometry import Brres
 
-AQUI = Path(__file__).resolve().parent
-PROYECTO = AQUI / "project.json"
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE / "project.json"
 
-NOMBRES = {0: "Normal", 1: "Avanzar", 2: "Retroceder", 3: "Duelo", 4: "Especial", 5: "Dinosaurio",
-           6: "Tornado", 7: "Calavera", 8: "Ovni", 9: "Paso", 10: "Camino", 11: "Erupcion"}
-DATOS_NORMALES = {"ms_type", "camera", "area", "bg", "plus", "minus", "minigame", "cave"}
+TYPE_NAMES = {0: "Normal", 1: "Forward", 2: "Back", 3: "Duel", 4: "Special", 5: "Dinosaur",
+              6: "Tornado", 7: "Skull", 8: "UFO", 9: "Step", 10: "Path", 11: "Eruption"}
+NORMAL_DATA = {"ms_type", "camera", "area", "bg", "plus", "minus", "minigame", "cave"}
 
 
-# --- matrices 3x4 (filas) ---
+# --- 3x4 matrices (row major) ---
 def mul(a, b):
     r = [0.0] * 12
     for i in range(3):
@@ -26,11 +26,11 @@ def mul(a, b):
     return r
 
 
-def punto(a, p):
+def transform_point(a, p):
     return [a[i * 4] * p[0] + a[i * 4 + 1] * p[1] + a[i * 4 + 2] * p[2] + a[i * 4 + 3] for i in range(3)]
 
 
-def inversa(a):
+def inverse(a):
     m = [a[0:3], a[4:7], a[8:11]]
     det = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
@@ -43,161 +43,160 @@ def inversa(a):
     return r
 
 
-class Hueso:
-    def __init__(self, b, o, nombre):
-        self.o, self.nombre = o, nombre
-        padre = b.s32(o + 0x5C)
-        self.padre = o + padre if padre else None
-        self.mundo = list(struct.unpack_from(">12f", b.d, o + 0x70))
-        self.datos = {}
+class Bone:
+    def __init__(self, b, o, name):
+        self.o, self.name = o, name
+        parent = b.s32(o + 0x5C)
+        self.parent = o + parent if parent else None
+        self.world = list(struct.unpack_from(">12f", b.d, o + 0x70))
+        self.data = {}
         if b.s32(o + 0x6C):
-            for clave, e in b.grupo(o + b.s32(o + 0x6C) + 4):
-                valores, cuantos, tipo = e + b.s32(e + 4), b.u32(e + 8), b.u32(e + 12)
-                if tipo == 0:
-                    self.datos[clave] = ("int", valores, [b.s32(valores + 4 * i) for i in range(cuantos)])
-                elif tipo == 1:
-                    self.datos[clave] = ("float", valores, None)
+            for key, e in b.group(o + b.s32(o + 0x6C) + 4):
+                values, count, kind = e + b.s32(e + 4), b.u32(e + 8), b.u32(e + 12)
+                if kind == 0:
+                    self.data[key] = ("int", values, [b.s32(values + 4 * i) for i in range(count)])
+                elif kind == 1:
+                    self.data[key] = ("float", values, None)
                 else:
-                    self.datos[clave] = ("str", valores, bytes(b.d[valores:b.d.index(b"\0", valores)]).decode("latin-1"))
+                    self.data[key] = ("str", values, bytes(b.d[values:b.d.index(b"\0", values)]).decode("latin-1"))
 
 
-def leer(raw):
-    """nombre -> casilla (dict). Posiciones en coordenadas del juego."""
+def read(raw):
+    """name -> space (dict). Positions in game coordinates."""
     b = Brres(raw)
-    casillas = {}
-    for m in b.modelos():
-        lista = b.seccion(m, 1)
-        if not any(n == "masu_data" for n, _ in lista):
+    spaces = {}
+    for m in b.models():
+        bones_list = b.section(m, 1)
+        if not any(n == "masu_data" for n, _ in bones_list):
             continue
-        zona = "cueva" if any(n == "ms_cave" for n, _ in lista) else "isla"
-        huesos = {o: Hueso(b, o, n) for n, o in lista}
-        espacios = {o: h for o, h in huesos.items() if "ms_type" in h.datos}
-        for o, h in espacios.items():
-            tipo = h.datos["ms_type"][2][0]
-            extra = set(h.datos) - DATOS_NORMALES
-            opciones = []
-            if tipo in (0, 1, 2, 3, 5, 6, 7, 8) and not extra:
-                opciones = [0, 5, 6, 7, 8] + [1] * ("plus" in h.datos) + [2] * ("minus" in h.datos) \
-                    + [3] * ("minigame" in h.datos)
-            valor = next((h.datos[k][2][0] for k in ("plus", "minus") if k in h.datos and h.datos[k][0] == "int"), None)
-            casillas[h.nombre] = {
-                "nombre": h.nombre, "zona": zona, "tipo": tipo, "opciones": sorted(set(opciones)),
-                "valor": valor, "eventos": sorted(extra), "pos": [h.mundo[3], h.mundo[7], h.mundo[11]],
-                "conexiones": [{"nombre": c.nombre, "pos": [c.mundo[3], c.mundo[7], c.mundo[11]]}
-                               for c in huesos.values() if c.padre == o],
-                "_o": o, "_modelo": m,
+        zone = "cave" if any(n == "ms_cave" for n, _ in bones_list) else "island"
+        bones = {o: Bone(b, o, n) for n, o in bones_list}
+        board_spaces = {o: h for o, h in bones.items() if "ms_type" in h.data}
+        for o, h in board_spaces.items():
+            kind = h.data["ms_type"][2][0]
+            extra = set(h.data) - NORMAL_DATA
+            options = []
+            if kind in (0, 1, 2, 3, 5, 6, 7, 8) and not extra:
+                options = [0, 5, 6, 7, 8] + [1] * ("plus" in h.data) + [2] * ("minus" in h.data) \
+                    + [3] * ("minigame" in h.data)
+            value = next((h.data[k][2][0] for k in ("plus", "minus") if k in h.data and h.data[k][0] == "int"), None)
+            spaces[h.name] = {
+                "name": h.name, "zone": zone, "type": kind, "options": sorted(set(options)),
+                "value": value, "events": sorted(extra), "pos": [h.world[3], h.world[7], h.world[11]],
+                "links": [{"name": c.name, "pos": [c.world[3], c.world[7], c.world[11]]}
+                          for c in bones.values() if c.parent == o],
+                "_o": o, "_model": m,
             }
-        for c in casillas.values():
-            if c["_modelo"] != m:
+        for c in spaces.values():
+            if c["_model"] != m:
                 continue
-            for k in c["conexiones"]:
-                k["destino"] = min((d for d in casillas.values() if d["_modelo"] == m and d is not c),
-                                   key=lambda d: sum((x - y) ** 2 for x, y in zip(d["pos"], k["pos"])))["nombre"]
-    return casillas
+            for k in c["links"]:
+                k["target"] = min((d for d in spaces.values() if d["_model"] == m and d is not c),
+                                  key=lambda d: sum((x - y) ** 2 for x, y in zip(d["pos"], k["pos"])))["name"]
+    return spaces
 
 
-def publico(casillas):
-    return [{k: v for k, v in c.items() if not k.startswith("_")} for c in casillas.values()]
+def public(spaces):
+    return [{k: v for k, v in c.items() if not k.startswith("_")} for c in spaces.values()]
 
 
-def cargar_proyecto():
-    if PROYECTO.exists():
-        return json.loads(PROYECTO.read_text(encoding="utf-8"))
-    return {"casillas": {}, "conexiones": {}}
+def load_project():
+    if PROJECT.exists():
+        return json.loads(PROJECT.read_text(encoding="utf-8"))
+    return {"spaces": {}, "links": {}}
 
 
-def _escribir_hueso(raw, b, o, mundo):
-    """Pone un hueso en la matriz de mundo dada: traslacion local, matriz e inversa."""
-    padre = b.s32(o + 0x5C)
-    padre_mundo = list(struct.unpack_from(">12f", raw, o + padre + 0x70)) if padre else \
+def _write_bone(raw, b, o, world):
+    """Puts a bone at the given world matrix: local translation, matrix and inverse."""
+    parent = b.s32(o + 0x5C)
+    parent_world = list(struct.unpack_from(">12f", raw, o + parent + 0x70)) if parent else \
         [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
-    local = punto(inversa(padre_mundo), [mundo[3], mundo[7], mundo[11]])
+    local = transform_point(inverse(parent_world), [world[3], world[7], world[11]])
     struct.pack_into(">3f", raw, o + 0x38, *local)
-    struct.pack_into(">12f", raw, o + 0x70, *mundo)
-    struct.pack_into(">12f", raw, o + 0xA0, *inversa(mundo))
+    struct.pack_into(">12f", raw, o + 0x70, *world)
+    struct.pack_into(">12f", raw, o + 0xA0, *inverse(world))
 
 
-def aplicar(raw, proyecto=None, avisar=print):
-    """Escribe en el bytearray los cambios del proyecto. Lanza ValueError si algo no se puede."""
-    proyecto = proyecto or cargar_proyecto()
+def apply(raw, project=None, log=print):
+    """Writes the project's changes into the bytearray. Raises ValueError if something isn't possible."""
+    project = project or load_project()
     b = Brres(raw)
-    casillas = leer(bytes(raw))
-    cambios = proyecto.get("casillas", {})
-    movidas = set()
-    for nombre, c in cambios.items():
-        if nombre not in casillas:
-            raise ValueError(f"no existe la casilla {nombre}")
-        cas = casillas[nombre]
-        h = Hueso(b, cas["_o"], nombre)
-        if "tipo" in c and c["tipo"] != cas["tipo"]:
-            if c["tipo"] not in cas["opciones"]:
-                raise ValueError(f"{nombre}: no puede ser {NOMBRES.get(c['tipo'], c['tipo'])}")
-            struct.pack_into(">i", raw, h.datos["ms_type"][1], c["tipo"])
-            avisar(f"{nombre}: {NOMBRES[cas['tipo']]} -> {NOMBRES[c['tipo']]}")
-        if c.get("valor") is not None and c["valor"] != cas["valor"]:
-            clave = "plus" if "plus" in h.datos else "minus"
-            if cas["valor"] is None or not 1 <= int(c["valor"]) <= 20:
-                raise ValueError(f"{nombre}: el numero tiene que estar entre 1 y 20")
-            struct.pack_into(">i", raw, h.datos[clave][1], int(c["valor"]))
-        if "pos" in c and max(abs(x - y) for x, y in zip(c["pos"], cas["pos"])) > 0.05:
-            mundo = list(h.mundo)
-            mundo[3], mundo[7], mundo[11] = c["pos"]
-            _escribir_hueso(raw, b, cas["_o"], mundo)
-            movidas.add(nombre)
-            avisar(f"{nombre}: movida")
-    # los caminos: cada "connect" se pone encima de su casilla de destino
-    final = {n: cambios.get(n, {}).get("pos", c["pos"]) for n, c in casillas.items()}
-    pedidas = proyecto.get("conexiones", {})
-    for nombre, cas in casillas.items():
-        padre_mundo = list(struct.unpack_from(">12f", raw, cas["_o"] + 0x70))
-        for k in cas["conexiones"]:
-            destino = pedidas.get(k["nombre"], k["destino"])
-            if destino not in casillas or casillas[destino]["_modelo"] != cas["_modelo"] or destino == nombre:
-                raise ValueError(f"{nombre}: no se puede conectar con {destino}")
-            if destino == k["destino"] and nombre not in movidas and destino not in movidas:
+    spaces = read(bytes(raw))
+    changes = project.get("spaces", {})
+    moved = set()
+    for name, c in changes.items():
+        if name not in spaces:
+            raise ValueError(f"space {name} doesn't exist")
+        sp = spaces[name]
+        h = Bone(b, sp["_o"], name)
+        if "type" in c and c["type"] != sp["type"]:
+            if c["type"] not in sp["options"]:
+                raise ValueError(f"{name}: it can't be {TYPE_NAMES.get(c['type'], c['type'])}")
+            struct.pack_into(">i", raw, h.data["ms_type"][1], c["type"])
+            log(f"{name}: {TYPE_NAMES[sp['type']]} -> {TYPE_NAMES[c['type']]}")
+        if c.get("value") is not None and c["value"] != sp["value"]:
+            key = "plus" if "plus" in h.data else "minus"
+            if sp["value"] is None or not 1 <= int(c["value"]) <= 20:
+                raise ValueError(f"{name}: the number must be between 1 and 20")
+            struct.pack_into(">i", raw, h.data[key][1], int(c["value"]))
+        if "pos" in c and max(abs(x - y) for x, y in zip(c["pos"], sp["pos"])) > 0.05:
+            world = list(h.world)
+            world[3], world[7], world[11] = c["pos"]
+            _write_bone(raw, b, sp["_o"], world)
+            moved.add(name)
+            log(f"{name}: moved")
+    # paths: each "connect" goes on top of its target space
+    final = {n: changes.get(n, {}).get("pos", c["pos"]) for n, c in spaces.items()}
+    wanted = project.get("links", {})
+    for name, sp in spaces.items():
+        for k in sp["links"]:
+            target = wanted.get(k["name"], k["target"])
+            if target not in spaces or spaces[target]["_model"] != sp["_model"] or target == name:
+                raise ValueError(f"{name}: it can't link to {target}")
+            if target == k["target"] and name not in moved and target not in moved:
                 continue
-            o = next(o for n, o in b.seccion(cas["_modelo"], 1) if n == k["nombre"])
-            mundo = list(struct.unpack_from(">12f", raw, o + 0x70))
-            mundo[3], mundo[7], mundo[11] = final[destino]
-            _escribir_hueso(raw, b, o, mundo)
-            if destino != k["destino"]:
-                avisar(f"{nombre}: ahora va a {destino}")
-    # comprobacion: el juego une cada connect con la casilla mas cercana
-    final_leido = leer(bytes(raw))
-    for nombre, cas in final_leido.items():
-        for k in cas["conexiones"]:
-            quiero = pedidas.get(k["nombre"], casillas[nombre]["conexiones"][
-                [x["nombre"] for x in casillas[nombre]["conexiones"]].index(k["nombre"])]["destino"])
-            if k["destino"] != quiero:
-                raise ValueError(f"{nombre}: el camino acaba en {k['destino']} y no en {quiero}; "
-                                 "hay dos casillas demasiado juntas")
-    ciclo = buscar_ciclo(final_leido)
-    if ciclo:
-        raise ValueError("el camino da vueltas en circulo (" + " → ".join(ciclo) +
-                         "): el juego se quedaria en negro. Cambia la siguiente casilla de alguna de ellas")
+            o = next(o for n, o in b.section(sp["_model"], 1) if n == k["name"])
+            world = list(struct.unpack_from(">12f", raw, o + 0x70))
+            world[3], world[7], world[11] = final[target]
+            _write_bone(raw, b, o, world)
+            if target != k["target"]:
+                log(f"{name}: now goes to {target}")
+    # check: the game links each connect to the nearest space
+    final_read = read(bytes(raw))
+    for name, sp in final_read.items():
+        for k in sp["links"]:
+            expected = wanted.get(k["name"], spaces[name]["links"][
+                [x["name"] for x in spaces[name]["links"]].index(k["name"])]["target"])
+            if k["target"] != expected:
+                raise ValueError(f"{name}: the path ends at {k['target']} instead of {expected}; "
+                                 "two spaces are too close together")
+    cycle = find_cycle(final_read)
+    if cycle:
+        raise ValueError("the path goes round in a circle (" + " → ".join(cycle) +
+                         "): the game would get stuck on a black screen. Change the next space of one of them")
 
 
-def buscar_ciclo(casillas):
-    """Un recorrido que vuelve a una casilla por la que ya ha pasado, o None."""
-    siguientes = {n: [k["destino"] for k in c["conexiones"]] for n, c in casillas.items()}
-    estado = {}
-    for inicio in siguientes:
-        if estado.get(inicio):
+def find_cycle(spaces):
+    """A route that comes back to a space it has already visited, or None."""
+    following = {n: [k["target"] for k in c["links"]] for n, c in spaces.items()}
+    state = {}
+    for start in following:
+        if state.get(start):
             continue
-        pila = [(inicio, iter(siguientes[inicio]))]
-        camino = [inicio]
-        estado[inicio] = 1
-        while pila:
-            nodo, hijos = pila[-1]
-            hijo = next(hijos, None)
-            if hijo is None:
-                estado[nodo] = 2
-                pila.pop()
-                camino.pop()
-            elif estado.get(hijo) == 1:
-                return camino[camino.index(hijo):] + [hijo]
-            elif not estado.get(hijo):
-                estado[hijo] = 1
-                pila.append((hijo, iter(siguientes.get(hijo, []))))
-                camino.append(hijo)
+        stack = [(start, iter(following[start]))]
+        path = [start]
+        state[start] = 1
+        while stack:
+            node, children = stack[-1]
+            child = next(children, None)
+            if child is None:
+                state[node] = 2
+                stack.pop()
+                path.pop()
+            elif state.get(child) == 1:
+                return path[path.index(child):] + [child]
+            elif not state.get(child):
+                state[child] = 1
+                stack.append((child, iter(following.get(child, []))))
+                path.append(child)
     return None

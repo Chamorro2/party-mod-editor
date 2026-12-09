@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Party Mod Editor</title>
 <style>
-  :root { --rosa:#e8378e; --rosa-osc:#b51f6a; --vino:#7a0f42; --suave:#7d6b74; --redondo:"Nunito","M PLUS Rounded 1c","Arial Rounded MT Bold","Segoe UI",sans-serif; }
+  :root { --pink:#e8378e; --pink-dark:#b51f6a; --wine:#7a0f42; --muted:#7d6b74; --rounded:"Nunito","M PLUS Rounded 1c","Arial Rounded MT Bold","Segoe UI",sans-serif; }
   * { box-sizing:border-box; }
   body { margin:0; height:100vh; display:grid; place-items:center; font:15px "Segoe UI", system-ui, sans-serif; color:#3a2b33;
          background:#f1eef0; overflow:hidden;
@@ -12,64 +12,64 @@
                            radial-gradient(circle at 100% 95%, transparent 0 170px, #f9d3e4 171px 215px, transparent 216px),
                            radial-gradient(circle at 6% 92%, #f6dbe7 0 120px, transparent 121px); }
   main { width:min(620px, 92vw); text-align:center; }
-  .dado { width:96px; height:96px; margin:0 auto 6px; border-radius:26px; background:#fff; display:grid; place-items:center;
+  .die { width:96px; height:96px; margin:0 auto 6px; border-radius:26px; background:#fff; display:grid; place-items:center;
           box-shadow:0 6px 0 #e4d3dc, 0 10px 24px #b51f6a22; transform:rotate(-8deg); }
-  h1 { margin:10px 0 4px; font:900 64px/1 var(--redondo); color:var(--rosa); letter-spacing:1px;
+  h1 { margin:10px 0 4px; font:900 64px/1 var(--rounded); color:var(--pink); letter-spacing:1px;
        text-shadow:4px 0 #fff, -4px 0 #fff, 0 4px #fff, 0 -4px #fff, 3px 3px #fff, -3px -3px #fff, 3px -3px #fff, -3px 3px #fff, 0 9px #efc5d8; }
-  .sub { color:var(--suave); margin:0 0 26px; font-size:16px; }
-  .tarjeta { background:#fff; border-radius:26px; padding:22px 24px; box-shadow:0 6px 0 #e4d3dc, 0 10px 24px #b51f6a18; text-align:left; }
-  .tarjeta h2 { margin:0 0 6px; font:900 20px var(--redondo); color:var(--vino); }
-  .tarjeta p { margin:6px 0; color:var(--suave); line-height:1.45; }
-  .disco { display:flex; align-items:center; gap:12px; background:#fbe3ee; border-radius:16px; padding:12px 14px; margin:12px 0;
-           font:800 14px var(--redondo); color:var(--vino); }
-  .disco span { font-size:26px; }
-  .botones { display:flex; gap:12px; margin-top:18px; }
-  button { border:0; cursor:pointer; font:900 17px var(--redondo); border-radius:30px; padding:13px 22px; transition:transform .06s; }
+  .sub { color:var(--muted); margin:0 0 26px; font-size:16px; }
+  .card { background:#fff; border-radius:26px; padding:22px 24px; box-shadow:0 6px 0 #e4d3dc, 0 10px 24px #b51f6a18; text-align:left; }
+  .card h2 { margin:0 0 6px; font:900 20px var(--rounded); color:var(--wine); }
+  .card p { margin:6px 0; color:var(--muted); line-height:1.45; }
+  .disc { display:flex; align-items:center; gap:12px; background:#fbe3ee; border-radius:16px; padding:12px 14px; margin:12px 0;
+          font:800 14px var(--rounded); color:var(--wine); }
+  .disc span { font-size:26px; }
+  .buttons { display:flex; gap:12px; margin-top:18px; }
+  button { border:0; cursor:pointer; font:900 17px var(--rounded); border-radius:30px; padding:13px 22px; transition:transform .06s; }
   button:active { transform:translateY(3px); }
   button:disabled { opacity:.55; cursor:default; transform:none; }
-  .principal { flex:1; background:linear-gradient(#f590c0, var(--rosa)); color:#fff; box-shadow:0 5px 0 var(--rosa-osc);
-               text-shadow:0 1px 0 var(--rosa-osc), 1px 0 0 var(--rosa-osc), -1px 0 0 var(--rosa-osc), 0 -1px 0 var(--rosa-osc); }
-  .secundario { background:#fff; color:var(--vino); box-shadow:0 5px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; }
+  .primary { flex:1; background:linear-gradient(#f590c0, var(--pink)); color:#fff; box-shadow:0 5px 0 var(--pink-dark);
+               text-shadow:0 1px 0 var(--pink-dark), 1px 0 0 var(--pink-dark), -1px 0 0 var(--pink-dark), 0 -1px 0 var(--pink-dark); }
+  .secondary { background:#fff; color:var(--wine); box-shadow:0 5px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; }
   .error { background:#ffe3e8; color:#9e1d35; border-radius:14px; padding:10px 14px; margin-top:12px; display:none; font-weight:600; }
-  .cargando { display:none; margin-top:16px; color:var(--vino); font:800 14px var(--redondo); }
-  .cargando i { display:inline-block; width:14px; height:14px; border-radius:50%; border:3px solid #f2c9dc; border-top-color:var(--rosa);
-                animation:gira .8s linear infinite; vertical-align:-2px; margin-right:8px; }
-  @keyframes gira { to { transform:rotate(360deg); } }
-  .idioma { position:fixed; top:16px; right:16px; padding:6px 10px; border-radius:14px; border:2px solid #f0d6e2; background:#fff;
-            font:800 13px var(--redondo); color:var(--vino); cursor:pointer; }
+  .loading { display:none; margin-top:16px; color:var(--wine); font:800 14px var(--rounded); }
+  .loading i { display:inline-block; width:14px; height:14px; border-radius:50%; border:3px solid #f2c9dc; border-top-color:var(--pink);
+                animation:spin .8s linear infinite; vertical-align:-2px; margin-right:8px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .language { position:fixed; top:16px; right:16px; padding:6px 10px; border-radius:14px; border:2px solid #f0d6e2; background:#fff;
+            font:800 13px var(--rounded); color:var(--wine); cursor:pointer; }
   h1 { font-size:54px !important; }
   .legal { font-size:12px; color:#a2919a; margin-top:18px; }
 </style>
 </head>
 <body>
-<select class="idioma" id="idioma"><option value="es">Español</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select>
+<select class="language" id="language"><option value="es">Español</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option></select>
 <main>
-  <div class="dado"><svg width="60" height="60" viewBox="0 0 40 40"><g fill="#e8378e"><circle cx="11" cy="11" r="4"/><circle cx="29" cy="11" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="11" cy="29" r="4"/><circle cx="29" cy="29" r="4"/></g></svg></div>
+  <div class="die"><svg width="60" height="60" viewBox="0 0 40 40"><g fill="#e8378e"><circle cx="11" cy="11" r="4"/><circle cx="29" cy="11" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="11" cy="29" r="4"/><circle cx="29" cy="29" r="4"/></g></svg></div>
   <h1>Party Mod Editor</h1>
   <p class="sub" data-t="sub"></p>
-  <div class="tarjeta">
-    <h2 data-t="disco"></h2>
-    <p data-t="explica"></p>
-    <div class="disco"><span>💿</span><div id="disco"></div></div>
-    <div class="botones">
-      <button class="secundario" id="elegir" data-t="elegir"></button>
-      <button class="principal" id="abrir" disabled data-t="abrir"></button>
+  <div class="card">
+    <h2 data-t="disc"></h2>
+    <p data-t="explain"></p>
+    <div class="disc"><span>💿</span><div id="disc"></div></div>
+    <div class="buttons">
+      <button class="secondary" id="choose" data-t="choose"></button>
+      <button class="primary" id="open" disabled data-t="open_editor"></button>
     </div>
     <div class="error" id="error"></div>
-    <div class="cargando" id="cargando"><i></i><span data-t="cargando"></span></div>
+    <div class="loading" id="loading"><i></i><span data-t="loading"></span></div>
   </div>
   <p class="legal" data-t="legal"></p>
 </main>
 <script>
-const TEXTOS = {
+const TEXTS = {
   es: {
     sub: "El editor del tablero de la isla de Wii Party: casillas, retos, texturas y modelos.",
-    disco: "Tu disco de Wii Party",
-    explica: "El mod se fabrica a partir de <b>tu propio disco</b>: la app no lleva ningún archivo del juego. Elige tu copia europea (PAL, SUPP01) en ISO, RVZ o WBFS.",
-    ninguno: "Todavía no has elegido ningún disco", elegir: "Elegir disco…", abrir: "▶ Abrir el editor",
-    cargando: "Abriendo el editor… la primera vez saca el mapa de tu disco y tarda un poco.",
+    disc: "Tu disco de Wii Party",
+    explain: "El mod se fabrica a partir de <b>tu propio disco</b>: la app no lleva ningún archivo del juego. Elige tu copia europea (PAL, SUPP01) en ISO, RVZ o WBFS.",
+    none: "Todavía no has elegido ningún disco", choose: "Elegir disco…", open_editor: "▶ Abrir el editor",
+    loading: "Abriendo el editor… la primera vez saca el mapa de tu disco y tarda un poco.",
     legal: "Party Mod Editor es un proyecto de fans de código abierto, sin relación con Nintendo.",
-    titulo: "Elige tu disco de Wii Party (europeo)", filtro: "Discos de Wii",
+    title: "Elige tu disco de Wii Party (europeo)", filter: "Discos de Wii",
     wrong_disc: "Ese disco es «{d}». Tiene que ser Wii Party europeo (SUPP01), en ISO, RVZ o WBFS.",
     open: "No puedo abrir el disco: {d}", too_small: "El archivo es demasiado pequeño para ser un disco.",
     no_disc: "Primero elige tu disco.", no_editor: "No encuentro editor.py: la app tiene que estar dentro de la carpeta del editor.",
@@ -78,12 +78,12 @@ const TEXTOS = {
   },
   en: {
     sub: "The Wii Party island board editor: spaces, challenges, textures and models.",
-    disco: "Your Wii Party disc",
-    explica: "The mod is built from <b>your own disc</b>: the app contains no game files. Choose your European copy (PAL, SUPP01) as ISO, RVZ or WBFS.",
-    ninguno: "You haven't chosen a disc yet", elegir: "Choose disc…", abrir: "▶ Open the editor",
-    cargando: "Opening the editor… the first time it extracts the map from your disc, which takes a while.",
+    disc: "Your Wii Party disc",
+    explain: "The mod is built from <b>your own disc</b>: the app contains no game files. Choose your European copy (PAL, SUPP01) as ISO, RVZ or WBFS.",
+    none: "You haven't chosen a disc yet", choose: "Choose disc…", open_editor: "▶ Open the editor",
+    loading: "Opening the editor… the first time it extracts the map from your disc, which takes a while.",
     legal: "Party Mod Editor is an open-source fan project, not affiliated with Nintendo.",
-    titulo: "Choose your Wii Party disc (European)", filtro: "Wii discs",
+    title: "Choose your Wii Party disc (European)", filter: "Wii discs",
     wrong_disc: "That disc is “{d}”. It must be European Wii Party (SUPP01), as ISO, RVZ or WBFS.",
     open: "Can't open the disc: {d}", too_small: "The file is too small to be a disc.",
     no_disc: "Choose your disc first.", no_editor: "Can't find editor.py: the app must be inside the editor folder.",
@@ -92,12 +92,12 @@ const TEXTOS = {
   },
   de: {
     sub: "Der Editor für das Insel-Spielbrett von Wii Party: Felder, Herausforderungen, Texturen und Modelle.",
-    disco: "Deine Wii-Party-Disc",
-    explica: "Der Mod wird aus <b>deiner eigenen Disc</b> erstellt: Die App enthält keine Spieldateien. Wähle deine europäische Kopie (PAL, SUPP01) als ISO, RVZ oder WBFS.",
-    ninguno: "Du hast noch keine Disc gewählt", elegir: "Disc wählen…", abrir: "▶ Editor öffnen",
-    cargando: "Editor wird geöffnet… beim ersten Mal wird die Karte aus deiner Disc gelesen, das dauert etwas.",
+    disc: "Deine Wii-Party-Disc",
+    explain: "Der Mod wird aus <b>deiner eigenen Disc</b> erstellt: Die App enthält keine Spieldateien. Wähle deine europäische Kopie (PAL, SUPP01) als ISO, RVZ oder WBFS.",
+    none: "Du hast noch keine Disc gewählt", choose: "Disc wählen…", open_editor: "▶ Editor öffnen",
+    loading: "Editor wird geöffnet… beim ersten Mal wird die Karte aus deiner Disc gelesen, das dauert etwas.",
     legal: "Party Mod Editor ist ein Open-Source-Fanprojekt ohne Verbindung zu Nintendo.",
-    titulo: "Wähle deine Wii-Party-Disc (europäisch)", filtro: "Wii-Discs",
+    title: "Wähle deine Wii-Party-Disc (europäisch)", filter: "Wii-Discs",
     wrong_disc: "Diese Disc ist „{d}“. Es muss Wii Party (Europa, SUPP01) als ISO, RVZ oder WBFS sein.",
     open: "Die Disc kann nicht geöffnet werden: {d}", too_small: "Die Datei ist zu klein für eine Disc.",
     no_disc: "Wähle zuerst deine Disc.", no_editor: "editor.py nicht gefunden: Die App muss im Ordner des Editors liegen.",
@@ -106,12 +106,12 @@ const TEXTOS = {
   },
   fr: {
     sub: "L'éditeur du plateau de l'île de Wii Party : cases, défis, textures et modèles.",
-    disco: "Ton disque Wii Party",
-    explica: "Le mod est fabriqué à partir de <b>ton propre disque</b> : l'appli ne contient aucun fichier du jeu. Choisis ta copie européenne (PAL, SUPP01) en ISO, RVZ ou WBFS.",
-    ninguno: "Tu n'as pas encore choisi de disque", elegir: "Choisir le disque…", abrir: "▶ Ouvrir l'éditeur",
-    cargando: "Ouverture de l'éditeur… la première fois, il extrait la carte de ton disque, ça prend un moment.",
+    disc: "Ton disque Wii Party",
+    explain: "Le mod est fabriqué à partir de <b>ton propre disque</b> : l'appli ne contient aucun fichier du jeu. Choisis ta copie européenne (PAL, SUPP01) en ISO, RVZ ou WBFS.",
+    none: "Tu n'as pas encore choisi de disque", choose: "Choisir le disque…", open_editor: "▶ Ouvrir l'éditeur",
+    loading: "Ouverture de l'éditeur… la première fois, il extrait la carte de ton disque, ça prend un moment.",
     legal: "Party Mod Editor est un projet de fans open source, sans lien avec Nintendo.",
-    titulo: "Choisis ton disque Wii Party (européen)", filtro: "Disques Wii",
+    title: "Choisis ton disque Wii Party (européen)", filter: "Disques Wii",
     wrong_disc: "Ce disque est « {d} ». Il faut Wii Party européen (SUPP01), en ISO, RVZ ou WBFS.",
     open: "Impossible d'ouvrir le disque : {d}", too_small: "Le fichier est trop petit pour être un disque.",
     no_disc: "Choisis d'abord ton disque.", no_editor: "editor.py introuvable : l'appli doit être dans le dossier de l'éditeur.",
@@ -119,49 +119,49 @@ const TEXTOS = {
     timeout: "L'éditeur ne démarre pas (plus de 5 minutes).",
   },
 };
-const IDIOMAS = Object.keys(TEXTOS);
-let idioma = localStorage.getItem("idioma");
-if (!IDIOMAS.includes(idioma)) { const n = (navigator.language || "en").slice(0, 2); idioma = IDIOMAS.includes(n) ? n : "en"; }
-const T = k => TEXTOS[idioma][k] ?? TEXTOS.en[k] ?? k;
+const LANGUAGES = Object.keys(TEXTS);
+let language = localStorage.getItem("language") || localStorage.getItem("idioma"); // ("idioma": old key)
+if (!LANGUAGES.includes(language)) { const n = (navigator.language || "en").slice(0, 2); language = LANGUAGES.includes(n) ? n : "en"; }
+const T = k => TEXTS[language][k] ?? TEXTS.en[k] ?? k;
 const {invoke} = window.__TAURI__.core;
 const $ = s => document.querySelector(s);
-let nombreDisco = null;
-function pintarTextos() {
-  document.documentElement.lang = idioma;
+let discName = null;
+function paintTexts() {
+  document.documentElement.lang = language;
   document.querySelectorAll("[data-t]").forEach(el => el.innerHTML = T(el.dataset.t));
-  $("#disco").textContent = nombreDisco || T("ninguno");
-  $("#idioma").value = idioma;
+  $("#disc").textContent = discName || T("none");
+  $("#language").value = language;
 }
 // errors from Rust come as "code:detail"
 function error(e) {
   let t = String(e || "");
   const m = t.match(/^(\w+):([\s\S]*)$/);
-  if (m && m[1] in TEXTOS.en) t = "⚠ " + T(m[1]).replace("{d}", m[2]);
+  if (m && m[1] in TEXTS.en) t = "⚠ " + T(m[1]).replace("{d}", m[2]);
   else if (t) t = "⚠ " + t;
   $("#error").textContent = t; $("#error").style.display = t ? "block" : "none";
 }
-function verDisco(nombre) {
-  nombreDisco = nombre; $("#disco").textContent = nombre || T("ninguno");
-  $("#abrir").disabled = !nombre;
+function showDisc(name) {
+  discName = name; $("#disc").textContent = name || T("none");
+  $("#open").disabled = !name;
 }
-async function abrir() {
-  error(""); $("#abrir").disabled = $("#elegir").disabled = true; $("#cargando").style.display = "block";
-  try { location.href = (await invoke("abrir_editor")) + (localStorage.getItem("idioma") ? "?lang=" + idioma : ""); // only if picked here }
-  catch (e) { error(e); $("#abrir").disabled = $("#elegir").disabled = false; $("#cargando").style.display = "none"; }
+async function openEditor() {
+  error(""); $("#open").disabled = $("#choose").disabled = true; $("#loading").style.display = "block";
+  try { location.href = (await invoke("open_editor")) + (localStorage.getItem("language") ? "?lang=" + language : ""); }  // (?lang only if picked here)
+  catch (e) { error(e); $("#open").disabled = $("#choose").disabled = false; $("#loading").style.display = "none"; }
 }
-$("#elegir").onclick = async () => {
+$("#choose").onclick = async () => {
   error("");
-  try { verDisco(await invoke("elegir_disco", {titulo: T("titulo"), filtro: T("filtro")})); }
+  try { showDisc(await invoke("choose_disc", {title: T("title"), filter: T("filter")})); }
   catch (e) { if (e) error(e); }
 };
-$("#abrir").onclick = abrir;
-$("#idioma").onchange = e => { idioma = e.target.value; localStorage.setItem("idioma", idioma); pintarTextos(); };
-pintarTextos();
+$("#open").onclick = openEditor;
+$("#language").onchange = e => { language = e.target.value; localStorage.setItem("language", language); paintTexts(); };
+paintTexts();
 (async () => {
-  const e = await invoke("estado");
+  const e = await invoke("status");
   if (!e.editor) error("no_editor:");
-  verDisco(e.disco);
-  if (e.disco && e.editor) abrir(); // ya elegido: directo al editor
+  showDisc(e.disc);
+  if (e.disc && e.editor) openEditor(); // already chosen: straight to the editor
 })();
 </script>
 </body>

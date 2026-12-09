@@ -1,260 +1,257 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Party Mod Editor</title>
 <style>
-  :root { --rosa:#e8378e; --rosa2:#f26aa8; --rosa-osc:#b51f6a; --vino:#7a0f42; --fondo:#f1eef0; --rosado:#fbe3ee;
-          --panel:#ffffff; --borde:#eadde4; --texto:#3a2b33; --suave:#7d6b74; --mal:#d9304f; --bien:#1f9d5c;
-          --sombra:0 5px 0 #e4d3dc, 0 8px 18px #b51f6a18; --redondo:"Nunito","M PLUS Rounded 1c","Arial Rounded MT Bold","Segoe UI",sans-serif; }
+  :root { --pink:#e8378e; --pink2:#f26aa8; --pink-dark:#b51f6a; --wine:#7a0f42; --bg:#f1eef0; --pink-light:#fbe3ee;
+          --panel:#ffffff; --border:#eadde4; --text:#3a2b33; --muted:#7d6b74; --bad:#d9304f; --good:#1f9d5c;
+          --shadow:0 5px 0 #e4d3dc, 0 8px 18px #b51f6a18; --rounded:"Nunito","M PLUS Rounded 1c","Arial Rounded MT Bold","Segoe UI",sans-serif; }
   * { box-sizing: border-box; }
-  body { margin:0; height:100vh; display:flex; background:var(--fondo); color:var(--texto); overflow:hidden;
+  body { margin:0; height:100vh; display:flex; background:var(--bg); color:var(--text); overflow:hidden;
          font:14px "Segoe UI", system-ui, sans-serif;
          background-image: radial-gradient(circle at 96% 8%, #f9d3e4 0 120px, transparent 121px),
                            radial-gradient(circle at 99% 92%, transparent 0 150px, #f9d3e4 151px 190px, transparent 191px),
                            radial-gradient(circle at 18% 105%, #f6dbe7 0 90px, transparent 91px); }
-  /* barra de iconos, como en PartyLauncher */
-  #riel { width:96px; flex:none; display:flex; flex-direction:column; align-items:center; padding:14px 0; gap:14px;
+  /* icon bar, like in PartyLauncher */
+  #rail { width:96px; flex:none; display:flex; flex-direction:column; align-items:center; padding:14px 0; gap:14px;
           background:linear-gradient(#f7e4ec, #f3dde7); border-right:2px solid #efd2de; }
-  #logo { width:62px; height:62px; border-radius:18px; background:#fff; box-shadow:var(--sombra); display:grid; place-items:center; }
-  #idioma { width:62px; margin-top:auto; padding:6px; border-radius:14px; border:2px solid #f0d6e2; background:#fff;
-            font:800 13px var(--redondo); color:var(--vino); text-align:center; cursor:pointer; }
-  #logo-texto { font:800 12px var(--redondo); color:var(--vino); margin-top:-6px; }
-  #pestanas { background:#fff; border-radius:30px; padding:12px 8px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--sombra); }
-  .pestana { width:62px; height:58px; border:0; border-radius:18px; background:none; color:#5f5058; cursor:pointer;
-             display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font:700 10px var(--redondo); }
-  .pestana svg { width:24px; height:24px; }
-  .pestana:hover { background:#fbeaf2; }
-  .pestana.activa { background:linear-gradient(#f590c0, var(--rosa)); color:#fff; box-shadow:0 4px 0 var(--rosa-osc); }
-  #escena { flex:1; display:flex; flex-direction:column; min-width:0; padding:10px 18px 16px; }
+  #logo { width:62px; height:62px; border-radius:18px; background:#fff; box-shadow:var(--shadow); display:grid; place-items:center; }
+  #language { width:62px; margin-top:auto; padding:6px; border-radius:14px; border:2px solid #f0d6e2; background:#fff;
+              font:800 13px var(--rounded); color:var(--wine); text-align:center; cursor:pointer; }
+  #logo-text { font:800 12px var(--rounded); color:var(--wine); margin-top:-6px; }
+  #tabs { background:#fff; border-radius:30px; padding:12px 8px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--shadow); }
+  .tab { width:62px; height:58px; border:0; border-radius:18px; background:none; color:#5f5058; cursor:pointer;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font:700 10px var(--rounded); }
+  .tab svg { width:24px; height:24px; }
+  .tab:hover { background:#fbeaf2; }
+  .tab.active { background:linear-gradient(#f590c0, var(--pink)); color:#fff; box-shadow:0 4px 0 var(--pink-dark); }
+  #stage { flex:1; display:flex; flex-direction:column; min-width:0; padding:10px 18px 16px; }
   header { display:flex; align-items:center; gap:12px; padding:4px 4px 10px; }
-  .titulo { margin:0; font:900 34px/1 var(--redondo); color:var(--rosa); letter-spacing:.5px;
-            text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 6px #efc5d8; }
-  .chip { background:#fff; border-radius:20px; padding:5px 12px; font:800 12px var(--redondo); color:var(--vino); box-shadow:0 3px 0 #e8d6df; }
+  .title { margin:0; font:900 34px/1 var(--rounded); color:var(--pink); letter-spacing:.5px;
+           text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 6px #efc5d8; }
+  .chip { background:#fff; border-radius:20px; padding:5px 12px; font:800 12px var(--rounded); color:var(--wine); box-shadow:0 3px 0 #e8d6df; }
   .chip i { display:inline-block; width:10px; height:10px; border-radius:50%; background:#ffa21f; margin-right:6px; vertical-align:-1px; }
-  #guardado { margin-left:auto; background:#fff; border-radius:20px; padding:7px 14px; font:700 12px var(--redondo); color:var(--suave);
-              box-shadow:0 3px 0 #e8d6df; }
-  #guardado.error { color:#fff; background:var(--mal); box-shadow:0 3px 0 #9e1d35; }
+  #status { margin-left:auto; background:#fff; border-radius:20px; padding:7px 14px; font:700 12px var(--rounded); color:var(--muted);
+            box-shadow:0 3px 0 #e8d6df; }
+  #status.error { color:#fff; background:var(--bad); box-shadow:0 3px 0 #9e1d35; }
   main { flex:1; display:flex; gap:16px; min-height:0; }
-  aside { width:350px; flex:none; background:var(--panel); border-radius:24px; overflow-y:auto; padding:18px; box-shadow:var(--sombra); }
-  #vista { flex:1; position:relative; min-width:0; border-radius:26px; overflow:hidden; background:#fff; padding:8px;
-           box-shadow:var(--sombra); }
-  canvas#lienzo { width:100%; height:100%; display:block; border-radius:19px; }
-  #ayuda3d { position:absolute; left:20px; bottom:18px; color:var(--vino); font:700 12px var(--redondo); pointer-events:none;
-             background:#ffffffe0; padding:6px 12px; border-radius:20px; box-shadow:0 3px 0 #e8d6df; }
-  #etiqueta { position:absolute; pointer-events:none; background:#fff; color:var(--vino); padding:3px 9px; border-radius:12px;
-              font:800 12px var(--redondo); display:none; box-shadow:0 3px 0 #e8d6df; }
-  h2 { font:900 21px var(--redondo); color:var(--rosa); margin:0 0 10px; }
-  h3 { font:800 14px var(--redondo); color:var(--vino); margin:18px 0 6px; padding-top:12px; border-top:2px dashed #f0dfe7; }
-  p, li { color:var(--suave); line-height:1.45; margin:6px 0; }
-  label { display:block; color:var(--vino); font:700 12px var(--redondo); margin:10px 0 4px; }
-  select, input[type=number], input[type=text] { width:100%; padding:8px 11px; background:#f6f1f4; color:var(--texto);
+  aside { width:350px; flex:none; background:var(--panel); border-radius:24px; overflow-y:auto; padding:18px; box-shadow:var(--shadow); }
+  #view { flex:1; position:relative; min-width:0; border-radius:26px; overflow:hidden; background:#fff; padding:8px;
+          box-shadow:var(--shadow); }
+  canvas#canvas { width:100%; height:100%; display:block; border-radius:19px; }
+  #help3d { position:absolute; left:20px; bottom:18px; color:var(--wine); font:700 12px var(--rounded); pointer-events:none;
+            background:#ffffffe0; padding:6px 12px; border-radius:20px; box-shadow:0 3px 0 #e8d6df; }
+  #tooltip { position:absolute; pointer-events:none; background:#fff; color:var(--wine); padding:3px 9px; border-radius:12px;
+             font:800 12px var(--rounded); display:none; box-shadow:0 3px 0 #e8d6df; }
+  h2 { font:900 21px var(--rounded); color:var(--pink); margin:0 0 10px; }
+  h3 { font:800 14px var(--rounded); color:var(--wine); margin:18px 0 6px; padding-top:12px; border-top:2px dashed #f0dfe7; }
+  p, li { color:var(--muted); line-height:1.45; margin:6px 0; }
+  label { display:block; color:var(--wine); font:700 12px var(--rounded); margin:10px 0 4px; }
+  select, input[type=number], input[type=text] { width:100%; padding:8px 11px; background:#f6f1f4; color:var(--text);
          border:2px solid #f0e2e9; border-radius:12px; font:inherit; outline:none; }
-  select:focus, input:focus { border-color:var(--rosa2); }
-  input[type=checkbox] { accent-color:var(--rosa); }
-  .fila { display:flex; gap:8px; }
-  .fila > * { flex:1; }
-  .boton { background:#fff; color:var(--vino); border:0; padding:9px 14px; border-radius:22px; cursor:pointer;
-           font:800 13px var(--redondo); box-shadow:0 4px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; transition:transform .06s; }
-  .boton:hover { background:#fff6fa; }
-  .boton:active { transform:translateY(3px); box-shadow:0 1px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; }
-  .boton.principal { background:linear-gradient(#f590c0, var(--rosa)); color:#fff; box-shadow:0 5px 0 var(--rosa-osc);
-                     text-shadow:0 1px 0 var(--rosa-osc), 1px 0 0 var(--rosa-osc), -1px 0 0 var(--rosa-osc), 0 -1px 0 var(--rosa-osc); font-size:15px; }
-  .boton.principal:active { box-shadow:0 2px 0 var(--rosa-osc); }
-  .boton:disabled { opacity:.55; cursor:default; transform:none; }
-  .tarjeta-base { background:var(--rosado); border-radius:14px; padding:10px 12px; font-size:13px; color:var(--vino); }
-  .aviso { background:#fff4dc; color:#7a5200; padding:9px 12px; border-radius:14px; font-size:13px; margin:8px 0; box-shadow:0 3px 0 #f1dfb4; }
-  .aviso ul { margin:6px 0; padding-left:18px; } .aviso li { color:#7a5200; }
-  .error { color:var(--mal); }
-  .leyenda { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font:700 12px var(--redondo); color:var(--texto);
-             background:#faf5f8; border-radius:16px; padding:10px; }
+  select:focus, input:focus { border-color:var(--pink2); }
+  input[type=checkbox] { accent-color:var(--pink); }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  .button { background:#fff; color:var(--wine); border:0; padding:9px 14px; border-radius:22px; cursor:pointer;
+            font:800 13px var(--rounded); box-shadow:0 4px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; transition:transform .06s; }
+  .button:hover { background:#fff6fa; }
+  .button:active { transform:translateY(3px); box-shadow:0 1px 0 #e6d3dd, 0 0 0 2px #f3e6ec inset; }
+  .button.primary { background:linear-gradient(#f590c0, var(--pink)); color:#fff; box-shadow:0 5px 0 var(--pink-dark);
+                    text-shadow:0 1px 0 var(--pink-dark), 1px 0 0 var(--pink-dark), -1px 0 0 var(--pink-dark), 0 -1px 0 var(--pink-dark); font-size:15px; }
+  .button.primary:active { box-shadow:0 2px 0 var(--pink-dark); }
+  .button:disabled { opacity:.55; cursor:default; transform:none; }
+  .card { background:var(--pink-light); border-radius:14px; padding:10px 12px; font-size:13px; color:var(--wine); }
+  .notice { background:#fff4dc; color:#7a5200; padding:9px 12px; border-radius:14px; font-size:13px; margin:8px 0; box-shadow:0 3px 0 #f1dfb4; }
+  .notice ul { margin:6px 0; padding-left:18px; } .notice li { color:#7a5200; }
+  .error { color:var(--bad); }
+  .legend { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font:700 12px var(--rounded); color:var(--text);
+            background:#faf5f8; border-radius:16px; padding:10px; }
   .mini { width:24px; height:24px; border-radius:6px; margin-right:7px; vertical-align:-7px; box-shadow:0 2px 0 #0002; }
-  .punto { display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 13px 0 6px; vertical-align:-1px; }
-  .conexion { display:flex; align-items:center; gap:8px; margin:4px 0; }
-  .conexion span { flex:1; font-weight:600; }
-  #rejilla { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 13px 0 6px; vertical-align:-1px; }
+  .item { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .item span { flex:1; font-weight:600; }
+  #grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
   .tex { background:#fff; border-radius:14px; padding:5px; cursor:pointer; text-align:center; box-shadow:0 3px 0 #ead9e2, 0 0 0 2px #f3e6ec inset; }
-  .tex:hover, .tex.activa { box-shadow:0 3px 0 var(--rosa-osc), 0 0 0 2px var(--rosa2) inset; }
+  .tex:hover, .tex.active { box-shadow:0 3px 0 var(--pink-dark), 0 0 0 2px var(--pink2) inset; }
   .tex img { width:100%; aspect-ratio:1; object-fit:contain; image-rendering:pixelated; border-radius:9px;
              background:repeating-conic-gradient(#f3eef1 0 25%, #fff 0 50%) 0 0/12px 12px; }
-  .tex div { font:700 10px var(--redondo); color:var(--suave); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tex.editada div { color:var(--bien); }
-  #detalle { display:none; }
-  #detalle canvas { width:100%; height:auto; aspect-ratio:auto; image-rendering:pixelated; border-radius:14px;
-                    background:repeating-conic-gradient(#f3eef1 0 25%, #fff 0 50%) 0 0/12px 12px; }
-  input[type=range] { width:100%; accent-color:var(--rosa); }
-  pre { white-space:pre-wrap; background:#faf5f8; color:var(--texto); padding:12px; border-radius:14px; font-size:12px; max-height:50vh; overflow:auto; }
+  .tex div { font:700 10px var(--rounded); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tex.edited div { color:var(--good); }
+  #detail { display:none; }
+  #detail canvas { width:100%; height:auto; aspect-ratio:auto; image-rendering:pixelated; border-radius:14px;
+                   background:repeating-conic-gradient(#f3eef1 0 25%, #fff 0 50%) 0 0/12px 12px; }
+  input[type=range] { width:100%; accent-color:var(--pink); }
+  pre { white-space:pre-wrap; background:#faf5f8; color:var(--text); padding:12px; border-radius:14px; font-size:12px; max-height:50vh; overflow:auto; }
   aside::-webkit-scrollbar { width:10px; } aside::-webkit-scrollbar-thumb { background:#f2c9dc; border-radius:10px; border:3px solid #fff; }
 </style>
 </head>
 <body>
-<nav id="riel">
+<nav id="rail">
   <div id="logo"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="9" fill="#fff" stroke="#f0d6e2" stroke-width="2"/>
     <g fill="#e8378e"><circle cx="12" cy="12" r="4"/><circle cx="28" cy="12" r="4"/><circle cx="20" cy="20" r="4"/><circle cx="12" cy="28" r="4"/><circle cx="28" cy="28" r="4"/></g></svg></div>
-  <div id="logo-texto">Editor</div>
-  <div id="pestanas">
-    <button class="pestana activa" data-p="casillas" title="Casillas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Casillas</button>
-    <button class="pestana" data-p="texturas" title="Texturas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Texturas</button>
-    <button class="pestana" data-p="modelos" title="Modelos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button>
-    <button class="pestana" data-p="crear" title="Crear mod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Crear</button>
+  <div id="logo-text">Editor</div>
+  <div id="tabs">
+    <button class="tab active" data-p="spaces" title="Spaces"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Spaces</button>
+    <button class="tab" data-p="textures" title="Textures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Textures</button>
+    <button class="tab" data-p="models" title="Models"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Models</button>
+    <button class="tab" data-p="build" title="Build mod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Build</button>
   </div>
-  <select id="idioma" title="Idioma"><option value="es">ES</option><option value="en">EN</option><option value="de">DE</option><option value="fr">FR</option></select>
+  <select id="language" title="Language"><option value="es">ES</option><option value="en">EN</option><option value="de">DE</option><option value="fr">FR</option></select>
 </nav>
-<div id="escena">
+<div id="stage">
 <header>
-  <h1 class="titulo" id="titulo-mod">Party Mod Editor</h1>
+  <h1 class="title" id="mod-title">Party Mod Editor</h1>
   <span class="chip"><i></i>Party Mod Editor</span>
-  <span id="guardado">Cargando…</span>
+  <span id="status">Loading…</span>
 </header>
 <main>
   <aside>
-    <section id="p-casillas">
-      <div id="sin-seleccion">
-        <h2>Casillas</h2>
-        <p>Haz clic en una casilla del tablero para editarla.</p>
-        <div class="leyenda" id="leyenda"></div>
-        <label><input type="checkbox" id="ver-camino" checked> Ver puntos de camino (grises)</label>
-        <label><input type="checkbox" id="ver-cueva"> Ver las casillas de la cueva</label>
+    <section id="p-spaces">
+      <div id="no-selection">
+        <h2>Spaces</h2>
+        <p>Click a space on the board to edit it.</p>
+        <div class="legend" id="legend"></div>
+        <label><input type="checkbox" id="show-path" checked> Show path points (grey)</label>
+        <label><input type="checkbox" id="show-cave"> Show the cave spaces</label>
       </div>
-      <div id="seleccion" style="display:none">
-        <h2 id="s-nombre"></h2>
-        <div id="s-eventos" class="aviso" style="display:none"></div>
-        <label>Tipo</label>
-        <select id="s-tipo"></select>
-        <div id="s-valor-caja"><label id="s-valor-texto">Casillas que avanza</label>
-          <input type="number" id="s-valor" min="1" max="20"></div>
-        <h3>Posición</h3>
-        <p style="font-size:12px">Arrastra la casilla seleccionada (el punto amarillo) para moverla. La altura se cambia aquí.</p>
-        <div class="fila">
+      <div id="selection" style="display:none">
+        <h2 id="s-name"></h2>
+        <div id="s-events" class="notice" style="display:none"></div>
+        <label>Type</label>
+        <select id="s-type"></select>
+        <div id="s-value-box"><label id="s-value-label">Spaces forward</label>
+          <input type="number" id="s-value" min="1" max="20"></div>
+        <h3>Position</h3>
+        <p style="font-size:12px">Drag the selected space (the yellow dot) to move it. Change the height here.</p>
+        <div class="row">
           <div><label>X</label><input type="number" id="s-x" step="10"></div>
-          <div><label>Altura</label><input type="number" id="s-y" step="10"></div>
+          <div><label>Height</label><input type="number" id="s-y" step="10"></div>
           <div><label>Z</label><input type="number" id="s-z" step="10"></div>
         </div>
-        <h3>Siguiente casilla</h3>
-        <div id="s-conexiones"></div>
-        <h3>Casillas nuevas</h3>
-        <p id="s-nueva-nota" style="font-size:12px"></p>
-        <div class="fila">
-          <button class="boton" id="s-anadir">➕ Añadir casilla después</button>
-          <button class="boton" id="s-borrar">🗑 Borrar esta casilla</button>
+        <h3>Next space</h3>
+        <div id="s-links"></div>
+        <h3>New spaces</h3>
+        <p id="s-new-note" style="font-size:12px"></p>
+        <div class="row">
+          <button class="button" id="s-add">➕ Add a space after</button>
+          <button class="button" id="s-delete">🗑 Delete this space</button>
         </div>
-        <h3>Colocar automáticamente</h3>
-        <p style="font-size:12px">Reparte esta casilla y sus vecinas a la misma distancia a lo largo del camino, apoyadas en el suelo. Las casillas con eventos, los puntos grises y los cruces no se mueven.</p>
-        <button class="boton" id="s-repartir">📏 Repartir este tramo</button>
-        <p id="s-repartir-info" style="font-size:12px"></p>
-        <h3>Eventos</h3>
-        <p id="s-liana-info" style="font-size:12px"></p>
-        <div class="fila">
-          <button class="boton" id="s-liana-poner">🌿 Poner liana aquí</button>
-          <button class="boton" id="s-liana-quitar">✕ Quitar la liana</button>
+        <h3>Auto-arrange</h3>
+        <p style="font-size:12px">Spreads this space and its neighbours evenly along the path, resting on the ground. Spaces with events, grey points and crossroads don't move.</p>
+        <button class="button" id="s-spread">📏 Spread this stretch</button>
+        <p id="s-spread-info" style="font-size:12px"></p>
+        <h3>Events</h3>
+        <p id="s-vine-info" style="font-size:12px"></p>
+        <div class="row">
+          <button class="button" id="s-vine-add">🌿 Put a vine here</button>
+          <button class="button" id="s-vine-remove">✕ Remove the vine</button>
         </div>
-        <p id="s-prec-info" style="font-size:12px"></p>
-        <div class="fila">
-          <button class="boton" id="s-prec-poner">⛰ Poner precipicio aquí</button>
-          <button class="boton" id="s-prec-quitar">✕ Quitar el precipicio</button>
+        <p id="s-cliff-info" style="font-size:12px"></p>
+        <div class="row">
+          <button class="button" id="s-cliff-add">⛰ Put a cliff here</button>
+          <button class="button" id="s-cliff-remove">✕ Remove the cliff</button>
         </div>
-        <p id="s-puente-info" style="font-size:12px"></p>
-        <div class="fila">
-          <button class="boton" id="s-puente-poner">🌉 Poner puente aquí</button>
-          <button class="boton" id="s-puente-quitar">✕ Quitar el puente</button>
+        <p id="s-bridge-info" style="font-size:12px"></p>
+        <div class="row">
+          <button class="button" id="s-bridge-add">🌉 Put a bridge here</button>
+          <button class="button" id="s-bridge-remove">✕ Remove the bridge</button>
         </div>
-        <div style="margin-top:16px" class="fila">
-          <button class="boton" id="s-deshacer">Deshacer cambios</button>
-          <button class="boton" id="s-cerrar">Cerrar</button>
+        <div style="margin-top:16px" class="row">
+          <button class="button" id="s-undo">Undo changes</button>
+          <button class="button" id="s-close">Close</button>
         </div>
       </div>
     </section>
-    <section id="p-texturas" style="display:none">
-      <div id="detalle">
-        <h2 id="d-nombre"></h2>
-        <canvas id="d-lienzo"></canvas>
-        <label>Tono <span id="v-tono"></span></label><input type="range" id="d-tono" min="-180" max="180" value="0">
-        <label>Saturación <span id="v-sat"></span></label><input type="range" id="d-sat" min="0" max="200" value="100">
-        <label>Brillo <span id="v-bri"></span></label><input type="range" id="d-bri" min="0" max="200" value="100">
-        <div class="fila" style="margin-top:12px">
-          <button class="boton principal" id="d-aplicar">Aplicar color</button>
-          <button class="boton" id="d-subir">Subir imagen…</button>
+    <section id="p-textures" style="display:none">
+      <div id="detail">
+        <h2 id="d-name"></h2>
+        <canvas id="d-canvas"></canvas>
+        <label>Hue <span id="v-hue"></span></label><input type="range" id="d-hue" min="-180" max="180" value="0">
+        <label>Saturation <span id="v-sat"></span></label><input type="range" id="d-sat" min="0" max="200" value="100">
+        <label>Brightness <span id="v-bri"></span></label><input type="range" id="d-bri" min="0" max="200" value="100">
+        <div class="row" style="margin-top:12px">
+          <button class="button primary" id="d-apply">Apply colour</button>
+          <button class="button" id="d-upload">Upload image…</button>
         </div>
-        <div class="fila" style="margin-top:6px">
-          <button class="boton" id="d-restaurar">Restaurar original</button>
-          <button class="boton" id="d-volver">Volver</button>
+        <div class="row" style="margin-top:6px">
+          <button class="button" id="d-restore">Restore original</button>
+          <button class="button" id="d-back">Back</button>
         </div>
-        <input type="file" id="d-archivo" accept="image/*" style="display:none">
+        <input type="file" id="d-file" accept="image/*" style="display:none">
         <p id="d-info" style="font-size:12px"></p>
       </div>
-      <div id="lista-tex">
-        <h2>Texturas</h2>
-        <p>Elige una para cambiarle el color o sustituirla por tu propia imagen. En verde, las ya cambiadas.</p>
-        <input type="text" id="buscar" placeholder="Buscar (ej. t006)">
-        <div id="rejilla" style="margin-top:10px"></div>
+      <div id="tex-list">
+        <h2>Textures</h2>
+        <p>Pick one to recolour it or replace it with your own image. Already changed ones are green.</p>
+        <input type="text" id="search" placeholder="Search (e.g. t006)">
+        <div id="grid" style="margin-top:10px"></div>
       </div>
     </section>
-    <section id="p-modelos" style="display:none">
-      <div id="mod-lista">
-        <h2>Modelos nuevos</h2>
-        <p data-t="ayuda.modelos">Haz tu modelo en Blender y expórtalo con <b>Archivo › Exportar › FBX</b>, con sus texturas en la misma carpeta.
-           Medidas: de una casilla a la siguiente hay unos 2,8 metros de Blender.</p>
-        <p style="font-size:12px" data-t="ayuda.modelos2">Sin esqueleto ni animaciones. En la carpeta <i>models\example</i> tienes un árbol para probar.</p>
-        <button class="boton principal" id="importar" style="width:100%">Importar modelo (.fbx)…</button>
-        <p id="importar-info" style="font-size:13px"></p>
-        <h3>Tus modelos</h3>
-        <div id="mis-modelos"></div>
-        <h3>Colocados en el tablero <span id="cuantos"></span></h3>
-        <div id="colocados"></div>
+    <section id="p-models" style="display:none">
+      <div id="model-list">
+        <h2>New models</h2>
+        <p data-t="help.models">Make your model in Blender and export it with <b>File › Export › FBX</b>, with its textures in the same folder. Scale: from one space to the next is about 2.8 Blender metres.</p>
+        <p style="font-size:12px" data-t="help.models2">No skeleton or animations. There is a tree to try in the <i>models\example</i> folder.</p>
+        <button class="button primary" id="import" style="width:100%">Import model (.fbx)…</button>
+        <p id="import-info" style="font-size:13px"></p>
+        <h3>Your models</h3>
+        <div id="my-models"></div>
+        <h3>Placed on the board <span id="placed-count"></span></h3>
+        <div id="placed"></div>
       </div>
-      <div id="mod-sel" style="display:none">
-        <h2 id="m-nombre"></h2>
-        <p style="font-size:12px">Arrastra el cuadrado amarillo seleccionado para moverlo.</p>
-        <div class="fila">
+      <div id="model-sel" style="display:none">
+        <h2 id="m-name"></h2>
+        <p style="font-size:12px">Drag the selected yellow square to move it.</p>
+        <div class="row">
           <div><label>X</label><input type="number" id="m-x" step="10"></div>
-          <div><label>Altura</label><input type="number" id="m-y" step="10"></div>
+          <div><label>Height</label><input type="number" id="m-y" step="10"></div>
           <div><label>Z</label><input type="number" id="m-z" step="10"></div>
         </div>
-        <label>Giro (grados) <span id="v-giro"></span></label><input type="range" id="m-giro" min="-180" max="180" step="5">
-        <label>Tamaño <span id="v-tam"></span></label><input type="range" id="m-tam" min="0.1" max="5" step="0.05">
-        <div class="fila" style="margin-top:14px">
-          <button class="boton" id="m-duplicar">Duplicar</button>
-          <button class="boton" id="m-borrar">Quitar</button>
-          <button class="boton" id="m-cerrar">Cerrar</button>
+        <label>Rotation (degrees) <span id="v-rotation"></span></label><input type="range" id="m-rotation" min="-180" max="180" step="5">
+        <label>Size <span id="v-scale"></span></label><input type="range" id="m-scale" min="0.1" max="5" step="0.05">
+        <div class="row" style="margin-top:14px">
+          <button class="button" id="m-duplicate">Duplicate</button>
+          <button class="button" id="m-remove">Remove</button>
+          <button class="button" id="m-close">Close</button>
         </div>
       </div>
     </section>
-    <section id="p-crear" style="display:none">
-      <h2>Crear e instalar el mod</h2>
-      <h3>Tu mod</h3>
-      <p style="font-size:13px">Así se verá tu mod en PartyLauncher.</p>
-      <label>Nombre</label><input type="text" id="mod-nombre" maxlength="60" placeholder="Mi mod del tablero">
-      <div class="fila">
-        <div><label>Autor</label><input type="text" id="mod-autor" maxlength="40"></div>
-        <div><label>Versión</label><input type="text" id="mod-version" maxlength="12" placeholder="1.0.0"></div>
+    <section id="p-build" style="display:none">
+      <h2>Build and install the mod</h2>
+      <h3>Your mod</h3>
+      <p style="font-size:13px">This is how your mod will show up in PartyLauncher.</p>
+      <label>Name</label><input type="text" id="mod-name" maxlength="60" placeholder="My board mod">
+      <div class="row">
+        <div><label>Author</label><input type="text" id="mod-author" maxlength="40"></div>
+        <div><label>Version</label><input type="text" id="mod-version" maxlength="12" placeholder="1.0.0"></div>
       </div>
-      <label>Descripción</label><input type="text" id="mod-descripcion" maxlength="200">
-      <p>Junta tus casillas, texturas y cambios de Blender, crea el mod y lo instala en PartyLauncher.</p>
-      <div class="aviso">Antes, cierra PartyLauncher. Se abrirá solo al terminar, con el mod instalado.</div>
-      <button class="boton principal" id="construir" style="width:100%;padding:12px">Crear e instalar</button>
-      <pre id="salida" style="display:none"></pre>
-      <h3>Modelo 3D</h3>
-      <p id="nota-blender"></p>
-      <h3>Tu disco de Wii Party</h3>
-      <p style="font-size:13px">El mod se fabrica a partir de tu propio disco (europeo, SUPP01): ni el editor ni el mod llevan archivos del juego.</p>
-      <div id="disco-actual" class="tarjeta-base"></div>
-      <button class="boton" id="disco-elegir" style="width:100%;margin-top:8px">💿 Cambiar disco…</button>
-      <h3>Mapa base</h3>
-      <p style="font-size:13px" data-t="ayuda.base">El mapa del que parte tu mod. Puede ser el original o uno ya modificado
-        (un <b>map.brres.lz</b> de otro mod, un <b>map.brres</b> o un disco <b>ISO/RVZ</b> modificado).
-        Tus cambios se hacen encima de él.</p>
-      <div id="base-actual" class="tarjeta-base"></div>
+      <label>Description</label><input type="text" id="mod-description" maxlength="200">
+      <p>Puts together your spaces, textures and Blender changes, builds the mod and installs it in PartyLauncher.</p>
+      <div class="notice">Close PartyLauncher first. It opens by itself when done, with the mod installed.</div>
+      <button class="button primary" id="build" style="width:100%;padding:12px">Build and install</button>
+      <pre id="output" style="display:none"></pre>
+      <h3>3D model</h3>
+      <p id="blender-note"></p>
+      <h3>Your Wii Party disc</h3>
+      <p style="font-size:13px">The mod is built from your own disc (European, SUPP01): neither the editor nor the mod contain game files.</p>
+      <div id="disc-current" class="card"></div>
+      <button class="button" id="disc-choose" style="width:100%;margin-top:8px">💿 Change disc…</button>
+      <h3>Base map</h3>
+      <p style="font-size:13px" data-t="help.base">The map your mod starts from. It can be the original or one that is already modified (a <b>map.brres.lz</b> from another mod, a <b>map.brres</b> or a modified <b>ISO/RVZ</b> disc). Your changes are made on top of it.</p>
+      <div id="base-current" class="card"></div>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="boton" id="base-elegir" style="flex:1">📂 Elegir mapa modificado…</button>
-        <button class="boton" id="base-quitar" style="display:none">Volver al original</button>
+        <button class="button" id="base-choose" style="flex:1">📂 Choose a modified map…</button>
+        <button class="button" id="base-remove" style="display:none">Back to the original</button>
       </div>
-      <div id="base-problemas" class="aviso" style="display:none"></div>
+      <div id="base-problems" class="notice" style="display:none"></div>
     </section>
   </aside>
-  <div id="vista">
-    <canvas id="lienzo"></canvas>
-    <div id="etiqueta"></div>
-    <div id="ayuda3d">Botón izquierdo: girar · Derecho: desplazar · Rueda: zoom · Clic en una casilla: seleccionar</div>
+  <div id="view">
+    <canvas id="canvas"></canvas>
+    <div id="tooltip"></div>
+    <div id="help3d">Left button: rotate · Right: pan · Wheel: zoom · Click a space: select</div>
   </div>
 </main>
 </div>
@@ -262,17 +259,19 @@
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const COLORES = {0:[.35,.6,1], 1:[.3,.85,.45], 2:[1,.35,.35], 3:[1,.6,.15], 4:[.7,.4,1], 5:[.65,.45,.25],
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const COLOURS = {0:[.35,.6,1], 1:[.3,.85,.45], 2:[1,.35,.35], 3:[1,.6,.15], 4:[.7,.4,1], 5:[.65,.45,.25],
                  6:[.3,.9,.95], 7:[.15,.15,.15], 8:[1,.45,.8], 9:[.6,.6,.6], 10:[.6,.6,.6], 11:[.9,.3,0]};
-let E = null, casillas = {}, proyecto = {casillas:{}, conexiones:{}}, seleccion = null, eligiendo = null, version = Date.now();
+// S = the last /api/state answer; spaces = name -> space of the board; project = project.json being edited
+let S = null, spaces = {}, project = {spaces:{}, links:{}}, selected = null, choosingLink = null, version = Date.now();
 
-// ---------- matrices (columnas) ----------
+// ---------- matrices (column major) ----------
 const M = {
   persp(f, a, n, l) { const t = 1 / Math.tan(f / 2); return [t/a,0,0,0, 0,t,0,0, 0,0,(l+n)/(n-l),-1, 0,0,2*l*n/(n-l),0]; },
   mul(a, b) { const r = new Array(16).fill(0); for (let i=0;i<4;i++) for (let j=0;j<4;j++) for (let k=0;k<4;k++) r[j*4+i] += a[k*4+i]*b[j*4+k]; return r; },
-  mirar(o, d, u) { const z = norm(sub(o, d)), x = norm(cruz(u, z)), y = cruz(z, x);
-    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -punto(x,o),-punto(y,o),-punto(z,o),1]; },
-  inv(m) { // inversa general 4x4
+  lookAt(o, d, u) { const z = norm(sub(o, d)), x = norm(cross(u, z)), y = cross(z, x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,o),-dot(y,o),-dot(z,o),1]; },
+  inv(m) { // general 4x4 inverse
     const r = new Array(16), [a00,a01,a02,a03,a10,a11,a12,a13,a20,a21,a22,a23,a30,a31,a32,a33] = m;
     const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,
           b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
@@ -283,13 +282,13 @@ const M = {
     r[12]=(a11*b07-a10*b09-a12*b06)*d; r[13]=(a00*b09-a01*b07+a02*b06)*d; r[14]=(a31*b01-a30*b03-a32*b00)*d; r[15]=(a20*b03-a21*b01+a22*b00)*d;
     return r; },
 };
-const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]], punto = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const cruz = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]], dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v/l); };
 
 // ---------- WebGL ----------
-const lienzo = $("#lienzo"), gl = lienzo.getContext("webgl2", {antialias:true});
-function programa(vs, fs) {
+const canvas = $("#canvas"), gl = canvas.getContext("webgl2", {antialias:true});
+function program(vs, fs) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
     const sh = gl.createShader(t); gl.shaderSource(sh, "#version 300 es\nprecision highp float;\n" + s); gl.compileShader(sh);
@@ -298,843 +297,834 @@ function programa(vs, fs) {
   }
   gl.linkProgram(p); return p;
 }
-const progTex = programa(
+const progTex = program(
   "in vec3 p; in vec2 t; uniform mat4 m; uniform mat4 o; out vec2 vt; out float h; void main(){ vt=t; vec4 w=o*vec4(p,1); h=w.y; gl_Position=m*w; }",
   "in vec2 vt; in float h; uniform sampler2D s; out vec4 c; void main(){ vec4 k=texture(s,vt); if(k.a<0.45) discard; c=vec4(k.rgb*(0.82+0.18*clamp(h/1500.0,0.0,1.0)),1); }");
-const progCol = programa(
-  "in vec3 p; in vec4 col; uniform mat4 m; uniform float tam; out vec4 vc; void main(){ vc=col; gl_Position=m*vec4(p,1); gl_PointSize=tam*col.a; }",
-  "in vec4 vc; uniform bool redondo; out vec4 c; void main(){ if(redondo){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5) discard; c=vec4(vc.rgb*(r>0.38?0.25:1.0),1); } else c=vec4(vc.rgb,1); }");
-const progCas = programa( // casillas: el dibujo de su tipo
+const progCol = program(
+  "in vec3 p; in vec4 col; uniform mat4 m; uniform float size; out vec4 vc; void main(){ vc=col; gl_Position=m*vec4(p,1); gl_PointSize=size*col.a; }",
+  "in vec4 vc; uniform bool round; out vec4 c; void main(){ if(round){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5) discard; c=vec4(vc.rgb*(r>0.38?0.25:1.0),1); } else c=vec4(vc.rgb,1); }");
+const progSpace = program( // spaces: the picture of their type
   "in vec3 p; in vec2 t; uniform mat4 m; uniform mat4 o; out vec2 vt; void main(){ vt=t; gl_Position=m*o*vec4(p,1); }",
-  "in vec2 vt; uniform sampler2D s; uniform vec3 tinte; uniform float mezcla; out vec4 c; void main(){ c=vec4(mix(texture(s,vt).rgb,tinte,mezcla),1); }");
-const texturasGL = {}, grupos = [];
-function cargarTextura(nombre, src) {
+  "in vec2 vt; uniform sampler2D s; uniform vec3 tint; uniform float amount; out vec4 c; void main(){ c=vec4(mix(texture(s,vt).rgb,tint,amount),1); }");
+const glTextures = {}, groups = [];
+function loadTexture(name, src) {
   const img = new Image();
   img.onload = () => {
-    const t = texturasGL[nombre] || gl.createTexture();
+    const t = glTextures[name] || gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    texturasGL[nombre] = t; pintar();
+    glTextures[name] = t; redraw();
   };
-  img.src = src || `/tex/${nombre}.png?v=${version}`;
+  img.src = src || `/tex/${name}.png?v=${version}`;
 }
-function buffer(datos) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.DYNAMIC_DRAW); return b; }
-function atributo(prog, nombre, buf, n) { const l = gl.getAttribLocation(prog, nombre); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); }
+function buffer(data) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW); return b; }
+function attribute(prog, name, buf, n) { const l = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); }
 
-// ---------- camara ----------
-const cam = {objetivo:[-1500, 300, 500], giro:0.6, inclinacion:0.9, distancia:11000};
-let matriz = null;
-function camaraPos() {
-  return [cam.objetivo[0] + cam.distancia*Math.cos(cam.inclinacion)*Math.sin(cam.giro),
-          cam.objetivo[1] + cam.distancia*Math.sin(cam.inclinacion),
-          cam.objetivo[2] + cam.distancia*Math.cos(cam.inclinacion)*Math.cos(cam.giro)];
+// ---------- camera ----------
+const cam = {target:[-1500, 300, 500], yaw:0.6, pitch:0.9, distance:11000};
+let matrix = null;
+function cameraPos() {
+  return [cam.target[0] + cam.distance*Math.cos(cam.pitch)*Math.sin(cam.yaw),
+          cam.target[1] + cam.distance*Math.sin(cam.pitch),
+          cam.target[2] + cam.distance*Math.cos(cam.pitch)*Math.cos(cam.yaw)];
 }
-function pintar() {
-  if (pintar.pend) return; pintar.pend = true;
-  requestAnimationFrame(() => { pintar.pend = false; dibujar(); });
+function redraw() {
+  if (redraw.pending) return; redraw.pending = true;
+  requestAnimationFrame(() => { redraw.pending = false; draw(); });
 }
-function dibujar() {
-  const w = lienzo.clientWidth * devicePixelRatio, h = lienzo.clientHeight * devicePixelRatio;
-  if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+function draw() {
+  const w = canvas.clientWidth * devicePixelRatio, h = canvas.clientHeight * devicePixelRatio;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   gl.viewport(0, 0, w, h);
   gl.clearColor(.47, .7, .9, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-  matriz = M.mul(M.persp(0.9, w/h, 30, 80000), M.mirar(camaraPos(), cam.objetivo, [0,1,0]));
-  gl.useProgram(progTex); gl.uniformMatrix4fv(gl.getUniformLocation(progTex, "m"), false, matriz);
+  matrix = M.mul(M.persp(0.9, w/h, 30, 80000), M.lookAt(cameraPos(), cam.target, [0,1,0]));
+  gl.useProgram(progTex); gl.uniformMatrix4fv(gl.getUniformLocation(progTex, "m"), false, matrix);
   const uo = gl.getUniformLocation(progTex, "o");
   gl.uniformMatrix4fv(uo, false, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-  const pintarGrupos = (lista, prefijo) => {
-    for (const g of lista) {
-      if (!texturasGL[prefijo + g.tex]) continue;
-      gl.bindTexture(gl.TEXTURE_2D, texturasGL[prefijo + g.tex]);
-      atributo(progTex, "p", g.bp, 3); atributo(progTex, "t", g.bt, 2);
+  const drawGroups = (list, prefix) => {
+    for (const g of list) {
+      if (!glTextures[prefix + g.tex]) continue;
+      gl.bindTexture(gl.TEXTURE_2D, glTextures[prefix + g.tex]);
+      attribute(progTex, "p", g.bp, 3); attribute(progTex, "t", g.bt, 2);
       gl.drawArrays(gl.TRIANGLES, 0, g.n);
     }
   };
-  pintarGrupos(grupos, "");
-  for (const c of proyecto.colocados || []) {
-    const mg = modelosGL[c.modelo]; if (!mg) continue;
-    const a = (c.giro || 0) * Math.PI / 180, s = c.escala || 1, co = Math.cos(a) * s, si = Math.sin(a) * s;
+  drawGroups(groups, "");
+  for (const c of project.placed || []) {
+    const mg = glModels[c.model]; if (!mg) continue;
+    const a = (c.rotation || 0) * Math.PI / 180, s = c.scale || 1, co = Math.cos(a) * s, si = Math.sin(a) * s;
     gl.uniformMatrix4fv(uo, false, [co,0,-si,0, 0,s,0,0, si,0,co,0, c.pos[0],c.pos[1],c.pos[2],1]);
-    pintarGrupos(mg, c.modelo + ":");
+    drawGroups(mg, c.model + ":");
   }
-  dibujarFormas();
-  dibujarCasillas();
+  drawShapes();
+  drawSpaces();
 }
-// --- Casillas como en el juego: su forma y el dibujo de su tipo ---
-let formas = {};
-const TEX_TIPO = {0: 500, 2: 504, 3: 505, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
-function texturaTipo(c, a) {
-  if (a.tipo === 1) return {4: 501, 5: 502, 6: 503}[a.valor] || 501;
-  if (a.tipo === 4) {
-    const ev = c.eventos.join(" ");
+// --- Spaces like in the game: their shape and the picture of their type ---
+let shapes = {};
+const TYPE_TEX = {0: 500, 2: 504, 3: 505, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
+function typeTexture(c, a) {
+  if (a.type === 1) return {4: 501, 5: 502, 6: 503}[a.value] || 501;
+  if (a.type === 4) {
+    const ev = c.events.join(" ");
     return ev.includes("iwao_blue") ? 508 : ev.includes("iwao_red") ? 509 : ev.includes("volcano") ? 507 : 514;
   }
-  return TEX_TIPO[a.tipo] ?? 500;
+  return TYPE_TEX[a.type] ?? 500;
 }
-async function cargarFormas() {
-  const datos = await (await fetch("/api/casillas3d")).json();
-  for (const f of Object.values(formas)) { gl.deleteBuffer(f.bp); gl.deleteBuffer(f.bt); }
-  formas = {};
-  for (const [n, d] of Object.entries(datos)) formas[n] = {giro: d.giro, n: d.pos.length/3, bp: buffer(d.pos), bt: buffer(d.uv)};
-  for (let i = 500; i <= 514; i++) if (!(`casilla:${i}` in texturasGL)) { texturasGL[`casilla:${i}`] = null; cargarTextura(`casilla:${i}`, `/tex-casilla/mr001_t${i}.png`); }
-  pintar();
+async function loadShapes() {
+  const data = await (await fetch("/api/space-shapes")).json();
+  for (const f of Object.values(shapes)) { gl.deleteBuffer(f.bp); gl.deleteBuffer(f.bt); }
+  shapes = {};
+  for (const [n, d] of Object.entries(data)) shapes[n] = {rotation: d.rotation, n: d.pos.length/3, bp: buffer(d.pos), bt: buffer(d.uv)};
+  for (let i = 500; i <= 514; i++) if (!(`space:${i}` in glTextures)) { glTextures[`space:${i}`] = null; loadTexture(`space:${i}`, `/tex-space/mr001_t${i}.png`); }
+  redraw();
 }
-function dibujarFormas() {
-  if (!texturasGL["casilla:500"]) return;
-  gl.useProgram(progCas); gl.uniformMatrix4fv(gl.getUniformLocation(progCas, "m"), false, matriz);
-  const uo = gl.getUniformLocation(progCas, "o"), ut = gl.getUniformLocation(progCas, "tinte"), um = gl.getUniformLocation(progCas, "mezcla");
+function drawShapes() {
+  if (!glTextures["space:500"]) return;
+  gl.useProgram(progSpace); gl.uniformMatrix4fv(gl.getUniformLocation(progSpace, "m"), false, matrix);
+  const uo = gl.getUniformLocation(progSpace, "o"), ut = gl.getUniformLocation(progSpace, "tint"), um = gl.getUniformLocation(progSpace, "amount");
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -8);
   const t = performance.now() / 1000;
-  for (const c of Object.values(casillas)) {
-    const f = formas[c.nombre]; if (!f || !visible(c)) continue;
-    const a = actual(c), tex = texturasGL[`casilla:${texturaTipo(c, a)}`]; if (!tex) continue;
-    const g = f.giro, sel = c.nombre === seleccion;
+  for (const c of Object.values(spaces)) {
+    const f = shapes[c.name]; if (!f || !visible(c)) continue;
+    const a = current(c), tex = glTextures[`space:${typeTexture(c, a)}`]; if (!tex) continue;
+    const g = f.rotation, sel = c.name === selected;
     gl.uniformMatrix4fv(uo, false, [g[0],g[3],g[6],0, g[1],g[4],g[7],0, g[2],g[5],g[8],0, a.pos[0],a.pos[1] + 3,a.pos[2],1]);
     gl.uniform3f(ut, 1, 0.95, 0.2); gl.uniform1f(um, sel ? 0.25 + 0.15 * Math.sin(t * 5) : 0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    atributo(progCas, "p", f.bp, 3); atributo(progCas, "t", f.bt, 2);
+    attribute(progSpace, "p", f.bp, 3); attribute(progSpace, "t", f.bt, 2);
     gl.drawArrays(gl.TRIANGLES, 0, f.n);
   }
   gl.disable(gl.POLYGON_OFFSET_FILL);
-  if (seleccion && formas[seleccion]) pintar(); // la seleccionada parpadea
+  if (selected && shapes[selected]) redraw(); // the selected one blinks
 }
 function visible(c) {
-  if (c.zona === "cueva" && !$("#ver-cueva").checked) return false;
-  if (c.tipo === 10 && !$("#ver-camino").checked && c.nombre !== seleccion) return false;
+  if (c.zone === "cave" && !$("#show-cave").checked) return false;
+  if (c.type === 10 && !$("#show-path").checked && c.name !== selected) return false;
   return true;
 }
-const actual = c => ({ tipo: proyecto.casillas[c.nombre]?.tipo ?? c.tipo, valor: proyecto.casillas[c.nombre]?.valor ?? c.valor,
-                       pos: proyecto.casillas[c.nombre]?.pos ?? c.pos });
-const destino = k => proyecto.conexiones[k.nombre] ?? k.destino;
-function dibujarCasillas() {
-  const pos = [], col = [], lin = [], lcol = [];
-  for (const c of Object.values(casillas)) {
+// a space as it is now: the board's values with the project's changes on top
+const current = c => ({ type: project.spaces[c.name]?.type ?? c.type, value: project.spaces[c.name]?.value ?? c.value,
+                        pos: project.spaces[c.name]?.pos ?? c.pos });
+const target = k => project.links[k.name] ?? k.target;
+function drawSpaces() {
+  const pos = [], col = [], lines = [], lcol = [];
+  for (const c of Object.values(spaces)) {
     if (!visible(c)) continue;
-    const a = actual(c), color = COLORES[a.tipo] || [1,1,1], sel = c.nombre === seleccion;
-    if (!formas[c.nombre] || !texturasGL["casilla:500"] || sel) {
+    const a = current(c), colour = COLOURS[a.type] || [1,1,1], sel = c.name === selected;
+    if (!shapes[c.name] || !glTextures["space:500"] || sel) {
       pos.push(a.pos[0], a.pos[1] + 40, a.pos[2]);
-      col.push(...(sel ? [1,1,0] : color), c.tipo === 10 ? 0.55 : sel ? (formas[c.nombre] ? 0.7 : 1.5) : 1);
+      col.push(...(sel ? [1,1,0] : colour), c.type === 10 ? 0.55 : sel ? (shapes[c.name] ? 0.7 : 1.5) : 1);
     }
-    for (const k of c.conexiones) {
-      const d = casillas[destino(k)]; if (!d) continue;
-      const b = actual(d).pos, cambiado = proyecto.conexiones[k.nombre] !== undefined;
-      const lc = cambiado ? [1,.85,0] : [1,1,1];
-      lin.push(a.pos[0], a.pos[1] + 40, a.pos[2], b[0], b[1] + 40, b[2]); lcol.push(...lc, 1, ...lc, 1);
+    for (const k of c.links) {
+      const d = spaces[target(k)]; if (!d) continue;
+      const b = current(d).pos, changed = project.links[k.name] !== undefined;
+      const lc = changed ? [1,.85,0] : [1,1,1];
+      lines.push(a.pos[0], a.pos[1] + 40, a.pos[2], b[0], b[1] + 40, b[2]); lcol.push(...lc, 1, ...lc, 1);
     }
   }
-  gl.useProgram(progCol); gl.uniformMatrix4fv(gl.getUniformLocation(progCol, "m"), false, matriz);
+  gl.useProgram(progCol); gl.uniformMatrix4fv(gl.getUniformLocation(progCol, "m"), false, matrix);
   gl.disable(gl.DEPTH_TEST);
-  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 0);
-  atributo(progCol, "p", buffer(lin), 3); atributo(progCol, "col", buffer(lcol), 4); gl.drawArrays(gl.LINES, 0, lin.length/3);
-  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 1);
-  gl.uniform1f(gl.getUniformLocation(progCol, "tam"), 16 * devicePixelRatio);
-  atributo(progCol, "p", buffer(pos), 3); atributo(progCol, "col", buffer(col), 4); gl.drawArrays(gl.POINTS, 0, pos.length/3);
-  dibujarLianas();
-  if (pestana !== "modelos" || !(proyecto.colocados || []).length) return;
+  gl.uniform1i(gl.getUniformLocation(progCol, "round"), 0);
+  attribute(progCol, "p", buffer(lines), 3); attribute(progCol, "col", buffer(lcol), 4); gl.drawArrays(gl.LINES, 0, lines.length/3);
+  gl.uniform1i(gl.getUniformLocation(progCol, "round"), 1);
+  gl.uniform1f(gl.getUniformLocation(progCol, "size"), 16 * devicePixelRatio);
+  attribute(progCol, "p", buffer(pos), 3); attribute(progCol, "col", buffer(col), 4); gl.drawArrays(gl.POINTS, 0, pos.length/3);
+  drawChallenges();
+  if (tab !== "models" || !(project.placed || []).length) return;
   const mp = [], mc = [];
-  proyecto.colocados.forEach((c, i) => { mp.push(c.pos[0], c.pos[1], c.pos[2]); mc.push(...(i === modSel ? [1,1,1] : [1,.85,0]), i === modSel ? 1.2 : 0.9); });
-  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 0);
-  atributo(progCol, "p", buffer(mp), 3); atributo(progCol, "col", buffer(mc), 4); gl.drawArrays(gl.POINTS, 0, mp.length/3);
+  project.placed.forEach((c, i) => { mp.push(c.pos[0], c.pos[1], c.pos[2]); mc.push(...(i === modelSel ? [1,1,1] : [1,.85,0]), i === modelSel ? 1.2 : 0.9); });
+  gl.uniform1i(gl.getUniformLocation(progCol, "round"), 0);
+  attribute(progCol, "p", buffer(mp), 3); attribute(progCol, "col", buffer(mc), 4); gl.drawArrays(gl.POINTS, 0, mp.length/3);
 }
-// --- Lianas extra (el reto de tarzan1 en otra casilla) ---
-const VERDE = [0.2, 1, 0.35], NARANJA = [1, 0.5, 0.1];
-function precipicioEn(n) { return (proyecto.precipicios || []).find(l => l.casilla === n); }
-function puenteEn(n) { return (proyecto.puentes || []).find(l => l.casilla === n); }
-const retoEn = n => lianaEn(n) || precipicioEn(n) || puenteEn(n);
-function geoPuente(n) { // como eventos.puente(): recto hacia la siguiente casilla, tan largo como el original
-  const sig = siguientesDe(n)[0]; if (!sig || !casillas[sig]) return null;
-  const a = actual(casillas[n]).pos, b = actual(casillas[sig]).pos;
+// --- Extra challenges: vines (tarzan1), cliffs (cliff1) and rope bridges (bridge1) on other spaces ---
+const GREEN = [0.2, 1, 0.35], ORANGE = [1, 0.5, 0.1];
+const vineOn = n => (project.vines || []).find(l => l.space === n);
+const cliffOn = n => (project.cliffs || []).find(l => l.space === n);
+const bridgeOn = n => (project.bridges || []).find(l => l.space === n);
+const challengeOn = n => vineOn(n) || cliffOn(n) || bridgeOn(n);
+function bridgeGeometry(n) { // like events.bridge(): straight towards the next space, as long as the original
+  const nxt = nextOf(n)[0]; if (!nxt || !spaces[nxt]) return null;
+  const a = current(spaces[n]).pos, b = current(spaces[nxt]).pos;
   let dx = b[0] - a[0], dz = b[2] - a[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-  const P = E.puente, y = a[1], ini = [a[0] + dx*P.antes, y, a[2] + dz*P.antes];
-  const fin = [ini[0] + dx*P.vano, y, ini[2] + dz*P.vano];
-  return {ini, fin, otra: [fin[0] + dx*P.despues, y, fin[2] + dz*P.despues], sig, dx, dz};
+  const B = S.bridge, y = a[1], start = [a[0] + dx*B.before, y, a[2] + dz*B.before];
+  const end = [start[0] + dx*B.span, y, start[2] + dz*B.span];
+  return {start, end, other: [end[0] + dx*B.after, y, end[2] + dz*B.after], next: nxt, dx, dz};
 }
-function lianaEn(n) { return (proyecto.lianas || []).find(l => l.casilla === n); }
-function posLiana(n) { // como events.py: por el camino, E.liana.distancia por delante y E.liana.altura por encima
-  let p = actual(casillas[n]).pos, actualN = n, falta = E.liana.distancia;
+function vinePosition(n) { // like events.py: along the path, S.vine.distance ahead and S.vine.height above
+  let p = current(spaces[n]).pos, at = n, left = S.vine.distance;
   for (let i = 0; i < 200; i++) {
-    const s = siguientesDe(actualN)[0]; if (!s || !casillas[s]) break;
-    const q = actual(casillas[s]).pos, d = Math.hypot(q[0]-p[0], q[1]-p[1], q[2]-p[2]);
-    if (d >= falta) { const t = falta / d; p = p.map((v, k) => v + (q[k] - v) * t); break; }
-    falta -= d; p = q; actualN = s;
+    const s = nextOf(at)[0]; if (!s || !spaces[s]) break;
+    const q = current(spaces[s]).pos, d = Math.hypot(q[0]-p[0], q[1]-p[1], q[2]-p[2]);
+    if (d >= left) { const t = left / d; p = p.map((v, k) => v + (q[k] - v) * t); break; }
+    left -= d; p = q; at = s;
   }
-  return [p[0], p[1] + E.liana.altura, p[2]];
+  return [p[0], p[1] + S.vine.height, p[2]];
 }
-function caminoDelante(n, pasos = E.liana.pasos) { // casillas normales seguidas delante
+function freeAhead(n, steps = S.vine.steps) { // normal spaces in a row ahead
   let s = n;
-  for (let k = 0; k < pasos; k++) {
-    const sig = siguientesDe(s); s = sig[0];
-    if (!s || !casillas[s] || casillas[s].tipo === 9 || casillas[s].tipo === 10 || sig.length !== 1) return {cuantas: k, para: s};
+  for (let k = 0; k < steps; k++) {
+    const following = nextOf(s); s = following[0];
+    if (!s || !spaces[s] || spaces[s].type === 9 || spaces[s].type === 10 || following.length !== 1) return {count: k, stop: s};
   }
-  return {cuantas: pasos, para: null};
+  return {count: steps, stop: null};
 }
-function dibujarLianas() {
-  const lin = [], lc = [], pts = [], pc = [];
-  for (const l of proyecto.lianas || []) {
-    const c = casillas[l.casilla]; if (!c || !visible(c)) continue;
-    const a = actual(c).pos, v = posLiana(l.casilla), sel = l.casilla === seleccion;
-    const col = sel ? [1, 1, 0.4] : VERDE;
-    lin.push(v[0], v[1], v[2], v[0], v[1] - E.liana.altura + 60, v[2]); lc.push(...col, 1, ...col, 1); // la cuerda
-    lin.push(a[0], a[1] + 40, a[2], v[0], v[1] - E.liana.altura + 60, v[2]); lc.push(...col, .5, ...col, .5); // de la casilla a la cuerda
+function drawChallenges() {
+  const lines = [], lc = [], pts = [], pc = [];
+  for (const l of project.vines || []) {
+    const c = spaces[l.space]; if (!c || !visible(c)) continue;
+    const a = current(c).pos, v = vinePosition(l.space), sel = l.space === selected;
+    const col = sel ? [1, 1, 0.4] : GREEN;
+    lines.push(v[0], v[1], v[2], v[0], v[1] - S.vine.height + 60, v[2]); lc.push(...col, 1, ...col, 1); // the rope
+    lines.push(a[0], a[1] + 40, a[2], v[0], v[1] - S.vine.height + 60, v[2]); lc.push(...col, .5, ...col, .5); // from the space to the rope
     pts.push(...v); pc.push(...col, 1.3);
   }
-  for (const l of proyecto.precipicios || []) { // precipicio: un pico naranja sobre la casilla
-    const c = casillas[l.casilla]; if (!c || !visible(c)) continue;
-    const a = actual(c).pos, sel = l.casilla === seleccion, col = sel ? [1, 1, 0.4] : NARANJA;
-    const pico = [a[0], a[1] + 260, a[2]];
+  for (const l of project.cliffs || []) { // cliff: an orange peak over the space
+    const c = spaces[l.space]; if (!c || !visible(c)) continue;
+    const a = current(c).pos, sel = l.space === selected, col = sel ? [1, 1, 0.4] : ORANGE;
+    const peak = [a[0], a[1] + 260, a[2]];
     for (const [dx, dz] of [[90, 0], [-90, 0], [0, 90], [0, -90]]) {
-      lin.push(a[0] + dx, a[1] + 40, a[2] + dz, ...pico); lc.push(...col, 1, ...col, 1);
+      lines.push(a[0] + dx, a[1] + 40, a[2] + dz, ...peak); lc.push(...col, 1, ...col, 1);
     }
-    pts.push(...pico); pc.push(...col, 1.3);
+    pts.push(...peak); pc.push(...col, 1.3);
   }
-  for (const l of proyecto.puentes || []) { // puente: cuerdas y tablas marrones, con su curva
-    const c = casillas[l.casilla]; if (!c || !visible(c)) continue;
-    const g = geoPuente(l.casilla); if (!g) continue;
-    const sel = l.casilla === seleccion, col = sel ? [1, 1, 0.4] : [0.62, 0.38, 0.18];
-    const px = -g.dz * 70, pz = g.dx * 70, N = Math.round(E.puente.vano / 80);
-    const punto = t => [g.ini[0] + (g.fin[0]-g.ini[0])*t, g.ini[1] + 30 - 120*4*t*(1-t), g.ini[2] + (g.fin[2]-g.ini[2])*t];
+  for (const l of project.bridges || []) { // bridge: brown ropes and planks, with their sag
+    const c = spaces[l.space]; if (!c || !visible(c)) continue;
+    const g = bridgeGeometry(l.space); if (!g) continue;
+    const sel = l.space === selected, col = sel ? [1, 1, 0.4] : [0.62, 0.38, 0.18];
+    const px = -g.dz * 70, pz = g.dx * 70, N = Math.round(S.bridge.span / 80);
+    const at = t => [g.start[0] + (g.end[0]-g.start[0])*t, g.start[1] + 30 - 120*4*t*(1-t), g.start[2] + (g.end[2]-g.start[2])*t];
     for (let i = 0; i <= N; i++) {
-      const q = punto(i / N);
-      lin.push(q[0] - px, q[1], q[2] - pz, q[0] + px, q[1], q[2] + pz); lc.push(...col, 1, ...col, 1); // tabla
+      const q = at(i / N);
+      lines.push(q[0] - px, q[1], q[2] - pz, q[0] + px, q[1], q[2] + pz); lc.push(...col, 1, ...col, 1); // plank
       if (i < N) {
-        const r = punto((i + 1) / N);
-        for (const s of [-1, 1]) { lin.push(q[0] + s*px, q[1] + 60, q[2] + s*pz, r[0] + s*px, r[1] + 60, r[2] + s*pz); lc.push(...col, 1, ...col, 1); }
+        const r = at((i + 1) / N);
+        for (const s of [-1, 1]) { lines.push(q[0] + s*px, q[1] + 60, q[2] + s*pz, r[0] + s*px, r[1] + 60, r[2] + s*pz); lc.push(...col, 1, ...col, 1); }
       }
     }
-    const a = actual(c).pos;
-    lin.push(a[0], a[1] + 40, a[2], g.ini[0], g.ini[1] + 30, g.ini[2]); lc.push(...col, .5, ...col, .5);
+    const a = current(c).pos;
+    lines.push(a[0], a[1] + 40, a[2], g.start[0], g.start[1] + 30, g.start[2]); lc.push(...col, .5, ...col, .5);
   }
-  if (!lin.length) return;
-  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 0);
-  atributo(progCol, "p", buffer(lin), 3); atributo(progCol, "col", buffer(lc), 4); gl.drawArrays(gl.LINES, 0, lin.length/3);
-  gl.uniform1i(gl.getUniformLocation(progCol, "redondo"), 1);
-  atributo(progCol, "p", buffer(pts), 3); atributo(progCol, "col", buffer(pc), 4); gl.drawArrays(gl.POINTS, 0, pts.length/3);
+  if (!lines.length) return;
+  gl.uniform1i(gl.getUniformLocation(progCol, "round"), 0);
+  attribute(progCol, "p", buffer(lines), 3); attribute(progCol, "col", buffer(lc), 4); gl.drawArrays(gl.LINES, 0, lines.length/3);
+  gl.uniform1i(gl.getUniformLocation(progCol, "round"), 1);
+  attribute(progCol, "p", buffer(pts), 3); attribute(progCol, "col", buffer(pc), 4); gl.drawArrays(gl.POINTS, 0, pts.length/3);
 }
-function mostrarLiana(c) {
-  const aqui = lianaEn(c.nombre), usadas = (proyecto.lianas || []).length;
-  const puede = c.zona === "isla" && !c.eventos.length && !precipicioEn(c.nombre) && !puenteEn(c.nombre);
-  $("#s-liana-poner").style.display = puede && !aqui ? "" : "none";
-  $("#s-liana-quitar").style.display = aqui ? "" : "none";
-  $("#s-liana-poner").disabled = usadas >= E.liana.maximo;
-  let texto;
-  if (aqui) texto = tr("Aquí hay una liana extra (la cuerda verde del mapa): al pasar o caer en esta casilla, el jugador tira un dado y la liana lo lleva ese número de casillas hacia delante. El árbol sale junto a la cuerda.");
-  else if (!puede) texto = c.zona !== "isla" ? tr("En la cueva no se pueden poner lianas.") :
-    precipicioEn(c.nombre) || puenteEn(c.nombre) ? "" : tr("Esta casilla ya tiene un evento del juego: elige otra para la liana.");
-  else texto = tr("Pon aquí el reto de la liana (como el de tarzan1). Lianas extra: {n} de {max}", {n: usadas, max: E.liana.maximo}) +
-    (usadas >= E.liana.maximo ? tr(" (ya están todas: quita una para poner otra).") : ".");
-  if (aqui || puede) {
-    const d = caminoDelante(c.nombre);
-    if (d.cuantas < E.liana.pasos) texto += " " + tr("⚠ Delante solo hay {n} casillas normales seguidas: con un dado alto el jugador acabaría en {fin}. Mejor elige una casilla con al menos {pasos} normales delante.",
-      {n: d.cuantas, pasos: E.liana.pasos, fin: d.para ? d.para + (casillas[d.para]?.tipo === 10 ? tr(" (un punto gris)") : tr(" (un cruce)")) : tr("el final")});
+function showVine(c) {
+  const here = vineOn(c.name), used = (project.vines || []).length;
+  const allowed = c.zone === "island" && !c.events.length && !cliffOn(c.name) && !bridgeOn(c.name);
+  $("#s-vine-add").style.display = allowed && !here ? "" : "none";
+  $("#s-vine-remove").style.display = here ? "" : "none";
+  $("#s-vine-add").disabled = used >= S.vine.max;
+  let text;
+  if (here) text = tr("There is an extra vine here (the green rope on the map): when passing or landing on this space, the player rolls a die and the vine carries them that many spaces forward. The tree appears next to the rope.");
+  else if (!allowed) text = c.zone !== "island" ? tr("Vines can't go in the cave.") :
+    cliffOn(c.name) || bridgeOn(c.name) ? "" : tr("This space already has a game event: pick another one for the vine.");
+  else text = tr("Put the vine challenge here (like tarzan1). Extra vines: {n} of {max}", {n: used, max: S.vine.max}) +
+    (used >= S.vine.max ? tr(" (all used: remove one to add another).") : ".");
+  if (here || allowed) {
+    const d = freeAhead(c.name);
+    if (d.count < S.vine.steps) text += " " + tr("⚠ There are only {n} normal spaces in a row ahead: with a high roll the player would end up at {end}. Better pick a space with at least {steps} normal ones ahead.",
+      {n: d.count, steps: S.vine.steps, end: d.stop ? d.stop + (spaces[d.stop]?.type === 10 ? tr(" (a grey point)") : tr(" (a crossroads)")) : tr("the end")});
   }
-  $("#s-liana-info").textContent = texto;
-  mostrarPrecipicio(c);
+  $("#s-vine-info").textContent = text;
+  showCliff(c);
 }
-function mostrarPrecipicio(c) {
-  const aqui = precipicioEn(c.nombre), usados = (proyecto.precipicios || []).length;
-  const puede = c.zona === "isla" && !c.eventos.length && !lianaEn(c.nombre) && !puenteEn(c.nombre);
-  $("#s-prec-poner").style.display = puede && !aqui ? "" : "none";
-  $("#s-prec-quitar").style.display = aqui ? "" : "none";
-  $("#s-prec-poner").disabled = usados >= E.precipicio.maximo;
-  let texto = "";
-  if (aqui) texto = tr("Aquí hay un precipicio extra (el pico naranja del mapa): al pasar, el jugador tira el dado para cruzar el borde. Si falla, cae a la cueva del volcán.");
-  else if (puede) texto = tr("O pon aquí el reto del precipicio (como el de cliff1): si fallas la tirada, caes a la cueva del volcán. Precipicios extra: {n} de {max}.", {n: usados, max: E.precipicio.maximo});
-  if (aqui || puede) {
-    const d = caminoDelante(c.nombre, E.precipicio.pasos);
-    if (d.cuantas < E.precipicio.pasos) texto += " " + tr("⚠ Delante solo hay {n} casillas normales seguidas; mejor una casilla con {pasos}.", {n: d.cuantas, pasos: E.precipicio.pasos});
+function showCliff(c) {
+  const here = cliffOn(c.name), used = (project.cliffs || []).length;
+  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !bridgeOn(c.name);
+  $("#s-cliff-add").style.display = allowed && !here ? "" : "none";
+  $("#s-cliff-remove").style.display = here ? "" : "none";
+  $("#s-cliff-add").disabled = used >= S.cliff.max;
+  let text = "";
+  if (here) text = tr("There is an extra cliff here (the orange peak on the map): when passing, the player rolls to cross the edge. If they fail, they fall into the volcano cave.");
+  else if (allowed) text = tr("Or put the cliff challenge here (like cliff1): fail the roll and you fall into the volcano cave. Extra cliffs: {n} of {max}.", {n: used, max: S.cliff.max});
+  if (here || allowed) {
+    const d = freeAhead(c.name, S.cliff.steps);
+    if (d.count < S.cliff.steps) text += " " + tr("⚠ There are only {n} normal spaces in a row ahead; better a space with {steps}.", {n: d.count, steps: S.cliff.steps});
   }
-  $("#s-prec-info").textContent = texto;
-  mostrarPuente(c);
+  $("#s-cliff-info").textContent = text;
+  showBridge(c);
 }
-function mostrarPuente(c) {
-  const aqui = puenteEn(c.nombre), usados = (proyecto.puentes || []).length;
-  const sigs = siguientesDe(c.nombre), sig = sigs[0] && casillas[sigs[0]];
-  const puede = c.zona === "isla" && !c.eventos.length && !lianaEn(c.nombre) && !precipicioEn(c.nombre)
-    && sigs.length === 1 && sig && !sig.eventos.length;
-  $("#s-puente-poner").style.display = puede && !aqui ? "" : "none";
-  $("#s-puente-quitar").style.display = aqui ? "" : "none";
-  $("#s-puente-poner").disabled = usados >= E.puente.maximo;
-  let texto = "";
-  if (aqui) {
-    texto = tr("Aquí empieza un puente colgante (las tablas marrones): al pasar, el jugador lo cruza andando hasta {sig}.", {sig: sigs[0]});
-    const g = geoPuente(c.nombre);
-    if (g && Math.hypot(...[0, 2].map(k => g.otra[k] - actual(sig).pos[k])) > 80)
-      texto += " " + tr("⚠ {sig} ya no está al final del puente: quita el puente y vuelve a ponerlo para colocarla.", {sig: sigs[0]});
-  } else if (puede) texto = tr("O pon aquí un puente colgante (como el de bridge1) hacia {sig}: mide siempre lo mismo que el original ({largo} de largo), así que {sig} se moverá al otro lado. Va mejor sobre un punto gris del camino. Puentes extra: {n} de {max}.", {sig: sigs[0], largo: Math.round(E.puente.vano), n: usados, max: E.puente.maximo});
-  $("#s-puente-info").textContent = texto;
+function showBridge(c) {
+  const here = bridgeOn(c.name), used = (project.bridges || []).length;
+  const following = nextOf(c.name), nxt = following[0] && spaces[following[0]];
+  const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !cliffOn(c.name)
+    && following.length === 1 && nxt && !nxt.events.length;
+  $("#s-bridge-add").style.display = allowed && !here ? "" : "none";
+  $("#s-bridge-remove").style.display = here ? "" : "none";
+  $("#s-bridge-add").disabled = used >= S.bridge.max;
+  let text = "";
+  if (here) {
+    text = tr("A rope bridge starts here (the brown planks): when passing, the player walks across it to {next}.", {next: following[0]});
+    const g = bridgeGeometry(c.name);
+    if (g && Math.hypot(...[0, 2].map(k => g.other[k] - current(nxt).pos[k])) > 80)
+      text += " " + tr("⚠ {next} is no longer at the end of the bridge: remove the bridge and add it again to place it.", {next: following[0]});
+  } else if (allowed) text = tr("Or put a rope bridge here (like bridge1) towards {next}: it is always as long as the original ({length} long), so {next} will move to the other side. Works best on a grey path point. Extra bridges: {n} of {max}.", {next: following[0], length: Math.round(S.bridge.span), n: used, max: S.bridge.max});
+  $("#s-bridge-info").textContent = text;
 }
-$("#s-puente-poner").onclick = () => {
-  if (proyecto.puentes.length >= E.puente.maximo || retoEn(seleccion)) return;
-  const g = geoPuente(seleccion); if (!g) return;
-  proyecto.puentes.push({casilla: seleccion});
-  cambiar(g.sig, {pos: g.otra.map(v => Math.round(v * 10) / 10)});
+function changedChallenges() { showSelection(); saveSoon(); redraw(); }
+$("#s-bridge-add").onclick = () => {
+  if (project.bridges.length >= S.bridge.max || challengeOn(selected)) return;
+  const g = bridgeGeometry(selected); if (!g) return;
+  project.bridges.push({space: selected});
+  change(g.next, {pos: g.other.map(v => Math.round(v * 10) / 10)});
 };
-$("#s-puente-quitar").onclick = () => {
-  proyecto.puentes = proyecto.puentes.filter(l => l.casilla !== seleccion);
-  mostrarSeleccion(); guardarPronto(); pintar();
+$("#s-bridge-remove").onclick = () => { project.bridges = project.bridges.filter(l => l.space !== selected); changedChallenges(); };
+$("#s-cliff-add").onclick = () => {
+  if (project.cliffs.length >= S.cliff.max || cliffOn(selected) || vineOn(selected)) return;
+  project.cliffs.push({space: selected}); changedChallenges();
 };
-$("#s-prec-poner").onclick = () => {
-  if (proyecto.precipicios.length >= E.precipicio.maximo || precipicioEn(seleccion) || lianaEn(seleccion)) return;
-  proyecto.precipicios.push({casilla: seleccion});
-  mostrarSeleccion(); guardarPronto(); pintar();
+$("#s-cliff-remove").onclick = () => { project.cliffs = project.cliffs.filter(l => l.space !== selected); changedChallenges(); };
+$("#s-vine-add").onclick = () => {
+  if (project.vines.length >= S.vine.max || vineOn(selected)) return;
+  project.vines.push({space: selected}); changedChallenges();
 };
-$("#s-prec-quitar").onclick = () => {
-  proyecto.precipicios = proyecto.precipicios.filter(l => l.casilla !== seleccion);
-  mostrarSeleccion(); guardarPronto(); pintar();
-};
-$("#s-liana-poner").onclick = () => {
-  if (proyecto.lianas.length >= E.liana.maximo || lianaEn(seleccion)) return;
-  proyecto.lianas.push({casilla: seleccion});
-  mostrarSeleccion(); guardarPronto(); pintar();
-};
-$("#s-liana-quitar").onclick = () => {
-  proyecto.lianas = proyecto.lianas.filter(l => l.casilla !== seleccion);
-  mostrarSeleccion(); guardarPronto(); pintar();
-};
-function modeloEn(x, y) {
-  let mejor = null, dist = 14;
-  (proyecto.colocados || []).forEach((c, i) => {
-    const s = aPantalla(c.pos); if (!s) return;
-    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; mejor = i; }
+$("#s-vine-remove").onclick = () => { project.vines = project.vines.filter(l => l.space !== selected); changedChallenges(); };
+function modelAt(x, y) {
+  let best = null, dist = 14;
+  (project.placed || []).forEach((c, i) => {
+    const s = toScreen(c.pos); if (!s) return;
+    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; best = i; }
   });
-  return mejor;
+  return best;
 }
-function alturaCerca(x, y) { // altura de la casilla que se ve mas cerca del raton
-  let mejor = null, dist = Infinity;
-  for (const c of Object.values(casillas)) {
-    if (c.zona === "cueva") continue;
-    const p = actual(c).pos, s = aPantalla(p); if (!s) continue;
-    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; mejor = p[1]; }
+function nearbyHeight(x, y) { // height of the space that looks closest to the mouse
+  let best = null, dist = Infinity;
+  for (const c of Object.values(spaces)) {
+    if (c.zone === "cave") continue;
+    const p = current(c).pos, s = toScreen(p); if (!s) continue;
+    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; best = p[1]; }
   }
-  return mejor ?? 0;
+  return best ?? 0;
 }
-function aPantalla(p) {
-  const m = matriz, x = m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], y = m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], w = m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
+function toScreen(p) {
+  const m = matrix, x = m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], y = m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], w = m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
   if (w <= 0) return null;
-  return [(x/w*0.5+0.5)*lienzo.clientWidth, (1-(y/w*0.5+0.5))*lienzo.clientHeight];
+  return [(x/w*0.5+0.5)*canvas.clientWidth, (1-(y/w*0.5+0.5))*canvas.clientHeight];
 }
-function casillaEn(x, y) {
-  let mejor = null, dist = 14;
-  for (const c of Object.values(casillas)) {
+function spaceAt(x, y) {
+  let best = null, dist = 14;
+  for (const c of Object.values(spaces)) {
     if (!visible(c)) continue;
-    const p = actual(c).pos, s = aPantalla([p[0], p[1]+40, p[2]]); if (!s) continue;
-    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; mejor = c; }
+    const p = current(c).pos, s = toScreen([p[0], p[1]+40, p[2]]); if (!s) continue;
+    const d = Math.hypot(s[0]-x, s[1]-y); if (d < dist) { dist = d; best = c; }
   }
-  return mejor;
+  return best;
 }
-function rayoAPlano(x, y, altura) { // punto del plano horizontal bajo el raton
-  const inv = M.inv(matriz), nx = x/lienzo.clientWidth*2-1, ny = 1-y/lienzo.clientHeight*2;
-  const des = v => { const r = [0,1,2,3].map(i => inv[i]*v[0]+inv[4+i]*v[1]+inv[8+i]*v[2]+inv[12+i]*v[3]); return r.slice(0,3).map(c => c/r[3]); };
-  const a = des([nx,ny,-1,1]), b = des([nx,ny,1,1]), t = (altura - a[1]) / (b[1] - a[1]);
-  return t > 0 ? [a[0]+(b[0]-a[0])*t, altura, a[2]+(b[2]-a[2])*t] : null;
+function rayToPlane(x, y, height) { // point of the horizontal plane under the mouse
+  const inv = M.inv(matrix), nx = x/canvas.clientWidth*2-1, ny = 1-y/canvas.clientHeight*2;
+  const unproject = v => { const r = [0,1,2,3].map(i => inv[i]*v[0]+inv[4+i]*v[1]+inv[8+i]*v[2]+inv[12+i]*v[3]); return r.slice(0,3).map(c => c/r[3]); };
+  const a = unproject([nx,ny,-1,1]), b = unproject([nx,ny,1,1]), t = (height - a[1]) / (b[1] - a[1]);
+  return t > 0 ? [a[0]+(b[0]-a[0])*t, height, a[2]+(b[2]-a[2])*t] : null;
 }
 
-// ---------- raton ----------
-let arrastre = null;
-lienzo.addEventListener("contextmenu", e => e.preventDefault());
-lienzo.addEventListener("mousedown", e => {
-  const r = lienzo.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const c = e.button === 0 && pestana !== "modelos" ? casillaEn(x, y) : null;
-  const mi = e.button === 0 && pestana === "modelos" && !colocando ? modeloEn(x, y) : null;
-  arrastre = {x: e.clientX, y: e.clientY, boton: e.button, movido: false,
-              mover: c && c.nombre === seleccion && !eligiendo ? c : null,
-              moverModelo: mi !== null && mi === modSel ? mi : null};
+// ---------- mouse ----------
+let drag = null;
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("mousedown", e => {
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const c = e.button === 0 && tab !== "models" ? spaceAt(x, y) : null;
+  const mi = e.button === 0 && tab === "models" && !placing ? modelAt(x, y) : null;
+  drag = {x: e.clientX, y: e.clientY, button: e.button, moved: false,
+          space: c && c.name === selected && !choosingLink ? c : null,
+          model: mi !== null && mi === modelSel ? mi : null};
 });
 addEventListener("mousemove", e => {
-  const r = lienzo.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (!arrastre) {
-    const c = e.target === lienzo ? casillaEn(x, y) : null, et = $("#etiqueta");
-    et.style.display = c ? "block" : "none";
-    if (c) { et.textContent = `${c.nombre} · ${nombreTipo(actual(c).tipo)}`; et.style.left = x+14+"px"; et.style.top = y+6+"px"; }
-    lienzo.style.cursor = c ? "pointer" : "default";
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (!drag) {
+    const c = e.target === canvas ? spaceAt(x, y) : null, tip = $("#tooltip");
+    tip.style.display = c ? "block" : "none";
+    if (c) { tip.textContent = `${c.name} · ${typeName(current(c).type)}`; tip.style.left = x+14+"px"; tip.style.top = y+6+"px"; }
+    canvas.style.cursor = c ? "pointer" : "default";
     return;
   }
-  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
-  if (Math.abs(dx) + Math.abs(dy) > 3) arrastre.movido = true;
-  if (arrastre.moverModelo !== null) {
-    const m = proyecto.colocados[arrastre.moverModelo], p = rayoAPlano(x, y, m.pos[1]);
-    if (p) { m.pos = [Math.round(p[0]), m.pos[1], Math.round(p[2])]; pintar(); }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+  if (drag.model !== null) {
+    const m = project.placed[drag.model], p = rayToPlane(x, y, m.pos[1]);
+    if (p) { m.pos = [Math.round(p[0]), m.pos[1], Math.round(p[2])]; redraw(); }
     return;
   }
-  if (arrastre.mover) {
-    const a = actual(arrastre.mover), p = rayoAPlano(x, y, a.pos[1] + 40);
-    if (p) cambiar(arrastre.mover.nombre, {pos: apoyar([Math.round(p[0]), a.pos[1], Math.round(p[2])])}, false);
+  if (drag.space) {
+    const a = current(drag.space), p = rayToPlane(x, y, a.pos[1] + 40);
+    if (p) change(drag.space.name, {pos: onGround([Math.round(p[0]), a.pos[1], Math.round(p[2])])}, false);
     return;
   }
-  arrastre.x = e.clientX; arrastre.y = e.clientY;
-  if (arrastre.boton === 0) {
-    cam.giro -= dx * 0.006; cam.inclinacion = Math.min(1.5, Math.max(0.05, cam.inclinacion + dy * 0.006));
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.button === 0) {
+    cam.yaw -= dx * 0.006; cam.pitch = Math.min(1.5, Math.max(0.05, cam.pitch + dy * 0.006));
   } else {
-    const k = cam.distancia * 0.0012, s = Math.sin(cam.giro), co = Math.cos(cam.giro);
-    cam.objetivo[0] -= (dx*co - dy*s) * k; cam.objetivo[2] -= (-dx*s - dy*co) * k;
+    const k = cam.distance * 0.0012, s = Math.sin(cam.yaw), co = Math.cos(cam.yaw);
+    cam.target[0] -= (dx*co - dy*s) * k; cam.target[2] -= (-dx*s - dy*co) * k;
   }
-  pintar();
+  redraw();
 });
 addEventListener("mouseup", e => {
-  if (!arrastre) return;
-  const a = arrastre; arrastre = null;
-  if (a.mover && a.movido) { guardarPronto(); mostrarSeleccion(); return; }
-  if (a.moverModelo !== null && a.movido) { guardarPronto(); mostrarModelo(); return; }
-  if (a.movido || a.boton !== 0 || e.target !== lienzo) return;
-  const r = lienzo.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-  if (pestana === "modelos") {
-    if (colocando) {
-      const p = rayoAPlano(mx, my, alturaCerca(mx, my));
+  if (!drag) return;
+  const a = drag; drag = null;
+  if (a.space && a.moved) { saveSoon(); showSelection(); return; }
+  if (a.model !== null && a.moved) { saveSoon(); showModel(); return; }
+  if (a.moved || a.button !== 0 || e.target !== canvas) return;
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (tab === "models") {
+    if (placing) {
+      const p = rayToPlane(mx, my, nearbyHeight(mx, my));
       if (p) {
-        proyecto.colocados.push({modelo: colocando, pos: p.map(Math.round), giro: 0, escala: 1});
-        modSel = proyecto.colocados.length - 1; guardarPronto();
+        project.placed.push({model: placing, pos: p.map(Math.round), rotation: 0, scale: 1});
+        modelSel = project.placed.length - 1; saveSoon();
       }
-      colocando = null; lienzo.style.outline = "";
-    } else modSel = modeloEn(mx, my);
-    mostrarModelo(); pintar(); return;
+      placing = null; canvas.style.outline = "";
+    } else modelSel = modelAt(mx, my);
+    showModel(); redraw(); return;
   }
-  const c = casillaEn(mx, my);
-  if (eligiendo) {
-    if (c) { proyecto.conexiones[eligiendo] = c.nombre; limpiar(); guardarPronto(); }
-    eligiendo = null; lienzo.style.outline = ""; mostrarSeleccion(); return;
+  const c = spaceAt(mx, my);
+  if (choosingLink) {
+    if (c) { project.links[choosingLink] = c.name; tidy(); saveSoon(); }
+    choosingLink = null; canvas.style.outline = ""; showSelection(); return;
   }
-  seleccionar(c ? c.nombre : null);
+  select(c ? c.name : null);
 });
-lienzo.addEventListener("wheel", e => { e.preventDefault(); cam.distancia = Math.min(40000, Math.max(400, cam.distancia * Math.exp(e.deltaY * 0.001))); pintar(); }, {passive:false});
-addEventListener("resize", pintar);
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.distance = Math.min(40000, Math.max(400, cam.distance * Math.exp(e.deltaY * 0.001))); redraw(); }, {passive:false});
+addEventListener("resize", redraw);
 
-// ---------- casillas ----------
-function seleccionar(n) {
-  seleccion = n; mostrarSeleccion(); pintar();
-  if (n) { const p = actual(casillas[n]).pos; cam.objetivo = [p[0], p[1], p[2]]; }
+// ---------- spaces ----------
+function select(n) {
+  selected = n; showSelection(); redraw();
+  if (n) { const p = current(spaces[n]).pos; cam.target = [p[0], p[1], p[2]]; }
 }
-function mostrarSeleccion() {
-  $("#sin-seleccion").style.display = seleccion ? "none" : "";
-  $("#seleccion").style.display = seleccion ? "" : "none";
-  if (!seleccion) return;
-  const c = casillas[seleccion], a = actual(c);
-  $("#s-nombre").textContent = `${c.nombre} (${tr(c.zona)})${c.nueva ? " — " + tr("nueva") : ""}`;
-  const cuantas = (proyecto.nuevas || []).length;
-  $("#s-anadir").style.display = c.copiable ? "" : "none";
-  $("#s-borrar").style.display = c.nueva ? "" : "none";
-  $("#s-anadir").disabled = cuantas >= E.maximo_casillas;
-  $("#s-nueva-nota").textContent = c.copiable
-    ? tr("«Añadir» pone una casilla nueva entre esta y la siguiente ({n} de {max} usadas). Luego arrástrala donde quieras.", {n: cuantas, max: E.maximo_casillas})
-    : tr("Desde esta casilla no se puede añadir otra: elige una casilla normal que tenga un solo camino.");
-  const tipo = $("#s-tipo"), opciones = c.opciones.length ? c.opciones : [c.tipo];
-  tipo.innerHTML = opciones.map(o => `<option value="${o}">${nombreTipo(o)}${o === c.tipo ? " (" + tr("original") + ")" : ""}</option>`).join("");
-  tipo.value = a.tipo; tipo.disabled = !c.opciones.length;
-  const avisos = [];
-  if (c.eventos.length) avisos.push(tr("Esta casilla tiene un evento del juego ({eventos}). Su tipo no se puede cambiar, y si la mueves el evento podría fallar.", {eventos: c.eventos.join(", ")}));
-  else if (!c.opciones.length) avisos.push(tr("El tipo de esta casilla no se puede cambiar."));
-  if (c.tipo === 10) avisos.push(tr("Es un punto de camino: los jugadores pasan por aquí sin contarlo como casilla."));
-  $("#s-eventos").style.display = avisos.length ? "" : "none"; $("#s-eventos").textContent = avisos.join(" ");
-  $("#s-valor-caja").style.display = c.valor !== null && (a.tipo === 1 || a.tipo === 2) ? "" : "none";
-  $("#s-valor-texto").textContent = a.tipo === 2 ? tr("Casillas que retrocede") : tr("Casillas que avanza");
-  $("#s-valor").value = a.valor ?? "";
+function showSelection() {
+  $("#no-selection").style.display = selected ? "none" : "";
+  $("#selection").style.display = selected ? "" : "none";
+  if (!selected) return;
+  const c = spaces[selected], a = current(c);
+  $("#s-name").textContent = `${c.name} (${tr(c.zone)})${c.new ? " — " + tr("new") : ""}`;
+  const added = (project.added || []).length;
+  $("#s-add").style.display = c.copyable ? "" : "none";
+  $("#s-delete").style.display = c.new ? "" : "none";
+  $("#s-add").disabled = added >= S.max_new_spaces;
+  $("#s-new-note").textContent = c.copyable
+    ? tr("“Add” puts a new space between this one and the next ({n} of {max} used). Then drag it wherever you like.", {n: added, max: S.max_new_spaces})
+    : tr("You can't add a space after this one: pick a normal space with a single path.");
+  const type = $("#s-type"), options = c.options.length ? c.options : [c.type];
+  type.innerHTML = options.map(o => `<option value="${o}">${typeName(o)}${o === c.type ? " (" + tr("original") + ")" : ""}</option>`).join("");
+  type.value = a.type; type.disabled = !c.options.length;
+  const notes = [];
+  if (c.events.length) notes.push(tr("This space has a game event ({events}). Its type can't change, and if you move it the event might break.", {events: c.events.join(", ")}));
+  else if (!c.options.length) notes.push(tr("This space's type can't be changed."));
+  if (c.type === 10) notes.push(tr("This is a path point: players walk through it without counting it as a space."));
+  $("#s-events").style.display = notes.length ? "" : "none"; $("#s-events").textContent = notes.join(" ");
+  $("#s-value-box").style.display = c.value !== null && (a.type === 1 || a.type === 2) ? "" : "none";
+  $("#s-value-label").textContent = a.type === 2 ? tr("Spaces back") : tr("Spaces forward");
+  $("#s-value").value = a.value ?? "";
   ["x","y","z"].forEach((k, i) => $("#s-"+k).value = Math.round(a.pos[i]));
-  mostrarLiana(c);
-  $("#s-conexiones").innerHTML = c.conexiones.length ? c.conexiones.map(k =>
-    `<div class="conexion"><span>${eligiendo === k.nombre ? "<b>" + tr("Haz clic en la casilla de destino…") + "</b>" :
-      `→ ${destino(k)}${proyecto.conexiones[k.nombre] ? " (" + tr("cambiado") + ")" : ""}`}</span>
-     <button class="boton" data-k="${k.nombre}">${eligiendo === k.nombre ? tr("Cancelar") : tr("Cambiar")}</button></div>`).join("")
-    : "<p>" + tr("Ninguna (final del recorrido).") + "</p>";
-  $("#s-conexiones").querySelectorAll("button").forEach(b => b.onclick = () => {
-    eligiendo = eligiendo === b.dataset.k ? null : b.dataset.k;
-    lienzo.style.outline = eligiendo ? "4px solid #e8378e" : ""; mostrarSeleccion();
+  showVine(c);
+  $("#s-links").innerHTML = c.links.length ? c.links.map(k =>
+    `<div class="item"><span>${choosingLink === k.name ? "<b>" + tr("Click the destination space…") + "</b>" :
+      `→ ${target(k)}${project.links[k.name] ? " (" + tr("changed") + ")" : ""}`}</span>
+     <button class="button" data-k="${k.name}">${choosingLink === k.name ? tr("Cancel") : tr("Change")}</button></div>`).join("")
+    : "<p>" + tr("None (end of the route).") + "</p>";
+  $("#s-links").querySelectorAll("button").forEach(b => b.onclick = () => {
+    choosingLink = choosingLink === b.dataset.k ? null : b.dataset.k;
+    canvas.style.outline = choosingLink ? "4px solid #e8378e" : ""; showSelection();
   });
 }
-function limpiar() { // quita lo que vuelve a ser como el original
-  for (const [n, c] of Object.entries(proyecto.casillas)) {
-    const o = casillas[n];
-    if (c.tipo === o.tipo) delete c.tipo;
-    if (c.valor === o.valor) delete c.valor;
+function tidy() { // removes what is back to how it was originally
+  for (const [n, c] of Object.entries(project.spaces)) {
+    const o = spaces[n];
+    if (c.type === o.type) delete c.type;
+    if (c.value === o.value) delete c.value;
     if (c.pos && c.pos.every((v, i) => Math.abs(v - o.pos[i]) < 0.5)) delete c.pos;
-    if (!Object.keys(c).length) delete proyecto.casillas[n];
+    if (!Object.keys(c).length) delete project.spaces[n];
   }
-  for (const [k, d] of Object.entries(proyecto.conexiones)) {
-    const o = Object.values(casillas).flatMap(c => c.conexiones).find(x => x.nombre === k);
-    if (!o || o.destino === d) delete proyecto.conexiones[k];
+  for (const [k, d] of Object.entries(project.links)) {
+    const o = Object.values(spaces).flatMap(c => c.links).find(x => x.name === k);
+    if (!o || o.target === d) delete project.links[k];
   }
 }
-function cambiar(nombre, datos, guardar = true) {
-  proyecto.casillas[nombre] = Object.assign(proyecto.casillas[nombre] || {}, datos);
-  limpiar(); pintar(); if (guardar) { guardarPronto(); mostrarSeleccion(); }
+function change(name, data, save = true) {
+  project.spaces[name] = Object.assign(project.spaces[name] || {}, data);
+  tidy(); redraw(); if (save) { saveSoon(); showSelection(); }
 }
-$("#s-tipo").onchange = e => cambiar(seleccion, {tipo: +e.target.value});
-$("#s-valor").onchange = e => cambiar(seleccion, {valor: Math.max(1, Math.min(20, +e.target.value || 1))});
+$("#s-type").onchange = e => change(selected, {type: +e.target.value});
+$("#s-value").onchange = e => change(selected, {value: Math.max(1, Math.min(20, +e.target.value || 1))});
 ["x","y","z"].forEach((k, i) => $("#s-"+k).onchange = e => {
-  const p = [...actual(casillas[seleccion]).pos]; p[i] = +e.target.value; cambiar(seleccion, {pos: p});
+  const p = [...current(spaces[selected]).pos]; p[i] = +e.target.value; change(selected, {pos: p});
 });
-$("#s-deshacer").onclick = () => {
-  delete proyecto.casillas[seleccion];
-  for (const k of casillas[seleccion].conexiones) delete proyecto.conexiones[k.nombre];
-  guardarPronto(); mostrarSeleccion(); pintar();
+$("#s-undo").onclick = () => {
+  delete project.spaces[selected];
+  for (const k of spaces[selected].links) delete project.links[k.name];
+  saveSoon(); showSelection(); redraw();
 };
-$("#s-cerrar").onclick = () => seleccionar(null);
-async function casillaNueva(accion) {
-  clearTimeout(temporizador);
-  $("#guardado").textContent = tr("Guardando…"); $("#guardado").className = "";
+$("#s-close").onclick = () => select(null);
+async function addOrDeleteSpace(action) {
+  clearTimeout(saveTimer);
+  $("#status").textContent = tr("Saving…"); $("#status").className = "";
   let j;
-  try { j = await (await fetch(`/api/casilla/${accion}`, {method: "POST", body: JSON.stringify({proyecto, casilla: seleccion})})).json(); }
-  catch { caido(); return; }
-  if (!j.ok) { $("#guardado").textContent = "⚠ " + j.error; $("#guardado").className = "error"; return; }
-  await cargarEstado();
-  limpiar(); await guardar(); // quita caminos que han vuelto a ser los originales
-  seleccionar(j.nombre);
+  try { j = await (await fetch(`/api/space/${action}`, {method: "POST", body: JSON.stringify({project, space: selected})})).json(); }
+  catch { serverDown(); return; }
+  if (!j.ok) { $("#status").textContent = "⚠ " + trServer(j.error); $("#status").className = "error"; return; }
+  await loadState();
+  tidy(); await save(); // removes paths that are back to the original ones
+  select(j.name);
 }
-$("#s-anadir").onclick = async () => {
-  await casillaNueva("nueva");
-  if (casillas[seleccion]?.nueva) { repartir(seleccion); guardarPronto(); }
+$("#s-add").onclick = async () => {
+  await addOrDeleteSpace("new");
+  if (spaces[selected]?.new) { spread(selected); saveSoon(); }
 };
-$("#s-repartir").onclick = () => { repartir(seleccion); guardarPronto(); };
+$("#s-spread").onclick = () => { spread(selected); saveSoon(); };
 
-// ---------- suelo y reparto ----------
-const SEPARACION = 280;     // distancia normal entre casillas del juego
-let suelo = null, SOBRE_SUELO = 0;
-function prepararSuelo(escena) { // rejilla de triangulos para buscar la altura del terreno
-  const tris = [], celdas = new Map(), T = 250;
-  for (const g of escena) for (let i = 0; i + 8 < g.pos.length; i += 9) tris.push(g.pos.slice(i, i + 9));
+// ---------- ground and spreading ----------
+const SPACING = 280;     // usual distance between the game's spaces
+let ground = null, ABOVE_GROUND = 0;
+function prepareGround(scene) { // grid of triangles to look up the height of the terrain
+  const tris = [], cells = new Map(), T = 250;
+  for (const g of scene) for (let i = 0; i + 8 < g.pos.length; i += 9) tris.push(g.pos.slice(i, i + 9));
   tris.forEach((t, i) => {
     const x0 = Math.floor(Math.min(t[0], t[3], t[6]) / T), x1 = Math.floor(Math.max(t[0], t[3], t[6]) / T);
     const z0 = Math.floor(Math.min(t[2], t[5], t[8]) / T), z1 = Math.floor(Math.max(t[2], t[5], t[8]) / T);
-    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return; // (el mar: piezas enormes)
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return; // (the sea: huge pieces)
     for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
-      const k = x + "," + z; if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(i);
+      const k = x + "," + z; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i);
     }
   });
-  suelo = {tris, celdas, T};
-  const dif = Object.values(casillas).filter(c => c.zona === "isla" && !c.nueva && c.tipo !== 10 && c.tipo !== 9)
-    .map(c => { const h = alturaSuelo(c.pos[0], c.pos[2], c.pos[1]); return h === null ? null : c.pos[1] - h; })
+  ground = {tris, cells, T};
+  const diffs = Object.values(spaces).filter(c => c.zone === "island" && !c.new && c.type !== 10 && c.type !== 9)
+    .map(c => { const h = groundHeight(c.pos[0], c.pos[2], c.pos[1]); return h === null ? null : c.pos[1] - h; })
     .filter(d => d !== null && Math.abs(d) < 60).sort((a, b) => a - b);
-  SOBRE_SUELO = dif.length ? dif[dif.length >> 1] : 0;
+  ABOVE_GROUND = diffs.length ? diffs[diffs.length >> 1] : 0;
 }
-function alturaSuelo(x, z, cerca) { // altura del terreno en (x, z): la mas parecida a 'cerca'
-  if (!suelo) return null;
-  const lista = suelo.celdas.get(Math.floor(x / suelo.T) + "," + Math.floor(z / suelo.T)) || [];
-  let mejor = null;
-  for (const i of lista) {
-    const t = suelo.tris[i], ax = t[0], az = t[2], bx = t[3] - ax, bz = t[5] - az, cx = t[6] - ax, cz = t[8] - az;
+function groundHeight(x, z, near) { // height of the terrain at (x, z): the one closest to 'near'
+  if (!ground) return null;
+  const list = ground.cells.get(Math.floor(x / ground.T) + "," + Math.floor(z / ground.T)) || [];
+  let best = null;
+  for (const i of list) {
+    const t = ground.tris[i], ax = t[0], az = t[2], bx = t[3] - ax, bz = t[5] - az, cx = t[6] - ax, cz = t[8] - az;
     const d = bx * cz - bz * cx; if (Math.abs(d) < 1e-6) continue;
     const u = ((x - ax) * cz - (z - az) * cx) / d, v = (bx * (z - az) - bz * (x - ax)) / d;
     if (u < 0 || v < 0 || u + v > 1) continue;
     const y = t[1] + u * (t[4] - t[1]) + v * (t[7] - t[1]);
-    if (mejor === null || Math.abs(y - cerca) < Math.abs(mejor - cerca)) mejor = y;
+    if (best === null || Math.abs(y - near) < Math.abs(best - near)) best = y;
   }
-  return mejor;
+  return best;
 }
-function apoyar(p) { // la misma posicion, a la altura del suelo
-  const h = alturaSuelo(p[0], p[2], p[1]);
-  return h === null || Math.abs(h + SOBRE_SUELO - p[1]) > 250 ? p : [p[0], Math.round((h + SOBRE_SUELO) * 10) / 10, p[2]];
+function onGround(p) { // the same position, at ground height
+  const h = groundHeight(p[0], p[2], p[1]);
+  return h === null || Math.abs(h + ABOVE_GROUND - p[1]) > 250 ? p : [p[0], Math.round((h + ABOVE_GROUND) * 10) / 10, p[2]];
 }
-function siguientesDe(n) { return casillas[n].conexiones.map(destino); }
-function anterioresDe(n) { return Object.values(casillas).filter(c => siguientesDe(c.nombre).includes(n)).map(c => c.nombre); }
-function fija(n) { // las que no se mueven al repartir
-  const c = casillas[n];
-  return c.eventos.length > 0 || c.tipo === 9 || c.tipo === 10 || siguientesDe(n).length !== 1 || anterioresDe(n).length !== 1;
+function nextOf(n) { return spaces[n].links.map(target); }
+function previousOf(n) { return Object.values(spaces).filter(c => nextOf(c.name).includes(n)).map(c => c.name); }
+function fixed(n) { // the ones that don't move when spreading
+  const c = spaces[n];
+  return c.events.length > 0 || c.type === 9 || c.type === 10 || nextOf(n).length !== 1 || previousOf(n).length !== 1;
 }
-function repartir(n) {
-  const info = $("#s-repartir-info");
-  if (fija(n)) { info.textContent = tr("Esta casilla no se puede repartir (tiene un evento, es un punto gris o un cruce)."); return; }
-  // el tramo: hasta 8 casillas a cada lado, entre dos que no se mueven. Junto a un punto gris
-  // (salida, puente...) la casilla de al lado se queda donde esta: el juego deja ahi un espacio a proposito.
-  const tramo = [n], MAX = 9;
-  let a = n; for (let i = 0; i < MAX; i++) { a = anterioresDe(a)[0]; if (fija(a) && tramo.length > 1) break; tramo.unshift(a); if (fija(a)) break; }
-  let b = n; for (let i = 0; i < MAX; i++) { b = siguientesDe(b)[0]; if (b === tramo[0]) break; if (fija(b) && tramo.length > 1 && tramo[tramo.length - 1] !== n) break; tramo.push(b); if (fija(b)) break; }
-  if (tramo.length < 3) { info.textContent = tr("No hay casillas que repartir aquí."); return; }
-  const pos = tramo.map(t => actual(casillas[t]).pos);
-  const largos = [0];
-  for (let i = 1; i < pos.length; i++) largos.push(largos[i - 1] + Math.hypot(pos[i][0] - pos[i - 1][0], pos[i][2] - pos[i - 1][2]));
-  const total = largos[largos.length - 1], huecos = tramo.length - 1, paso = total / huecos;
-  const nuevas = [];
-  for (let k = 1; k < huecos; k++) { // punto a la distancia k*paso a lo largo de la linea actual
-    const s = k * paso; let i = 1; while (i < largos.length - 1 && largos[i] < s) i++;
-    const f = (s - largos[i - 1]) / Math.max(largos[i] - largos[i - 1], 1e-6), p = pos[i - 1], q = pos[i];
-    nuevas.push(apoyar([Math.round(p[0] + (q[0] - p[0]) * f), p[1] + (q[1] - p[1]) * f, Math.round(p[2] + (q[2] - p[2]) * f)]));
+function spread(n) {
+  const info = $("#s-spread-info");
+  if (fixed(n)) { info.textContent = tr("This space can't be spread (it has an event, is a grey point or a crossroads)."); return; }
+  // the stretch: up to 8 spaces on each side, between two that don't move. Next to a grey point
+  // (start, bridge...) the neighbouring space stays where it is: the game leaves a gap there on purpose.
+  const stretch = [n], MAX = 9;
+  let a = n; for (let i = 0; i < MAX; i++) { a = previousOf(a)[0]; if (fixed(a) && stretch.length > 1) break; stretch.unshift(a); if (fixed(a)) break; }
+  let b = n; for (let i = 0; i < MAX; i++) { b = nextOf(b)[0]; if (b === stretch[0]) break; if (fixed(b) && stretch.length > 1 && stretch[stretch.length - 1] !== n) break; stretch.push(b); if (fixed(b)) break; }
+  if (stretch.length < 3) { info.textContent = tr("There are no spaces to spread here."); return; }
+  const pos = stretch.map(t => current(spaces[t]).pos);
+  const lengths = [0];
+  for (let i = 1; i < pos.length; i++) lengths.push(lengths[i - 1] + Math.hypot(pos[i][0] - pos[i - 1][0], pos[i][2] - pos[i - 1][2]));
+  const total = lengths[lengths.length - 1], gaps = stretch.length - 1, step = total / gaps;
+  const placed = [];
+  for (let k = 1; k < gaps; k++) { // point at distance k*step along the current line
+    const s = k * step; let i = 1; while (i < lengths.length - 1 && lengths[i] < s) i++;
+    const f = (s - lengths[i - 1]) / Math.max(lengths[i] - lengths[i - 1], 1e-6), p = pos[i - 1], q = pos[i];
+    placed.push(onGround([Math.round(p[0] + (q[0] - p[0]) * f), p[1] + (q[1] - p[1]) * f, Math.round(p[2] + (q[2] - p[2]) * f)]));
   }
-  for (let k = 1; k < huecos; k++) proyecto.casillas[tramo[k]] = Object.assign(proyecto.casillas[tramo[k]] || {}, {pos: nuevas[k - 1]});
-  limpiar(); pintar(); mostrarSeleccion();
-  info.textContent = tr("Repartidas {n} casillas entre {a} y {b}: quedan a {d} de distancia", {n: huecos - 1, a: tramo[0], b: tramo[tramo.length - 1], d: Math.round(paso)}) +
-    (paso < SEPARACION * 0.75 ? " " + tr("(en el juego suelen estar a {sep}: siguen algo juntas; aleja {b} o quita alguna casilla).", {sep: SEPARACION, b: tramo[tramo.length - 1]}) : ".");
+  for (let k = 1; k < gaps; k++) project.spaces[stretch[k]] = Object.assign(project.spaces[stretch[k]] || {}, {pos: placed[k - 1]});
+  tidy(); redraw(); showSelection();
+  info.textContent = tr("Spread {n} spaces between {a} and {b}: they are now {d} apart", {n: gaps - 1, a: stretch[0], b: stretch[stretch.length - 1], d: Math.round(step)}) +
+    (step < SPACING * 0.75 ? " " + tr("(in the game they are usually {sep} apart: still a bit close; move {b} away or remove a space).", {sep: SPACING, b: stretch[stretch.length - 1]}) : ".");
 }
-$("#s-borrar").onclick = () => { if (confirm(tr("¿Borrar la casilla {c}? Las casillas que iban a ella pasarán a ir a la siguiente.", {c: seleccion}))) casillaNueva("borrar"); };
-$("#ver-camino").onchange = $("#ver-cueva").onchange = pintar;
+$("#s-delete").onclick = () => { if (confirm(tr("Delete space {space}? Spaces that led to it will lead to the next one.", {space: selected}))) addOrDeleteSpace("delete"); };
+$("#show-path").onchange = $("#show-cave").onchange = redraw;
 
-let temporizador = null, guardando = false, ultimoCambio = "";
-// Cambios hechos desde fuera (la IA por MCP): el editor se recarga solo
-async function recargar(mensaje) {
-  await cargarEstado();
-  if (seleccion && !casillas[seleccion]) seleccion = null;
-  if (modSel !== null && modSel >= proyecto.colocados.length) modSel = null;
-  Object.keys(proyecto.modelos).filter(id => !(id in modelosGL)).forEach(cargarModelo);
-  mostrarMod();
-  mostrarSeleccion(); pintar();
-  $("#guardado").textContent = mensaje; $("#guardado").className = "";
+let saveTimer = null, saving = false, lastChange = "";
+// Changes made from outside (the AI over MCP): the editor reloads by itself
+async function reload(message) {
+  await loadState();
+  if (selected && !spaces[selected]) selected = null;
+  if (modelSel !== null && modelSel >= project.placed.length) modelSel = null;
+  Object.keys(project.models).filter(id => !(id in glModels)).forEach(loadModel);
+  showMod();
+  showSelection(); redraw();
+  $("#status").textContent = message; $("#status").className = "";
 }
 setInterval(async () => {
-  if (temporizador || guardando || !E) return;
+  if (saveTimer || saving || !S) return;
   try {
-    const j = await (await fetch("/api/cambio")).json();
-    if (j.cambio !== ultimoCambio && !temporizador && !guardando) await recargar(tr("↻ Actualizado con los cambios de la IA"));
+    const j = await (await fetch("/api/change")).json();
+    if (j.change !== lastChange && !saveTimer && !saving) await reload(tr("↻ Updated with the AI's changes"));
   } catch {}
 }, 2000);
-function guardarPronto() {
-  $("#guardado").textContent = tr("Guardando…"); $("#guardado").className = "";
-  clearTimeout(temporizador); temporizador = setTimeout(guardar, 500);
+function saveSoon() {
+  $("#status").textContent = tr("Saving…"); $("#status").className = "";
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 500);
 }
-async function guardar() {
+async function save() {
   let j;
-  temporizador = null; guardando = true;
-  try { j = await (await fetch(`/api/proyecto?base=${ultimoCambio}`, {method:"POST", body: JSON.stringify(proyecto)})).json(); }
-  catch { guardando = false; caido(); return false; }
-  guardando = false;
-  if (j.conflicto) { await recargar(tr("⚠ La IA cambió el proyecto a la vez: se ha recargado (repite tu último cambio)")); return false; }
-  if (j.ok) ultimoCambio = j.cambio;
-  $("#guardado").textContent = j.ok ? tr("✔ Guardado") : "⚠ " + j.error;
-  $("#guardado").className = j.ok ? "" : "error";
+  saveTimer = null; saving = true;
+  try { j = await (await fetch(`/api/project?base=${lastChange}`, {method:"POST", body: JSON.stringify(project)})).json(); }
+  catch { saving = false; serverDown(); return false; }
+  saving = false;
+  if (j.conflict) { await reload(tr("⚠ The AI changed the project at the same time: reloaded (repeat your last change)")); return false; }
+  if (j.ok) lastChange = j.change;
+  $("#status").textContent = j.ok ? tr("✔ Saved") : "⚠ " + trServer(j.error);
+  $("#status").className = j.ok ? "" : "error";
   return j.ok;
 }
 
-// ---------- tu mod (nombre, autor... para PartyLauncher) ----------
-const CAMPOS_MOD = ["nombre", "autor", "version", "descripcion"];
-function mostrarMod() {
-  const m = proyecto.mod || {};
-  CAMPOS_MOD.forEach(k => $("#mod-" + k).value = m[k] || "");
-  $("#titulo-mod").textContent = m.nombre || "Party Mod Editor";
+// ---------- your mod (name, author... for PartyLauncher) ----------
+const MOD_FIELDS = ["name", "author", "version", "description"];
+function showMod() {
+  const m = project.mod || {};
+  MOD_FIELDS.forEach(k => $("#mod-" + k).value = m[k] || "");
+  $("#mod-title").textContent = m.name || "Party Mod Editor";
 }
-CAMPOS_MOD.forEach(k => $("#mod-" + k).oninput = e => {
-  proyecto.mod = Object.assign(proyecto.mod || {}, {[k]: e.target.value.trim()});
-  $("#titulo-mod").textContent = proyecto.mod.nombre || "Party Mod Editor";
-  guardarPronto();
+MOD_FIELDS.forEach(k => $("#mod-" + k).oninput = e => {
+  project.mod = Object.assign(project.mod || {}, {[k]: e.target.value.trim()});
+  $("#mod-title").textContent = project.mod.name || "Party Mod Editor";
+  saveSoon();
 });
-$("#idioma").value = IDIOMA;
-$("#idioma").onchange = e => { localStorage.setItem("idioma", e.target.value); location.reload(); };
+$("#language").value = LANGUAGE;
+$("#language").onchange = e => { localStorage.setItem("language", e.target.value); location.reload(); };
 
-// ---------- texturas ----------
-let texSel = null, imgOriginal = null;
-function rejilla() {
-  const f = $("#buscar").value.toLowerCase();
-  $("#rejilla").innerHTML = E.texturas.filter(t => t.nombre.toLowerCase().includes(f)).map(t =>
-    `<div class="tex${t.editada ? " editada" : ""}" data-n="${t.nombre}"><img loading="lazy" src="/tex/${t.nombre}.png?v=${version}"><div>${t.nombre.replace("mr001_", "")}</div></div>`).join("");
-  $("#rejilla").querySelectorAll(".tex").forEach(d => d.onclick = () => abrirTextura(d.dataset.n));
+// ---------- textures ----------
+let texSel = null, originalImg = null;
+function showGrid() {
+  const f = $("#search").value.toLowerCase();
+  $("#grid").innerHTML = S.textures.filter(t => t.name.toLowerCase().includes(f)).map(t =>
+    `<div class="tex${t.edited ? " edited" : ""}" data-n="${t.name}"><img loading="lazy" src="/tex/${t.name}.png?v=${version}"><div>${t.name.replace("mr001_", "")}</div></div>`).join("");
+  $("#grid").querySelectorAll(".tex").forEach(d => d.onclick = () => openTexture(d.dataset.n));
 }
-$("#buscar").oninput = rejilla;
-function abrirTextura(n) {
-  texSel = E.texturas.find(t => t.nombre === n);
-  $("#lista-tex").style.display = "none"; $("#detalle").style.display = "block";
-  $("#d-nombre").textContent = n; ["#d-tono","#d-sat","#d-bri"].forEach((s, i) => $(s).value = i ? 100 : 0);
-  $("#d-info").textContent = tr("{w} × {h} píxeles. Una imagen subida se ajusta a este tamaño.", {w: texSel.ancho, h: texSel.alto}) + (texSel.editada ? " " + tr("Ya está cambiada.") : "");
-  imgOriginal = new Image(); imgOriginal.onload = previa; imgOriginal.src = `/tex/${n}.png?original=1`;
+$("#search").oninput = showGrid;
+function openTexture(n) {
+  texSel = S.textures.find(t => t.name === n);
+  $("#tex-list").style.display = "none"; $("#detail").style.display = "block";
+  $("#d-name").textContent = n; ["#d-hue","#d-sat","#d-bri"].forEach((s, i) => $(s).value = i ? 100 : 0);
+  $("#d-info").textContent = tr("{w} × {h} pixels. An uploaded image is resized to this.", {w: texSel.width, h: texSel.height}) + (texSel.edited ? " " + tr("Already changed.") : "");
+  originalImg = new Image(); originalImg.onload = preview; originalImg.src = `/tex/${n}.png?original=1`;
 }
-function ajustada() {
-  const c = document.createElement("canvas"); c.width = texSel.ancho; c.height = texSel.alto;
+function adjusted() {
+  const c = document.createElement("canvas"); c.width = texSel.width; c.height = texSel.height;
   const x = c.getContext("2d");
-  x.filter = `hue-rotate(${$("#d-tono").value}deg) saturate(${$("#d-sat").value}%) brightness(${$("#d-bri").value}%)`;
-  x.drawImage(imgOriginal, 0, 0); return c;
+  x.filter = `hue-rotate(${$("#d-hue").value}deg) saturate(${$("#d-sat").value}%) brightness(${$("#d-bri").value}%)`;
+  x.drawImage(originalImg, 0, 0); return c;
 }
-function previa() {
-  $("#v-tono").textContent = $("#d-tono").value + "°"; $("#v-sat").textContent = $("#d-sat").value + "%"; $("#v-bri").textContent = $("#d-bri").value + "%";
-  const c = ajustada(), d = $("#d-lienzo"); d.width = c.width; d.height = c.height; d.getContext("2d").drawImage(c, 0, 0);
+function preview() {
+  $("#v-hue").textContent = $("#d-hue").value + "°"; $("#v-sat").textContent = $("#d-sat").value + "%"; $("#v-bri").textContent = $("#d-bri").value + "%";
+  const c = adjusted(), d = $("#d-canvas"); d.width = c.width; d.height = c.height; d.getContext("2d").drawImage(c, 0, 0);
 }
-["#d-tono","#d-sat","#d-bri"].forEach(s => $(s).oninput = previa);
-async function subirTextura(blob) {
-  const r = await fetch(`/api/textura/${texSel.nombre}`, {method:"POST", body: blob});
-  if (!r.ok) { alert((await r.json()).error); return; }
-  texSel.editada = true; version = Date.now(); cargarTextura(texSel.nombre);
-  $("#d-info").textContent = tr("✔ Cambiada. Se verá en el juego al crear el mod."); $("#guardado").textContent = tr("✔ Textura guardada");
+["#d-hue","#d-sat","#d-bri"].forEach(s => $(s).oninput = preview);
+async function uploadTexture(blob) {
+  const r = await fetch(`/api/texture/${texSel.name}`, {method:"POST", body: blob});
+  if (!r.ok) { alert(trServer((await r.json()).error)); return; }
+  texSel.edited = true; version = Date.now(); loadTexture(texSel.name);
+  $("#d-info").textContent = tr("✔ Changed. You'll see it in the game after building the mod."); $("#status").textContent = tr("✔ Texture saved");
 }
-$("#d-aplicar").onclick = () => ajustada().toBlob(subirTextura, "image/png");
-$("#d-subir").onclick = () => $("#d-archivo").click();
-$("#d-archivo").onchange = e => {
+$("#d-apply").onclick = () => adjusted().toBlob(uploadTexture, "image/png");
+$("#d-upload").onclick = () => $("#d-file").click();
+$("#d-file").onchange = e => {
   const f = e.target.files[0]; if (!f) return;
-  const img = new Image(); img.onload = () => { imgOriginal = img; ["#d-tono","#d-sat","#d-bri"].forEach((s,i) => $(s).value = i ? 100 : 0); previa(); ajustada().toBlob(subirTextura, "image/png"); };
+  const img = new Image(); img.onload = () => { originalImg = img; ["#d-hue","#d-sat","#d-bri"].forEach((s,i) => $(s).value = i ? 100 : 0); preview(); adjusted().toBlob(uploadTexture, "image/png"); };
   img.src = URL.createObjectURL(f); e.target.value = "";
 };
-$("#d-restaurar").onclick = async () => {
-  await fetch(`/api/textura/${texSel.nombre}`, {method:"DELETE"});
-  texSel.editada = false; version = Date.now(); cargarTextura(texSel.nombre); abrirTextura(texSel.nombre);
+$("#d-restore").onclick = async () => {
+  await fetch(`/api/texture/${texSel.name}`, {method:"DELETE"});
+  texSel.edited = false; version = Date.now(); loadTexture(texSel.name); openTexture(texSel.name);
 };
-$("#d-volver").onclick = () => { $("#detalle").style.display = "none"; $("#lista-tex").style.display = ""; rejilla(); };
+$("#d-back").onclick = () => { $("#detail").style.display = "none"; $("#tex-list").style.display = ""; showGrid(); };
 
-// ---------- modelos ----------
-let modSel = null, colocando = null, pestana = "casillas";
-const modelosGL = {};
-async function cargarModelo(ident) {
-  if (modelosGL[ident]) return;
-  modelosGL[ident] = [];
-  const r = await fetch(`/api/modelo/${ident}`); if (!r.ok) return;
+// ---------- models ----------
+let modelSel = null, placing = null, tab = "spaces";
+const glModels = {};
+async function loadModel(ident) {
+  if (glModels[ident]) return;
+  glModels[ident] = [];
+  const r = await fetch(`/api/model/${ident}`); if (!r.ok) return;
   const v = await r.json();
-  modelosGL[ident] = v.grupos.map(g => ({tex: g.tex, n: g.pos.length/3, bp: buffer(g.pos), bt: buffer(g.uv)}));
-  for (const [n, src] of Object.entries(v.imagenes)) cargarTextura(`${ident}:${n}`, src);
-  for (const g of v.grupos) if (!v.imagenes[g.tex]) cargarTextura(`${ident}:${g.tex}`, blanco());
-  pintar();
+  glModels[ident] = v.groups.map(g => ({tex: g.tex, n: g.pos.length/3, bp: buffer(g.pos), bt: buffer(g.uv)}));
+  for (const [n, src] of Object.entries(v.images)) loadTexture(`${ident}:${n}`, src);
+  for (const g of v.groups) if (!v.images[g.tex]) loadTexture(`${ident}:${g.tex}`, plain());
+  redraw();
 }
-function blanco() { const c = document.createElement("canvas"); c.width = c.height = 4; const x = c.getContext("2d"); x.fillStyle = "#ccc"; x.fillRect(0,0,4,4); return c.toDataURL(); }
-function mostrarModelos() {
-  const ids = Object.keys(proyecto.modelos || {});
-  $("#mis-modelos").innerHTML = ids.length ? ids.map(i => `<div class="conexion"><span>📦 ${i}</span>
-      <button class="boton" data-colocar="${i}">${colocando === i ? tr("Cancelar") : tr("Colocar")}</button>
-      <button class="boton" data-borrar="${i}" title="${tr("Quitar del proyecto")}">✕</button></div>`).join("")
-    : "<p>" + tr("Todavía ninguno.") + "</p>";
-  $("#mis-modelos").querySelectorAll("[data-colocar]").forEach(b => b.onclick = () => {
-    colocando = colocando === b.dataset.colocar ? null : b.dataset.colocar; modSel = null;
-    lienzo.style.outline = colocando ? "4px solid #e8378e" : "";
-    $("#importar-info").textContent = colocando ? tr("Haz clic en el tablero donde quieras ponerlo.") : "";
-    mostrarModelo();
+function plain() { const c = document.createElement("canvas"); c.width = c.height = 4; const x = c.getContext("2d"); x.fillStyle = "#ccc"; x.fillRect(0,0,4,4); return c.toDataURL(); }
+function showModels() {
+  const ids = Object.keys(project.models || {});
+  $("#my-models").innerHTML = ids.length ? ids.map(i => `<div class="item"><span>📦 ${i}</span>
+      <button class="button" data-place="${i}">${placing === i ? tr("Cancel") : tr("Place")}</button>
+      <button class="button" data-delete="${i}" title="${tr("Remove from the project")}">✕</button></div>`).join("")
+    : "<p>" + tr("None yet.") + "</p>";
+  $("#my-models").querySelectorAll("[data-place]").forEach(b => b.onclick = () => {
+    placing = placing === b.dataset.place ? null : b.dataset.place; modelSel = null;
+    canvas.style.outline = placing ? "4px solid #e8378e" : "";
+    $("#import-info").textContent = placing ? tr("Click on the board where you want it.") : "";
+    showModel();
   });
-  $("#mis-modelos").querySelectorAll("[data-borrar]").forEach(b => b.onclick = async () => {
-    if (!confirm(tr("¿Quitar {m} y todas sus copias del tablero?", {m: b.dataset.borrar}))) return;
-    clearTimeout(temporizador); await guardar();
-    const j = await (await fetch(`/api/modelo/${b.dataset.borrar}`, {method: "DELETE"})).json();
-    proyecto.modelos = j.proyecto.modelos; proyecto.colocados = j.proyecto.colocados; modSel = null; mostrarModelo(); pintar();
+  $("#my-models").querySelectorAll("[data-delete]").forEach(b => b.onclick = async () => {
+    if (!confirm(tr("Remove {model} and all its copies from the board?", {model: b.dataset.delete}))) return;
+    clearTimeout(saveTimer); await save();
+    const j = await (await fetch(`/api/model/${b.dataset.delete}`, {method: "DELETE"})).json();
+    project.models = j.project.models; project.placed = j.project.placed; modelSel = null; showModel(); redraw();
   });
-  const col = proyecto.colocados || [];
-  $("#cuantos").textContent = tr("({n} de {max})", {n: col.length, max: E.maximo_modelos});
-  $("#colocados").innerHTML = col.length ? col.map((c, i) => `<div class="conexion"><span>${c.modelo} #${i + 1}</span>
-      <button class="boton" data-ver="${i}">${tr("Ver")}</button></div>`).join("") : "<p>" + tr("Ninguno.") + "</p>";
-  $("#colocados").querySelectorAll("[data-ver]").forEach(b => b.onclick = () => {
-    modSel = +b.dataset.ver; cam.objetivo = [...proyecto.colocados[modSel].pos]; cam.distancia = Math.min(cam.distancia, 3000); mostrarModelo(); pintar();
+  const placed = project.placed || [];
+  $("#placed-count").textContent = tr("({n} of {max})", {n: placed.length, max: S.max_models});
+  $("#placed").innerHTML = placed.length ? placed.map((c, i) => `<div class="item"><span>${c.model} #${i + 1}</span>
+      <button class="button" data-view="${i}">${tr("View")}</button></div>`).join("") : "<p>" + tr("None.") + "</p>";
+  $("#placed").querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+    modelSel = +b.dataset.view; cam.target = [...project.placed[modelSel].pos]; cam.distance = Math.min(cam.distance, 3000); showModel(); redraw();
   });
 }
-function mostrarModelo() {
-  const c = modSel !== null ? proyecto.colocados[modSel] : null;
-  $("#mod-lista").style.display = c ? "none" : ""; $("#mod-sel").style.display = c ? "" : "none";
-  if (!c) { mostrarModelos(); return; }
-  $("#m-nombre").textContent = `${c.modelo} #${modSel + 1}`;
+function showModel() {
+  const c = modelSel !== null ? project.placed[modelSel] : null;
+  $("#model-list").style.display = c ? "none" : ""; $("#model-sel").style.display = c ? "" : "none";
+  if (!c) { showModels(); return; }
+  $("#m-name").textContent = `${c.model} #${modelSel + 1}`;
   ["x","y","z"].forEach((k, i) => $("#m-"+k).value = Math.round(c.pos[i]));
-  $("#m-giro").value = c.giro || 0; $("#m-tam").value = c.escala || 1;
-  $("#v-giro").textContent = (c.giro || 0) + "°"; $("#v-tam").textContent = "×" + (+(c.escala || 1)).toFixed(2);
+  $("#m-rotation").value = c.rotation || 0; $("#m-scale").value = c.scale || 1;
+  $("#v-rotation").textContent = (c.rotation || 0) + "°"; $("#v-scale").textContent = "×" + (+(c.scale || 1)).toFixed(2);
 }
-["x","y","z"].forEach((k, i) => $("#m-"+k).onchange = e => { proyecto.colocados[modSel].pos[i] = +e.target.value; guardarPronto(); pintar(); });
-$("#m-giro").oninput = e => { proyecto.colocados[modSel].giro = +e.target.value; $("#v-giro").textContent = e.target.value + "°"; guardarPronto(); pintar(); };
-$("#m-tam").oninput = e => { proyecto.colocados[modSel].escala = +e.target.value; $("#v-tam").textContent = "×" + (+e.target.value).toFixed(2); guardarPronto(); pintar(); };
-$("#m-duplicar").onclick = () => {
-  if (proyecto.colocados.length >= E.maximo_modelos) { alert(tr("Como mucho {max} modelos.", {max: E.maximo_modelos})); return; }
-  const c = JSON.parse(JSON.stringify(proyecto.colocados[modSel])); c.pos[0] += 200;
-  proyecto.colocados.push(c); modSel = proyecto.colocados.length - 1; guardarPronto(); mostrarModelo(); pintar();
+["x","y","z"].forEach((k, i) => $("#m-"+k).onchange = e => { project.placed[modelSel].pos[i] = +e.target.value; saveSoon(); redraw(); });
+$("#m-rotation").oninput = e => { project.placed[modelSel].rotation = +e.target.value; $("#v-rotation").textContent = e.target.value + "°"; saveSoon(); redraw(); };
+$("#m-scale").oninput = e => { project.placed[modelSel].scale = +e.target.value; $("#v-scale").textContent = "×" + (+e.target.value).toFixed(2); saveSoon(); redraw(); };
+$("#m-duplicate").onclick = () => {
+  if (project.placed.length >= S.max_models) { alert(tr("{max} models at most.", {max: S.max_models})); return; }
+  const c = JSON.parse(JSON.stringify(project.placed[modelSel])); c.pos[0] += 200;
+  project.placed.push(c); modelSel = project.placed.length - 1; saveSoon(); showModel(); redraw();
 };
-$("#m-borrar").onclick = () => { proyecto.colocados.splice(modSel, 1); modSel = null; guardarPronto(); mostrarModelo(); pintar(); };
-$("#m-cerrar").onclick = () => { modSel = null; mostrarModelo(); pintar(); };
-$("#importar").onclick = async () => {
-  const b = $("#importar"); clearTimeout(temporizador); await guardar();
-  b.disabled = true; $("#importar-info").textContent = tr("Elige el archivo en la ventana que se ha abierto (puede salir detrás)…");
+$("#m-remove").onclick = () => { project.placed.splice(modelSel, 1); modelSel = null; saveSoon(); showModel(); redraw(); };
+$("#m-close").onclick = () => { modelSel = null; showModel(); redraw(); };
+$("#import").onclick = async () => {
+  const b = $("#import"); clearTimeout(saveTimer); await save();
+  b.disabled = true; $("#import-info").textContent = tr("Pick the file in the window that opened (it may be behind)…");
   try {
-    const r = await fetch("/api/modelo/importar", {method: "POST"}), j = await r.json();
-    if (j.error) { $("#importar-info").innerHTML = `<span class="error">⚠ ${j.error.replace(/</g, "&lt;")}</span>`; return; }
-    if (j.cancelado) { $("#importar-info").textContent = ""; return; }
-    proyecto.modelos = j.proyecto.modelos; delete modelosGL[j.ident]; await cargarModelo(j.ident);
-    $("#importar-info").textContent = tr("✔ {m} importado. Pulsa «Colocar» para ponerlo en el tablero.", {m: j.ident});
-    mostrarModelos();
+    const r = await fetch("/api/model/import", {method: "POST"}), j = await r.json();
+    if (j.error) { $("#import-info").innerHTML = `<span class="error">⚠ ${esc(trServer(j.error))}</span>`; return; }
+    if (j.cancelled) { $("#import-info").textContent = ""; return; }
+    project.models = j.project.models; delete glModels[j.id]; await loadModel(j.id);
+    $("#import-info").textContent = tr("✔ {model} imported. Press “Place” to put it on the board.", {model: j.id});
+    showModels();
   } finally { b.disabled = false; }
 };
 
-// ---------- crear ----------
-$("#construir").onclick = async () => {
-  const b = $("#construir"), s = $("#salida");
-  clearTimeout(temporizador);
-  s.style.display = "block";
-  if (!await guardar()) {
-    s.textContent = tr("⚠ No se ha podido guardar el proyecto. Mira el aviso de arriba a la derecha."); s.className = "error"; return;
+// ---------- build ----------
+$("#build").onclick = async () => {
+  const b = $("#build"), out = $("#output");
+  clearTimeout(saveTimer);
+  out.style.display = "block";
+  if (!await save()) {
+    out.textContent = tr("⚠ The project couldn't be saved. See the message at the top right."); out.className = "error"; return;
   }
-  b.disabled = true; b.textContent = tr("Creando… (puede tardar un par de minutos)"); s.textContent = "";
+  b.disabled = true; b.textContent = tr("Building… (it may take a couple of minutes)"); out.textContent = "";
   try {
-    const j = await (await fetch("/api/construir", {method:"POST"})).json();
-    s.textContent = (j.ok ? tr("✔ ¡Mod instalado! Dale a Jugar en PartyLauncher.") + "\n\n" : tr("⚠ No se ha podido completar.") + "\n\n") + (j.salida || j.error);
-    s.className = j.ok ? "" : "error";
-  } catch { caido(); s.textContent = tr("⚠ El editor se ha cerrado mientras creaba el mod."); s.className = "error"; } finally { b.disabled = false; b.textContent = tr("Crear e instalar"); }
+    const j = await (await fetch("/api/build", {method:"POST"})).json();
+    out.textContent = (j.ok ? tr("✔ Mod installed! Press Play in PartyLauncher.") + "\n\n" : tr("⚠ It couldn't be completed.") + "\n\n") + trServer(j.output || j.error);
+    out.className = j.ok ? "" : "error";
+  } catch { serverDown(); out.textContent = tr("⚠ The editor closed while building the mod."); out.className = "error"; } finally { b.disabled = false; b.textContent = tr("Build and install"); }
 };
 
-// ---------- mapa base ----------
-function mostrarBase() {
-  const b = E.base;
-  $("#base-actual").innerHTML = b ? `🗺️ <b>${tr("Modificado:")}</b> ${b.nombre.replace(/</g, "&lt;")}<br><span style="color:var(--suave)">${tr("elegido el {fecha}", {fecha: b.fecha})}</span>`
-                                  : "🗺️ " + tr("<b>El original</b> del disco");
-  $("#base-quitar").style.display = b ? "" : "none";
+// ---------- base map ----------
+function showBase() {
+  const b = S.base;
+  $("#base-current").innerHTML = b ? `🗺️ <b>${tr("Modified:")}</b> ${esc(b.name)}<br><span style="color:var(--muted)">${tr("chosen on {date}", {date: b.date})}</span>`
+                                   : "🗺️ " + tr("<b>The original</b> from the disc");
+  $("#base-remove").style.display = b ? "" : "none";
 }
-async function cambiarBase(url, boton) {
-  const caja = $("#base-problemas");
-  clearTimeout(temporizador);
-  if (!await guardar()) { caja.style.display = "block"; caja.textContent = tr("⚠ Antes no se ha podido guardar el proyecto."); return; }
-  const textoAntes = boton.textContent;
-  boton.disabled = true; boton.textContent = tr("Leyendo el mapa…");
+async function changeBase(url, button) {
+  const box = $("#base-problems");
+  clearTimeout(saveTimer);
+  if (!await save()) { box.style.display = "block"; box.textContent = tr("⚠ The project couldn't be saved first."); return; }
+  const textBefore = button.textContent;
+  button.disabled = true; button.textContent = tr("Reading the map…");
   try {
     const j = await (await fetch(url, {method:"POST"})).json();
-    if (j.error) { caja.style.display = "block"; caja.textContent = "⚠ " + j.error; return; }
-    if (j.cancelado) return;
-    if (j.problemas) {
-      caja.style.display = "block";
-      caja.innerHTML = tr("<b>{nombre}</b> no encaja del todo con lo que ya tienes hecho:", {nombre: j.nombre.replace(/</g, "&lt;")}) + `<ul>${j.problemas.map(p => `<li>${p.replace(/</g, "&lt;")}</li>`).join("")}</ul>
-        ${tr("Si sigues, guardo una copia de eso (no se pierde nada) y lo quito para empezar limpio con este mapa.")}
-        <div style="display:flex;gap:8px;margin-top:8px"><button class="boton principal" id="base-si">${tr("Usar este mapa")}</button><button class="boton" id="base-no">${tr("Cancelar")}</button></div>`;
-      $("#base-no").onclick = () => { caja.style.display = "none"; };
-      $("#base-si").onclick = () => cambiarBase("/api/base/usar", $("#base-si"));
+    if (j.error) { box.style.display = "block"; box.textContent = "⚠ " + trServer(j.error); return; }
+    if (j.cancelled) return;
+    if (j.problems) {
+      box.style.display = "block";
+      box.innerHTML = tr("<b>{name}</b> doesn't fully fit what you already made:", {name: esc(trServer(j.name))}) + `<ul>${j.problems.map(p => `<li>${esc(trServer(p))}</li>`).join("")}</ul>
+        ${tr("If you go on, I'll back that up (nothing is lost) and remove it to start clean with this map.")}
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="button primary" id="base-yes">${tr("Use this map")}</button><button class="button" id="base-no">${tr("Cancel")}</button></div>`;
+      $("#base-no").onclick = () => { box.style.display = "none"; };
+      $("#base-yes").onclick = () => changeBase("/api/base/use", $("#base-yes"));
       return;
     }
-    caja.style.display = "none";
-    $("#guardado").textContent = tr("Cargando el mapa nuevo…");
+    box.style.display = "none";
+    $("#status").textContent = tr("Loading the new map…");
     location.reload();
-  } catch { caido(); } finally { boton.disabled = false; boton.textContent = textoAntes; }
+  } catch { serverDown(); } finally { button.disabled = false; button.textContent = textBefore; }
 }
-function mostrarDisco() {
-  const d = E.disco;
-  $("#disco-actual").innerHTML = d ? `💿 <b>${d.nombre.replace(/</g, "&lt;")}</b><br><span style="color:var(--suave)">${d.elegido ? tr("elegido por ti") : tr("el de PartyLauncher")}</span>`
-                                   : tr("⚠ No encuentro tu disco: elígelo.");
+function showDisc() {
+  const d = S.disc;
+  $("#disc-current").innerHTML = d ? `💿 <b>${esc(d.name)}</b><br><span style="color:var(--muted)">${d.chosen ? tr("chosen by you") : tr("PartyLauncher's")}</span>`
+                                   : tr("⚠ Can't find your disc: choose it.");
 }
-$("#disco-elegir").onclick = async () => {
-  const b = $("#disco-elegir"); b.disabled = true;
+$("#disc-choose").onclick = async () => {
+  const b = $("#disc-choose"); b.disabled = true;
   try {
-    const j = await (await fetch("/api/disco/elegir", {method:"POST"})).json();
-    if (j.error) alert("⚠ " + j.error); else if (j.disco) { E.disco = j.disco; mostrarDisco(); }
-  } catch { caido(); } finally { b.disabled = false; }
+    const j = await (await fetch("/api/disc/choose", {method:"POST"})).json();
+    if (j.error) alert("⚠ " + trServer(j.error)); else if (j.disc) { S.disc = j.disc; showDisc(); }
+  } catch { serverDown(); } finally { b.disabled = false; }
 };
-$("#base-elegir").onclick = () => cambiarBase("/api/base/elegir", $("#base-elegir"));
-$("#base-quitar").onclick = () => cambiarBase("/api/base/quitar", $("#base-quitar"));
+$("#base-choose").onclick = () => changeBase("/api/base/choose", $("#base-choose"));
+$("#base-remove").onclick = () => changeBase("/api/base/remove", $("#base-remove"));
 
-// ---------- pestañas y arranque ----------
-document.querySelectorAll(".pestana").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".pestana").forEach(x => x.classList.toggle("activa", x === b));
-  for (const p of ["casillas","texturas","modelos","crear"]) $("#p-"+p).style.display = p === b.dataset.p ? "" : "none";
-  pestana = b.dataset.p; colocando = null; eligiendo = null; lienzo.style.outline = "";
-  if (pestana === "texturas" && !$("#rejilla").children.length) rejilla();
-  if (pestana === "modelos") mostrarModelo();
-  pintar();
+// ---------- tabs and start-up ----------
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
+  for (const p of ["spaces","textures","models","build"]) $("#p-"+p).style.display = p === b.dataset.p ? "" : "none";
+  tab = b.dataset.p; placing = null; choosingLink = null; canvas.style.outline = "";
+  if (tab === "textures" && !$("#grid").children.length) showGrid();
+  if (tab === "models") showModel();
+  redraw();
 });
-const latido = () => fetch("/api/latido", {method:"POST"}).then(() => {
-  if ($("#guardado").dataset.caido) { delete $("#guardado").dataset.caido; $("#guardado").textContent = tr("✔ Listo"); $("#guardado").className = ""; }
-}).catch(caido);
-function caido() { // el programa de fondo ya no contesta
-  $("#guardado").dataset.caido = 1;
-  $("#guardado").textContent = tr("⚠ El editor se ha cerrado: cierra esta ventana y vuelve a abrir Party Mod Editor.");
-  $("#guardado").className = "error";
+const heartbeat = () => fetch("/api/heartbeat", {method:"POST"}).then(() => {
+  if ($("#status").dataset.down) { delete $("#status").dataset.down; $("#status").textContent = tr("✔ Ready"); $("#status").className = ""; }
+}).catch(serverDown);
+function serverDown() { // the background program doesn't answer any more
+  $("#status").dataset.down = 1;
+  $("#status").textContent = tr("⚠ The editor has closed: close this window and open Party Mod Editor again.");
+  $("#status").className = "error";
 }
-setInterval(latido, 5000);
-latido();
-addEventListener("pagehide", () => navigator.sendBeacon("/api/adios"));
-async function cargarEstado() {
-  E = await (await fetch("/api/estado")).json();
-  ultimoCambio = E.cambio;
-  proyecto = E.proyecto; proyecto.casillas ||= {}; proyecto.conexiones ||= {}; proyecto.modelos ||= {}; proyecto.colocados ||= [];
-  proyecto.nuevas ||= []; proyecto.lianas ||= []; proyecto.precipicios ||= []; proyecto.puentes ||= [];
-  casillas = {};
-  for (const c of E.casillas) casillas[c.nombre] = c;
-  cargarFormas().catch(e => console.warn("casillas 3D:", e));
+setInterval(heartbeat, 5000);
+heartbeat();
+addEventListener("pagehide", () => navigator.sendBeacon("/api/bye"));
+async function loadState() {
+  S = await (await fetch("/api/state")).json();
+  lastChange = S.change;
+  project = S.project; project.spaces ||= {}; project.links ||= {}; project.models ||= {}; project.placed ||= [];
+  project.added ||= []; project.vines ||= []; project.cliffs ||= []; project.bridges ||= [];
+  spaces = {};
+  for (const c of S.spaces) spaces[c.name] = c;
+  loadShapes().catch(e => console.warn("space shapes:", e));
 }
 (async () => {
-  await cargarEstado();
-  Object.keys(proyecto.modelos).forEach(cargarModelo);
+  await loadState();
+  Object.keys(project.models).forEach(loadModel);
   const MINI = {0: 500, 1: 501, 2: 504, 3: 505, 4: 514, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
-  $("#leyenda").innerHTML = [0,1,2,3,4,5,6,7,8,11,10].map(t => `<div>${MINI[t] ? `<img class="mini" src="/tex-casilla/mr001_t${MINI[t]}.png">`
-    : `<span class="punto" style="background:rgb(${COLORES[t].map(v=>v*255)})"></span>`}${nombreTipo(t)}</div>`).join("");
-  mostrarBase(); mostrarDisco(); mostrarMod();
-  $("#nota-blender").textContent = E.blender
-    ? tr("Los cambios de forma que hagas en board.blend (Blender) también se incluyen al crear el mod. Esta vista muestra el tablero sin ellos.")
-    : tr("Para cambiar la forma del tablero, usa Blender (ejecuta blender.py una vez).");
-  $("#guardado").textContent = tr("Cargando el tablero…");
-  const escena = await (await fetch("/api/escena")).json();
-  for (const g of escena) {
-    grupos.push({tex: g.tex, n: g.pos.length/3, bp: buffer(g.pos), bt: buffer(g.uv)});
-    if (g.tex && !texturasGL[g.tex]) { texturasGL[g.tex] = null; cargarTextura(g.tex); }
+  $("#legend").innerHTML = [0,1,2,3,4,5,6,7,8,11,10].map(t => `<div>${MINI[t] ? `<img class="mini" src="/tex-space/mr001_t${MINI[t]}.png">`
+    : `<span class="dot" style="background:rgb(${COLOURS[t].map(v=>v*255)})"></span>`}${typeName(t)}</div>`).join("");
+  showBase(); showDisc(); showMod();
+  $("#blender-note").textContent = S.blender
+    ? tr("Shape changes you make in board.blend (Blender) are also included when building the mod. This view shows the board without them.")
+    : tr("To change the shape of the board, use Blender (run blender.py once).");
+  $("#status").textContent = tr("Loading the board…");
+  const scene = await (await fetch("/api/scene")).json();
+  for (const g of scene) {
+    groups.push({tex: g.tex, n: g.pos.length/3, bp: buffer(g.pos), bt: buffer(g.uv)});
+    if (g.tex && !glTextures[g.tex]) { glTextures[g.tex] = null; loadTexture(g.tex); }
   }
-  prepararSuelo(escena);
-  $("#guardado").textContent = tr("✔ Listo");
-  pintar();
+  prepareGround(scene);
+  $("#status").textContent = tr("✔ Ready");
+  redraw();
 })();
 </script>
 </body>
