@@ -59,7 +59,7 @@ You need all of these on **Windows**:
    py -m pip install pillow
    ```
    `tkinter` (included with the standard Windows installer) is used for file pickers.
-4. **Wii Party Mod SDK 0.2.0**, unpacked next to this folder as `..\sdk\WiiParty-ModSDK-0.2.0` (the SDK also needs its compiler, which it sets up itself the first time).
+4. **[Wii Party Mod SDK](https://prstance.github.io/wp-mod-sdk/) 0.2.0**, unpacked next to this folder as `..\sdk\WiiParty-ModSDK-0.2.0` (the SDK also needs its compiler, which it sets up itself the first time).
 5. **RiiStudio** command line (`rszst.exe`) in `..\tools\RiiStudio\` — only needed to import 3D models.
 6. **Blender** — optional, only to reshape the terrain.
 7. **Microsoft Edge** (preinstalled on Windows) — the editor opens in an Edge app window. Any modern browser works too at `http://127.0.0.1:8765`.
@@ -75,13 +75,17 @@ WiiPartyMods\
 
 ## Installation
 
+**Easiest:** download `party-mod-editor-windows.zip` from the [latest release](https://github.com/Chamorro2/party-mod-editor/releases/latest), unzip it into `WiiPartyMods\party-mod-editor`, install Pillow (`py -m pip install pillow`) and double-click **`Party Mod Editor.exe`**.
+
+**From source:**
+
 ```powershell
 cd WiiPartyMods
 git clone https://github.com/Chamorro2/party-mod-editor.git
 py -m pip install pillow
 ```
 
-Then put the SDK and RiiStudio in the folders shown above.
+Either way, put the SDK and RiiStudio in the folders shown above.
 
 ## Using the editor
 
