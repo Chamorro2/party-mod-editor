@@ -30,6 +30,7 @@ The editor runs in four languages: **English, Español, Deutsch and Français**.
 - [Limits](#limits)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
+- [Credits](#credits)
 - [Legal](#legal)
 - [License](#license)
 
@@ -232,6 +233,10 @@ Space type ids: 0 normal, 1 forward, 2 back, 3 duel, 4 special, 5 dinosaur, 6 to
 ## Contributing
 
 Contributions of every size are welcome — new translations, other boards, other regions, bug fixes, docs. Read **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+## Credits
+
+The look of the editor is inspired by [Board Game Island Spots Editor](https://gamebanana.com/tools/23632) by [Dorian15](https://gamebanana.com/members/4937628). Thanks for the idea!
 
 ## Legal
 
