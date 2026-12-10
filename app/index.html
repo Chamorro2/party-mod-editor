@@ -32,11 +32,39 @@
            text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 6px #efc5d8; }
   .chip { background:#fff; border-radius:20px; padding:5px 12px; font:800 12px var(--rounded); color:var(--wine); box-shadow:0 3px 0 #e8d6df; }
   .chip i { display:inline-block; width:10px; height:10px; border-radius:50%; background:#ffa21f; margin-right:6px; vertical-align:-1px; }
+  #new-version { background:var(--pink); color:#fff; border-radius:20px; padding:6px 12px; font:800 12px var(--rounded);
+    text-decoration:none; box-shadow:0 3px 0 var(--pink-dark); }
+  #tour-spot { position:fixed; z-index:60; border-radius:16px; box-shadow:0 0 0 9999px rgba(58,43,51,.55); pointer-events:none; transition:all .25s; display:none; }
+  #tour-box { position:fixed; z-index:61; width:300px; background:#fff; border-radius:18px; padding:16px 18px; box-shadow:0 8px 30px rgba(0,0,0,.25); display:none; font-size:14px; transition:left .25s, top .25s; }
+  #tour-box h3 { margin:0 0 6px; }
+  #tour-box .row { margin-top:12px; align-items:center; }
+  #tour-box small { color:var(--muted); }
+  #setup { position:fixed; inset:0; background:rgba(58,43,51,.45); display:none; align-items:center; justify-content:center; z-index:50; }
+  #setup .box { background:#fff; border-radius:22px; padding:22px 26px; width:min(560px, 92vw); max-height:88vh; overflow:auto;
+    box-shadow:0 8px 0 #e8d6df; }
+  #setup h2 { margin-top:0; }
+  #setup .req { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  #setup .req b { display:block; }
+  #setup .req small { color:var(--muted); }
+  #setup .mark { font-size:18px; width:24px; flex:none; text-align:center; }
+  .hist { border:0; background:#fff; border-radius:50%; width:32px; height:32px; font:800 16px var(--rounded); color:var(--wine);
+    box-shadow:0 3px 0 #e8d6df; cursor:pointer; }
+  .hist:disabled { opacity:.4; cursor:default; }
   #status { margin-left:auto; background:#fff; border-radius:20px; padding:7px 14px; font:700 12px var(--rounded); color:var(--muted);
             box-shadow:0 3px 0 #e8d6df; }
   #status.error { color:#fff; background:var(--bad); box-shadow:0 3px 0 #9e1d35; }
   main { flex:1; display:flex; gap:16px; min-height:0; }
   aside { width:350px; flex:none; background:var(--panel); border-radius:24px; overflow-y:auto; padding:18px; box-shadow:var(--shadow); }
+  #pv-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden; display:none; }
+  #pv-layer .pv { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font:800 15px var(--rounded); }
+  #pv-mii { font-size:44px !important; filter:drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
+  #pv-label { background:#fff; padding:4px 10px; border-radius:12px; box-shadow:var(--shadow); margin-top:-56px; }
+  #pv-banner { position:absolute; left:0; right:0; top:38%; text-align:center; font:900 52px var(--rounded); color:#fff;
+               text-shadow:0 4px 0 #c2185b, 0 0 24px rgba(0,0,0,.4); display:none; }
+  .pv-fx { font-size:40px; animation:pvfx 1s ease-out forwards; }
+  @keyframes pvfx { from { opacity:1; transform:translate(-50%,-100%) scale(.4); } to { opacity:0; transform:translate(-50%,-160%) scale(1.6); } }
+  #pv-note { position:absolute; left:12px; top:12px; background:#fff; padding:6px 12px; border-radius:12px; box-shadow:var(--shadow); font-size:13px; }
+  .step-playing { outline:3px solid var(--pink, #e8378e); outline-offset:2px; }
   #view { flex:1; position:relative; min-width:0; border-radius:26px; overflow:hidden; background:#fff; padding:8px;
           box-shadow:var(--shadow); }
   canvas#canvas { width:100%; height:100%; display:block; border-radius:19px; }
@@ -66,6 +94,12 @@
   .notice { background:#fff4dc; color:#7a5200; padding:9px 12px; border-radius:14px; font-size:13px; margin:8px 0; box-shadow:0 3px 0 #f1dfb4; }
   .notice ul { margin:6px 0; padding-left:18px; } .notice li { color:#7a5200; }
   .error { color:var(--bad); }
+  .review { display:flex; gap:8px; align-items:flex-start; padding:8px 10px; margin:6px 0; border-radius:12px; font-size:13px; background:#fff; box-shadow:var(--shadow); }
+  .review.error { border-left:4px solid var(--bad); color:inherit; }
+  .review.warning { border-left:4px solid #f0a020; }
+  .review.info { border-left:4px solid #6aa8e8; }
+  .review span { flex:1; }
+  .review button { flex:none; }
   .legend { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font:700 12px var(--rounded); color:var(--text);
             background:#faf5f8; border-radius:16px; padding:10px; }
   .mini { width:24px; height:24px; border-radius:6px; margin-right:7px; vertical-align:-7px; box-shadow:0 2px 0 #0002; }
@@ -101,11 +135,24 @@
   </div>
   <select id="language" title="Language"><option value="es">ES</option><option value="en">EN</option><option value="de">DE</option><option value="fr">FR</option></select>
 </nav>
+<div id="tour-spot"></div>
+<div id="tour-box"><h3 id="tour-title"></h3><div id="tour-text"></div>
+  <div class="row"><small id="tour-count"></small><button class="button" id="tour-skip">Skip</button><button class="button primary" id="tour-next">Next</button></div></div>
+<div id="setup"><div class="box">
+  <h2>Welcome to Party Mod Editor!</h2>
+  <p>This is what the editor needs. The ones marked optional are only for some tools.</p>
+  <div id="setup-items"></div>
+  <button class="button primary" id="setup-ok" style="width:100%;margin-top:14px">Got it</button>
+</div></div>
 <div id="stage">
 <header>
   <h1 class="title" id="mod-title">Party Mod Editor</h1>
   <span class="chip"><i></i>Party Mod Editor</span>
+  <a id="new-version" target="_blank" style="display:none"></a>
   <span id="status">Loading…</span>
+  <button class="hist" id="help" title="Help: the guide for this tab">?</button>
+  <button class="hist" id="undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+  <button class="hist" id="redo" title="Redo (Ctrl+Y)" disabled>↷</button>
 </header>
 <main>
   <aside>
@@ -203,6 +250,10 @@
         <div id="my-models"></div>
         <h3>Placed on the board <span id="placed-count"></span></h3>
         <div id="placed"></div>
+        <h3>👒 Mii accessories</h3>
+        <p style="font-size:13px">Every Mii on the board wears them: a hat, a crown or one of your models, on the head, a hand or the body.</p>
+        <div id="acc-items"></div>
+        <button class="button" id="acc-add" style="width:100%">➕ Add an accessory</button>
       </div>
       <div id="model-sel" style="display:none">
         <h2 id="m-name"></h2>
@@ -227,12 +278,17 @@
         <p data-t="help.events">Make your own events step by step: a model beside the space, the “Challenge time!” sign, the event die, Mii animations and a flight to other spaces. Then, in <b>Spaces</b>, pick a space and choose the event in its <b>Events</b> section.</p>
         <div class="row">
           <button class="button primary" id="ev-new">➕ New event</button>
-          <button class="button" id="ev-preset">🏐 Bouncy ball</button>
+          <button class="button" id="ev-import">📥 Load from a file…</button>
+        </div>
+        <label>Start from an example</label>
+        <div class="row">
+          <select id="ev-example"></select>
+          <button class="button" id="ev-preset" style="flex:0 0 auto">Use</button>
         </div>
         <h3>Your events</h3>
         <div id="ev-items"></div>
         <h3>Mii animations <span id="an-count"></span></h3>
-        <p data-t="help.anims">Make your own Mii animations in Blender. A doll with the Mii's skeleton opens: in <b>Pose Mode</b> rotate its bones, press <b>I</b> to save a keyframe, move to another frame and repeat. Save with <b>Ctrl+S</b>. When you build the mod it is converted by itself. Then choose it in a “Mii animation” step.</p>
+        <p data-t="help.anims">Make your own Mii animations in Blender. The Mii's body opens with its skeleton (taken from your disc): in <b>Pose Mode</b> rotate its bones, press <b>I</b> to save a keyframe, move to another frame and repeat. Save with <b>Ctrl+S</b>. When you build the mod it is converted by itself. Then choose it in a “Mii animation” step.</p>
         <div id="an-items"></div>
         <label>New animation</label>
         <div class="row">
@@ -243,12 +299,42 @@
           <button class="button" id="an-new" style="flex:none">➕ Create in Blender</button>
         </div>
         <p id="an-status" style="font-size:12px"></p>
+        <h3>Model animations <span id="ka-count"></span></h3>
+        <p style="font-size:13px" data-t="help.objanims">Animate one of your models in Blender: in <b>Object Mode</b> move, turn or resize it, press <b>I</b> to save a keyframe, move to another frame and repeat. Save with <b>Ctrl+S</b>. Then choose it in an “Animate the model” step.</p>
+        <div id="ka-items"></div>
+        <div class="row">
+          <input type="text" id="ka-name" maxlength="40" placeholder="Name (e.g. Jump)">
+        </div>
+        <div class="row" style="margin-top:6px">
+          <select id="ka-model"></select>
+          <button class="button" id="ka-new" style="flex:none">➕ Create in Blender</button>
+        </div>
+        <p id="ka-status" style="font-size:12px"></p>
+        <details class="card" style="margin:10px 0">
+          <summary><b>🏝 How to make a new zone</b></summary>
+          <ol style="font-size:13px;padding-left:18px">
+            <li>In Models, import models/example/floating_island.fbx (or your own) and place it away from the board.</li>
+            <li>In Spaces, add new spaces and move them on top of it (its top is at the height where you place it).</li>
+            <li>Make an event with “Go to a space” → “Travel (through black)” to the first space of the zone, and put it on a space of the board.</li>
+            <li>On the last space of the zone, put another event that travels back to the board.</li>
+          </ol>
+          <p style="font-size:12px;color:var(--muted)">Travelling doesn't use up the steps of the die: the Mii goes on walking from there.</p>
+        </details>
+        <h3>🎬 Opening cutscene</h3>
+        <p style="font-size:13px">When a new game starts, after the game's own fly-over, the camera goes through your shots. To make a shot, move the board view on the right to where you want and press the button.</p>
+        <label><input type="checkbox" id="in-on"> Play it when a new game starts</label>
+        <label><input type="checkbox" id="in-skip"> It can be skipped with −</label>
+        <div id="in-shots"></div>
+        <div class="row">
+          <button class="button primary" id="in-add">📷 Add a shot from this view</button>
+          <button class="button" id="in-play">▶ Preview</button>
+        </div>
       </div>
       <div id="ev-edit" style="display:none">
         <h2 id="ev-title"></h2>
         <label>Name</label><input type="text" id="ev-name" maxlength="40">
         <label>Model beside the space</label>
-        <div class="row"><select id="ev-model"></select><button class="button" id="ev-import" style="flex:none" title="Import a model made in Blender (.fbx)">📦 Import…</button></div>
+        <div class="row"><select id="ev-model"></select><button class="button" id="ev-model-import" style="flex:none" title="Import a model made in Blender (.fbx)">📦 Import…</button></div>
         <div id="ev-model-box">
           <label>Distance from the path <span id="v-side"></span></label><input type="range" id="ev-side" min="80" max="400" step="10">
           <label>Size <span id="v-evscale"></span></label><input type="range" id="ev-scale" min="0.2" max="4" step="0.1">
@@ -260,10 +346,12 @@
           <select id="ev-add-type"></select>
           <button class="button" id="ev-add" style="flex:none">➕ Add step</button>
         </div>
+        <button class="button" id="ev-preview" style="width:100%;margin-top:10px">▶ Preview on the board</button>
         <p id="ev-problem" class="error" style="font-size:12px"></p>
         <p id="ev-used" style="font-size:12px"></p>
         <div class="row" style="margin-top:14px">
           <button class="button" id="ev-duplicate">Duplicate</button>
+          <button class="button" id="ev-export" title="Save it in a file to share it">📤 Save to a file</button>
           <button class="button" id="ev-delete">🗑 Delete</button>
           <button class="button" id="ev-close">Close</button>
         </div>
@@ -271,6 +359,10 @@
     </section>
     <section id="p-build" style="display:none">
       <h2>Build and install the mod</h2>
+      <h3>🔍 Check before building</h3>
+      <p style="font-size:13px">Looks for anything that would stop your mod from being built, or that may not be what you want.</p>
+      <div id="review"></div>
+      <button class="button" id="review-run" style="width:100%">🔍 Look for problems</button>
       <h3>Your mod</h3>
       <p style="font-size:13px">This is how your mod will show up in PartyLauncher.</p>
       <label>Name</label><input type="text" id="mod-name" maxlength="60" placeholder="My board mod">
@@ -279,12 +371,40 @@
         <div><label>Version</label><input type="text" id="mod-version" maxlength="12" placeholder="1.0.0"></div>
       </div>
       <label>Description</label><input type="text" id="mod-description" maxlength="200">
+      <h3>🎵 Music of the board</h3>
+      <p style="font-size:13px">Put another song of the game on the island or in the volcano cave. Press ▶ to listen to its start (the first time it takes a moment).</p>
+      <label>Island</label>
+      <div class="row"><select id="music-board" data-music="board"></select><button class="button" data-listen="board" style="flex:none">▶</button></div>
+      <label>Volcano cave</label>
+      <div class="row"><select id="music-cave" data-music="cave"></select><button class="button" data-listen="cave" style="flex:none">▶</button></div>
       <p>Puts together your spaces, textures and Blender changes, builds the mod and installs it in PartyLauncher.</p>
-      <div class="notice">Close PartyLauncher first. It opens by itself when done, with the mod installed.</div>
+      <div class="notice">PartyLauncher opens by itself when done, with the mod installed. If it is already open, the editor closes it first.</div>
       <button class="button primary" id="build" style="width:100%;padding:12px">Build and install</button>
+      <button class="button" id="build-play" style="width:100%;padding:12px;margin-top:8px">▶ Test in the game</button>
       <pre id="output" style="display:none"></pre>
+      <div id="game-log-box" style="display:none">
+        <h3>The game's messages</h3>
+        <p style="font-size:13px" id="game-log-help">Press Play in PartyLauncher. What your events do shows up here while you play.</p>
+        <pre id="game-log"></pre>
+      </div>
+      <button class="button" id="setup-open" style="width:100%;margin-top:8px">✅ Check what the editor needs</button>
+      <button class="button" id="tour-open" style="width:100%;margin-top:8px">🧭 Tour of the editor</button>
       <h3>3D model</h3>
       <p id="blender-note"></p>
+      <h3>Share your board</h3>
+      <p style="font-size:13px">Save the whole board (spaces, events, models, Mii animations and textures) in one file, or open one somebody sent you. The Blender board shape is not included.</p>
+      <div class="row">
+        <button class="button" id="board-export">📤 Save the board…</button>
+        <button class="button" id="board-import">📥 Open a board…</button>
+      </div>
+      <p id="board-share-status" style="font-size:12px"></p>
+      <h3>🖼️ Picture of your board</h3>
+      <p style="font-size:13px">A big picture of the board as you see it on the right, with your mod's name: ready to upload to GameBanana. Move the view first to frame it as you like.</p>
+      <div class="row">
+        <button class="button" id="pic-view">🖼️ Save this view…</button>
+        <button class="button" id="pic-top">🏝️ The whole island…</button>
+      </div>
+      <p id="pic-status" style="font-size:12px"></p>
       <h3>Your Wii Party disc</h3>
       <p style="font-size:13px">The mod is built from your own disc (European, SUPP01): neither the editor nor the mod contain game files.</p>
       <div id="disc-current" class="card"></div>
@@ -302,6 +422,7 @@
   <div id="view">
     <canvas id="canvas"></canvas>
     <div id="tooltip"></div>
+    <div id="pv-layer"><div id="pv-note"></div><div class="pv" id="pv-mii">🙂</div><div class="pv" id="pv-label"></div><div id="pv-banner"></div></div>
     <div id="help3d">Left button: rotate · Right: pan · Wheel: zoom · Click a space: select</div>
   </div>
 </main>
@@ -920,11 +1041,51 @@ $("#s-delete").onclick = () => { if (confirm(tr("Delete space {space}? Spaces th
 $("#show-path").onchange = $("#show-cave").onchange = redraw;
 
 let saveTimer = null, saving = false, lastChange = "";
+// ---------- undo / redo: a copy of the project after each saved change ----------
+const history = {past: [], future: [], cur: null};
+let restoring = false;
+function remember() {
+  if (restoring) return;
+  const s = JSON.stringify(project);
+  if (s === history.cur) return;
+  if (history.cur !== null) { history.past.push(history.cur); if (history.past.length > 100) history.past.shift(); }
+  history.cur = s; history.future = [];
+  showHistory();
+}
+function showHistory() {
+  $("#undo").disabled = !history.past.length;
+  $("#redo").disabled = !history.future.length;
+}
+async function undoRedo(back) {
+  if (saving) return;
+  if (saveTimer) { clearTimeout(saveTimer); await save(); }
+  const from = back ? history.past : history.future, to = back ? history.future : history.past;
+  if (!from.length) return;
+  to.push(history.cur); history.cur = from.pop();
+  project = JSON.parse(history.cur);
+  restoring = true;
+  try { await save(); await reload(tr(back ? "↶ Undone" : "↷ Redone")); }
+  finally { restoring = false; }
+  showHistory();
+}
+$("#undo").onclick = () => undoRedo(true);
+$("#redo").onclick = () => undoRedo(false);
+addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (e.target.closest("input[type=text],input[type=number],textarea,select")) return; // their own undo
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undoRedo(true); }
+  else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); undoRedo(false); }
+});
 // Changes made from outside (the AI over MCP): the editor reloads by itself
 async function reload(message) {
   await loadState();
   if (selected && !spaces[selected]) selected = null;
   if (modelSel !== null && modelSel >= project.placed.length) modelSel = null;
+  if (eventSel && !project.custom_events.some(e => e.id === eventSel)) eventSel = null;
+  if (tab === "events") showEvents();
+  if (tab === "models") showModels();
+  remember();
   Object.keys(project.models).filter(id => !(id in glModels)).forEach(loadModel);
   showMod();
   showSelection(); redraw();
@@ -948,7 +1109,7 @@ async function save() {
   catch { saving = false; serverDown(); return false; }
   saving = false;
   if (j.conflict) { await reload(tr("⚠ The AI changed the project at the same time: reloaded (repeat your last change)")); return false; }
-  if (j.ok) lastChange = j.change;
+  if (j.ok) { lastChange = j.change; remember(); }
   $("#status").textContent = j.ok ? tr("✔ Saved") : "⚠ " + trServer(j.error);
   $("#status").className = j.ok ? "" : "error";
   return j.ok;
@@ -1029,7 +1190,44 @@ async function loadModel(ident) {
   redraw();
 }
 function plain() { const c = document.createElement("canvas"); c.width = c.height = 4; const x = c.getContext("2d"); x.fillStyle = "#ccc"; x.fillRect(0,0,4,4); return c.toDataURL(); }
+// ---------- Mii accessories ----------
+const ACC_BUILTIN = {pm_party_hat: "Party hat", pm_crown: "Crown"};
+const BONE_NAMES = {head: "Head", hand_r: "Right hand", hand_l: "Left hand", body: "Body"};
+function showAccessories() {
+  const list = project.accessories ||= [];
+  const choices = [...Object.keys(ACC_BUILTIN), ...Object.keys(project.models || {})];
+  const opt = (keys, names, v) => keys.map(k => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(names[k] ? tr(names[k]) : k)}</option>`).join("");
+  $("#acc-items").innerHTML = list.map((a, i) => `<div class="card" style="margin:6px 0" data-i="${i}">
+    <div class="row"><div><label>${tr("Model")}</label><select data-k="model">${opt(choices, ACC_BUILTIN, a.model)}</select></div>
+      <div><label>${tr("Where")}</label><select data-k="bone">${opt(Object.keys(BONE_NAMES), BONE_NAMES, a.bone)}</select></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="button" data-del title="${tr("Remove")}">✕</button></div></div>
+    <div class="row">${["x", "y", "z"].map((c, k) => `<div><label>${c === "y" ? tr("Up") : c.toUpperCase()}</label><input type="number" step="2" data-pos="${k}" value="${a.pos?.[k] ?? 0}"></div>`).join("")}</div>
+    <div class="row"><div><label>${tr("Tilt")}</label><input type="number" step="5" data-rot="0" value="${a.rot?.[0] ?? 0}"></div>
+      <div><label>${tr("Turn")}</label><input type="number" step="5" data-rot="1" value="${a.rot?.[1] ?? 0}"></div>
+      <div><label>${tr("Size")}</label><input type="number" min="0.1" max="20" step="0.1" data-k="scale" value="${a.scale ?? 1}"></div></div>
+  </div>`).join("") || "<p>" + tr("None yet.") + "</p>";
+  $("#acc-add").disabled = list.length >= 3;
+  $("#acc-items").querySelectorAll("[data-i]").forEach(row => {
+    const a = list[+row.dataset.i];
+    row.querySelectorAll("[data-k]").forEach(inp => inp.onchange = () => {
+      const k = inp.dataset.k;
+      a[k] = k === "scale" ? +inp.value : inp.value;
+      if (k === "model" && S.custom.accessory_defaults[inp.value]) Object.assign(a, JSON.parse(JSON.stringify(S.custom.accessory_defaults[inp.value])));
+      saveSoon(); showAccessories();
+    });
+    row.querySelectorAll("[data-pos]").forEach(inp => inp.onchange = () => { (a.pos ||= [0, 0, 0])[+inp.dataset.pos] = +inp.value; saveSoon(); });
+    row.querySelectorAll("[data-rot]").forEach(inp => inp.onchange = () => { (a.rot ||= [0, 0, 0])[+inp.dataset.rot] = +inp.value; saveSoon(); });
+    row.querySelector("[data-del]").onclick = () => { list.splice(+row.dataset.i, 1); saveSoon(); showAccessories(); };
+  });
+}
+$("#acc-add").onclick = () => {
+  (project.accessories ||= []).push(Object.assign({model: "pm_party_hat", bone: "head", rot: [0, 0, 0]},
+    JSON.parse(JSON.stringify(S.custom.accessory_defaults.pm_party_hat))));
+  saveSoon(); showAccessories();
+};
+
 function showModels() {
+  showAccessories();
   const ids = Object.keys(project.models || {});
   $("#my-models").innerHTML = ids.length ? ids.map(i => `<div class="item"><span>📦 ${i}</span>
       <button class="button" data-place="${i}">${placing === i ? tr("Cancel") : tr("Place")}</button>
@@ -1087,21 +1285,211 @@ $("#import").onclick = async () => {
   } finally { b.disabled = false; }
 };
 
+// ---------- the board's music ----------
+const SONG_NAMES = {STRM_WP_32: "The island", STRM_WP_60: "The volcano cave", STRM_WP_68_2: "The final challenge",
+                    STRM_WP_82: "The winner"};
+function songName(id) { return SONG_NAMES[id] ? tr(SONG_NAMES[id]) : tr("Song {n}", {n: id.slice(8).replace(/_/g, " ")}); }
+function showMusic() {
+  const music = project.music || {};
+  document.querySelectorAll("[data-music]").forEach(sel => {
+    const where = sel.dataset.music, original = S.custom.music_original[where];
+    sel.innerHTML = `<option value="">${tr("The game's own ({song})", {song: songName(original)})}</option>` +
+      S.custom.songs.filter(s => s.id !== original).map(s => `<option value="${s.id}"${music[where] === s.id ? " selected" : ""}>${esc(songName(s.id))}</option>`).join("");
+    sel.onchange = () => {
+      const m = project.music ||= {};
+      if (sel.value) m[where] = sel.value; else delete m[where];
+      saveSoon(); playSong(sel.value || original);
+    };
+  });
+  document.querySelectorAll("[data-listen]").forEach(b => b.onclick = () => {
+    const where = b.dataset.listen;
+    if (songPlayer && !songPlayer.paused && b.textContent === "■") { songPlayer.pause(); b.textContent = "▶"; return; }
+    playSong((project.music || {})[where] || S.custom.music_original[where], b);
+  });
+}
+let songPlayer = null;
+function playSong(id, button) {
+  if (songPlayer) songPlayer.pause();
+  document.querySelectorAll("[data-listen]").forEach(x => x.textContent = "▶");
+  songPlayer = new Audio(`/music/${id}.wav`);
+  if (button) { button.textContent = "■"; songPlayer.onended = songPlayer.onpause = () => button.textContent = "▶"; }
+  songPlayer.play().catch(() => {});
+}
+
+// ---------- check before building ----------
+const REVIEW_ICON = {error: "⛔", warning: "⚠️", info: "ℹ️"};
+function openTab(name) { document.querySelector(`.tab[data-p="${name}"]`).click(); }
+// Where a problem is: [what to open, a function that opens it], or null
+function reviewTarget(text) {
+  const e = (project.custom_events || []).find(e => text.startsWith(`event ${e.name || e.id}:`) || text.startsWith(`event “${e.name || e.id}”`));
+  if (e) return () => { openTab("events"); eventSel = e.id; showEvents(); };
+  if (/opening cutscene/.test(text)) return () => { openTab("events"); eventSel = null; showEvents(); $("#in-shots").scrollIntoView({behavior: "smooth"}); };
+  const n = (text.match(/[\w-]+/g) || []).find(w => spaces[w]);
+  if (n) return () => { openTab("spaces"); select(n); };
+  if (/model|accessor/.test(text)) return () => openTab("models");
+  if (/mod has no name/.test(text)) return () => $("#mod-name").focus();
+  return null;
+}
+async function runReview() {
+  const box = $("#review");
+  clearTimeout(saveTimer);
+  box.innerHTML = `<p style="font-size:13px">${tr("Looking…")}</p>`;
+  if (!await save()) { box.innerHTML = `<p class="error">${tr("⚠ The project couldn't be saved. See the message at the top right.")}</p>`; return []; }
+  let j;
+  try { j = await (await fetch("/api/review")).json(); } catch { serverDown(); box.innerHTML = ""; return []; }
+  const found = (j.problems || []).map(x => ({kind: x.kind, text: x.text, shown: trServer(x.text).replace(/^(warning|aviso|Warnung|attention) ?: /, "")}));
+  const placed = new Set((project.event_spaces || []).map(x => x.event));
+  for (const e of project.custom_events || [])
+    if (!placed.has(e.id)) found.push({kind: "info", text: `event “${e.name || e.id}”`, shown: tr("The event “{name}” isn't on any space: it won't be in the game.", {name: e.name || e.id})});
+  if (!(project.mod || {}).name) found.push({kind: "info", text: "mod has no name", shown: tr("Your mod has no name yet: give it one in “Your mod”.")});
+  if (!found.length) { box.innerHTML = `<div class="review info"><span>✅ ${tr("Everything looks fine: you can build the mod.")}</span></div>`; return found; }
+  box.innerHTML = found.map((x, i) => `<div class="review ${x.kind}"><b>${REVIEW_ICON[x.kind]}</b><span>${esc(x.shown)}</span>${
+    reviewTarget(x.text) ? `<button class="button" data-go="${i}">${tr("Take me there")}</button>` : ""}</div>`).join("")
+    + (found.some(x => x.kind === "error") ? `<p style="font-size:12px">${tr("⛔ stops the mod from being built. ⚠️ and ℹ️ don't.")}</p>` : "");
+  box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => reviewTarget(found[+b.dataset.go].text)());
+  return found;
+}
+$("#review-run").onclick = runReview;
+
 // ---------- build ----------
-$("#build").onclick = async () => {
-  const b = $("#build"), out = $("#output");
+async function runBuild(play) {
+  const b = play ? $("#build-play") : $("#build"), label = b.textContent, out = $("#output");
   clearTimeout(saveTimer);
   out.style.display = "block";
   if (!await save()) {
     out.textContent = tr("⚠ The project couldn't be saved. See the message at the top right."); out.className = "error"; return;
   }
-  b.disabled = true; b.textContent = tr("Building… (it may take a couple of minutes)"); out.textContent = "";
+  if ((await runReview()).some(x => x.kind === "error")) {
+    out.textContent = tr("⛔ Nothing was built: fix the problems of “Check before building” first."); out.className = "error";
+    $("#review").scrollIntoView({behavior: "smooth"}); return;
+  }
+  $("#build").disabled = $("#build-play").disabled = true;
+  b.textContent = tr("Building… (it may take a couple of minutes)"); out.textContent = "";
   try {
-    const j = await (await fetch("/api/build", {method:"POST"})).json();
+    const ask = close => fetch("/api/build", {method:"POST", body: JSON.stringify({play, close})}).then(r => r.json());
+    let j = await ask(false);
+    if (j.running) {
+      if (!confirm(tr("PartyLauncher is open (maybe with the game). Close it to install the mod?"))) {
+        out.textContent = tr("Nothing was built: PartyLauncher is still open."); out.className = ""; return;
+      }
+      j = await ask(true);
+    }
     out.textContent = (j.ok ? tr("✔ Mod installed! Press Play in PartyLauncher.") + "\n\n" : tr("⚠ It couldn't be completed.") + "\n\n") + trServer(j.output || j.error);
     out.className = j.ok ? "" : "error";
-  } catch { serverDown(); out.textContent = tr("⚠ The editor closed while building the mod."); out.className = "error"; } finally { b.disabled = false; b.textContent = tr("Build and install"); }
+    if (j.ok && play) startGameLog();
+  } catch { serverDown(); out.textContent = tr("⚠ The editor closed while building the mod."); out.className = "error"; }
+  finally { $("#build").disabled = $("#build-play").disabled = false; b.textContent = label; }
+}
+$("#build").onclick = () => runBuild(false);
+$("#build-play").onclick = () => runBuild(true);
+
+// ---------- first start: what the editor needs ----------
+const SETUP = {
+  disc: ["Your Wii Party disc (European, SUPP01)", "Chosen. You can change it in Build > Your Wii Party disc."],
+  pillow: ["Pillow (for Python)", "Open PowerShell and run: py -m pip install pillow"],
+  launcher: ["PartyLauncher", "Install it: the editor installs your mod there and reads the disc with its tools."],
+  sdk: ["Wii Party Mod SDK 0.2.0", "Unzip it in this folder:"],
+  riistudio: ["RiiStudio (optional)", "For 3D models and Mii animations. Put rszst.exe here:"],
+  blender: ["Blender (optional)", "To reshape the board and to make Mii animations."],
 };
+async function showSetup(onlyIfMissing) {
+  let j;
+  try { j = await (await fetch("/api/setup")).json(); } catch { return; }
+  if (onlyIfMissing && j.items.every(i => i.ok || !i.required)) return;
+  $("#setup-items").innerHTML = j.items.map(i => {
+    const [name, help] = SETUP[i.id];
+    return `<div class="req"><span class="mark">${i.ok ? "✅" : i.required ? "❌" : "➖"}</span><span><b>${esc(tr(name))}</b>
+      ${i.ok ? "" : `<small>${esc(tr(help))}${i.where ? " " + esc(i.where) : ""}${i.link ? ` <a href="${i.link}" target="_blank">${esc(tr("Download"))}</a>` : ""}</small>`}</span></div>`;
+  }).join("");
+  $("#setup").style.display = "flex";
+}
+$("#setup-ok").onclick = () => {
+  $("#setup").style.display = "none"; localStorage.setItem("setupSeen", "1");
+  if (!localStorage.getItem("tourSeen")) startTour();
+};
+
+// ---------- the tour of the editor (the first time, and from Build mod) ----------
+const TOUR = [
+  ["#view", "Your board", "This is your island in 3D. Left button: rotate · Right: pan · Wheel: zoom. Click a space to change it."],
+  ['.tab[data-p="spaces"]', "Spaces", "Change the type of a space, move it, change its paths, add new spaces and put vines, cliffs and bridges."],
+  ['.tab[data-p="textures"]', "Textures", "Paint the board: change any of its pictures for one of yours."],
+  ['.tab[data-p="models"]', "Models", "Put your own 3D models (from Blender) on the board, and hats or crowns on the Miis."],
+  ['.tab[data-p="events"]', "Events", "Make your own events step by step (signs, dice, flights, sounds, effects…) and the opening cutscene."],
+  ['.tab[data-p="build"]', "Build mod", "When you are ready: check for problems, build the mod and test it in the game. You can also share your board here."],
+  ["#undo", "Undo", "Made a mistake? Undo it with Ctrl+Z. Everything is saved by itself."],
+  ["#language", "Language", "Change the language of the editor here."],
+];
+let tourStep = -1;
+function startTour() { tourStep = 0; showTour(); }
+function endTour() {
+  tourStep = -1; $("#tour-spot").style.display = $("#tour-box").style.display = "none";
+  localStorage.setItem("tourSeen", "1");
+}
+function showTour() {
+  const [sel, title, text] = TOUR[tourStep], el = $(sel);
+  if (!el) return endTour();
+  const r = el.getBoundingClientRect(), pad = 6, spot = $("#tour-spot"), box = $("#tour-box");
+  Object.assign(spot.style, {display: "block", left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px"});
+  $("#tour-title").textContent = tr(title); $("#tour-text").textContent = tr(text);
+  $("#tour-count").textContent = `${tourStep + 1} / ${TOUR.length}`;
+  $("#tour-next").textContent = tourStep === TOUR.length - 1 ? tr("Done!") : tr("Next");
+  box.style.display = "block";
+  const bw = box.offsetWidth, bh = box.offsetHeight;
+  let x = r.right + 18, y = r.top;  // beside it, or inside it if it is big (the 3D view)
+  if (x + bw > innerWidth - 10) x = r.width > innerWidth / 2 ? r.left + 30 : r.left - bw - 18;
+  if (r.height > innerHeight / 2) y = r.top + 30;
+  box.style.left = Math.max(10, Math.min(innerWidth - bw - 10, x)) + "px";
+  box.style.top = Math.max(10, Math.min(innerHeight - bh - 10, y)) + "px";
+}
+$("#tour-next").onclick = () => { if (++tourStep >= TOUR.length) endTour(); else showTour(); };
+$("#tour-skip").onclick = endTour;
+$("#tour-open").onclick = startTour;
+addEventListener("resize", () => tourStep >= 0 && showTour());
+$("#setup-open").onclick = () => showSetup(false);
+// Once a day: is there a newer version on GitHub?
+async function checkVersion() {
+  const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
+    for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  try {
+    const mine = (await (await fetch("/api/setup")).json()).version;
+    let latest = JSON.parse(localStorage.getItem("latestRelease") || "null");
+    if (!latest || Date.now() - latest.at > 86400000) {
+      const r = await (await fetch("https://api.github.com/repos/Chamorro2/party-mod-editor/releases/latest")).json();
+      if (!r.tag_name) return;
+      latest = {at: Date.now(), version: r.tag_name.replace(/^v/, ""), url: r.html_url};
+      localStorage.setItem("latestRelease", JSON.stringify(latest));
+    }
+    if (newer(latest.version, mine)) {
+      const a = $("#new-version");
+      a.href = latest.url; a.textContent = tr("⬇ New version {v}", {v: latest.version}); a.style.display = "";
+    }
+  } catch {}
+}
+
+// ---------- the game's messages while testing ----------
+let gameLogTimer = null;
+function startGameLog() {
+  $("#game-log-box").style.display = "block";
+  $("#game-log").textContent = "";
+  clearInterval(gameLogTimer);
+  let seen = false;
+  const poll = async () => {
+    try {
+      const j = await (await fetch("/api/game-log")).json();
+      if (j.lines.length) {
+        const pre = $("#game-log");
+        pre.textContent = (pre.textContent + j.lines.join("\n") + "\n").split("\n").slice(-300).join("\n");
+        pre.scrollTop = pre.scrollHeight;
+      }
+      $("#game-log-help").textContent = j.running ? tr("Press Play in PartyLauncher. What your events do shows up here while you play.")
+        : tr("PartyLauncher is closed.");
+      if (j.running) seen = true;
+      else if (seen) clearInterval(gameLogTimer);
+    } catch { clearInterval(gameLogTimer); }
+  };
+  poll();
+  gameLogTimer = setInterval(poll, 1000);
+}
 
 // ---------- base map ----------
 function showBase() {
@@ -1149,11 +1537,114 @@ $("#disc-choose").onclick = async () => {
 $("#base-choose").onclick = () => changeBase("/api/base/choose", $("#base-choose"));
 $("#base-remove").onclick = () => changeBase("/api/base/remove", $("#base-remove"));
 
+// ---------- opening cutscene (the Events tab) ----------
+const IN_NAMES = {cut: "Cut", dissolve: "Dissolve", fade: "Through black", white: "Through white"};
+function viewNow() { return {eye: cameraPos().map(Math.round), at: cam.target.map(Math.round)}; }
+function setView(eye, at) {
+  const d = [eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]], dist = Math.hypot(...d);
+  cam.target = [...at]; cam.distance = Math.max(1, dist);
+  cam.pitch = Math.asin(Math.max(-1, Math.min(1, d[1] / cam.distance))); cam.yaw = Math.atan2(d[0], d[2]);
+  redraw();
+}
+function introChanged() { saveSoon(); showIntro(); }
+function showIntro() {
+  const intro = project.intro ||= {on: false, skip: true, shots: []};
+  $("#in-on").checked = !!intro.on; $("#in-skip").checked = intro.skip !== false;
+  const opt = (names, v) => Object.keys(names).map(k => `<option value="${k}"${k === v ? " selected" : ""}>${tr(names[k])}</option>`).join("");
+  $("#in-shots").innerHTML = intro.shots.map((s, i) => `<div class="card" style="margin:6px 0" data-i="${i}">
+    <div class="item" style="margin:0"><span><b>${tr("Shot {n}", {n: i + 1})}</b> <small style="color:var(--muted)">${s.eye2 ? tr("moving") : tr("still")}</small></span>
+      <button class="button" data-look title="${tr("Show this view")}">👁</button>
+      <button class="button" data-move="-1"${i ? "" : " disabled"}>↑</button>
+      <button class="button" data-move="1"${i < intro.shots.length - 1 ? "" : " disabled"}>↓</button>
+      <button class="button" data-del>✕</button></div>
+    <div class="row">
+      <button class="button" data-start>📷 ${tr("Start: this view")}</button>
+      <button class="button" data-end>${s.eye2 ? "✕ " + tr("Don't move") : "🎥 " + tr("Move to this view")}</button>
+    </div>
+    <div class="row">
+      <div><label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.5" max="30" step="0.5" value="${s.seconds ?? 3}"></div>
+      <div><label>${tr("Transition")}</label><select data-k="in">${opt(IN_NAMES, s.in || "cut")}</select></div>
+      <div><label>${tr("Shake")}</label><input type="number" data-k="shake" min="0" max="40" step="2" value="${s.shake ?? 0}"></div>
+    </div>
+    <div class="row"><div><label>${tr("Sound")}</label><select data-k="sound"><option value="">${tr("None")}</option>${soundSelect(s.sound).replace(/^<select data-k="sound">|<\/select>$/g, "")}</select></div>
+      <div style="flex:0"><label>&nbsp;</label><button class="button" data-play title="${tr("Listen")}">▶</button></div></div>
+  </div>`).join("") || "<p>" + tr("No shots yet.") + "</p>";
+  $("#in-add").disabled = intro.shots.length >= 12;
+  $("#in-play").disabled = !intro.shots.length;
+  $("#in-shots").querySelectorAll("[data-i]").forEach(row => {
+    const i = +row.dataset.i, s = intro.shots[i];
+    row.querySelectorAll("[data-k]").forEach(inp => inp.onchange = () => {
+      const k = inp.dataset.k;
+      if (k === "sound" && !inp.value) delete s.sound; else s[k] = ["seconds", "shake"].includes(k) ? +inp.value : inp.value;
+      if (k === "sound" && inp.value) playSound(inp.value);
+      introChanged();
+    });
+    row.querySelector("[data-play]").onclick = () => s.sound && playSound(s.sound);
+    row.querySelector("[data-look]").onclick = () => setView(s.eye, s.at);
+    row.querySelector("[data-start]").onclick = () => { Object.assign(s, viewNow()); introChanged(); };
+    row.querySelector("[data-end]").onclick = () => {
+      if (s.eye2) { delete s.eye2; delete s.at2; } else { const v = viewNow(); s.eye2 = v.eye; s.at2 = v.at; }
+      introChanged();
+    };
+    row.querySelectorAll("[data-move]").forEach(b => b.onclick = () => {
+      const j = i + +b.dataset.move; [intro.shots[i], intro.shots[j]] = [intro.shots[j], intro.shots[i]]; introChanged();
+    });
+    row.querySelector("[data-del]").onclick = () => { intro.shots.splice(i, 1); if (!intro.shots.length) intro.on = false; introChanged(); };
+  });
+}
+$("#in-on").onchange = e => { project.intro.on = e.target.checked && project.intro.shots.length > 0; introChanged(); };
+$("#in-skip").onchange = e => { project.intro.skip = e.target.checked; introChanged(); };
+$("#in-add").onclick = () => {
+  const intro = project.intro ||= {on: false, skip: true, shots: []};
+  intro.shots.push(Object.assign(viewNow(), {seconds: 3, in: intro.shots.length ? "dissolve" : "fade"}));
+  intro.on = true; introChanged();
+};
+let introPlaying = false;
+$("#in-play").onclick = async () => {
+  if (introPlaying) { introPlaying = false; return; }
+  const saved = {target: [...cam.target], yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance};
+  introPlaying = true; $("#in-play").textContent = "■ " + tr("Stop");
+  const lerp = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  for (const s of project.intro.shots) {
+    const t0 = performance.now(), ms = (s.seconds || 3) * 1000;
+    while (introPlaying) {
+      const t = Math.min(1, (performance.now() - t0) / ms), e = (1 - Math.cos(Math.PI * t)) / 2;
+      setView(s.eye2 ? lerp(s.eye, s.eye2, e) : s.eye, s.at2 ? lerp(s.at, s.at2, e) : s.at);
+      if (t >= 1) break;
+      await new Promise(r => requestAnimationFrame(r));
+    }
+    if (!introPlaying) break;
+  }
+  introPlaying = false; $("#in-play").textContent = tr("▶ Preview");
+  Object.assign(cam, saved); redraw();
+};
+
 // ---------- custom events (the Events tab) ----------
 let eventSel = null;
-const STEP_TYPES = ["telop", "roll", "motion", "hop", "model_anim", "fly", "wait"];
+const STEP_TYPES = ["telop", "roll", "motion", "hop", "model_anim", "fly", "goto", "start", "swap", "luck", "sound", "effect", "camera", "wait"];
 const STEP_NAMES = {telop: "🪧 Sign", roll: "🎲 Event die", motion: "🙂 Mii animation", hop: "⬆ Jump onto the model",
-                    fly: "🚀 Fly to another space", wait: "⏱ Wait", model_anim: "🎬 Animate the model"};
+                    fly: "🚀 Fly to another space", wait: "⏱ Wait", model_anim: "🎬 Animate the model",
+                    goto: "📍 Go to a space", start: "🏁 Back to the start", swap: "🔄 Swap places with another player",
+                    luck: "🪙 Heads or tails", sound: "🔊 Play a sound", effect: "✨ Show an effect", camera: "🎥 Move the camera"};
+const EFFECT_NAMES = {surprise: "“!” surprise mark", swirl: "Swirl", dizzy: "Dizzy stars", flowers: "Happy flowers",
+  sweat: "Sweat drop", laugh: "Laughing", stars: "Super stars", hit: "Hit", smoke: "Smoke", sparks: "Sparks", flash: "Flash", sand: "Sand"};
+const EFFECT_AT_NAMES = {player: "On the Mii", model: "On the model", space: "On the space"};
+const CAMERA_NAMES = {close: "Closer to the Mii", far: "Further away", model: "Look at the model", shake: "Shake", back: "Back to normal"};
+let soundPlayer = null;
+function playSound(label) {
+  if (soundPlayer) soundPlayer.pause();
+  soundPlayer = new Audio(`/sound/${label}.wav`);
+  soundPlayer.play().catch(() => {});
+}
+function soundSelect(v) {
+  const group = (g, title) => `<optgroup label="${tr(title)}">` + S.custom.sounds.filter(s => s.group === g).map(s =>
+    `<option value="${s.id}"${s.id === v ? " selected" : ""}>${tr("Sound {n}", {n: s.n})}</option>`).join("") + "</optgroup>";
+  return `<select data-k="sound">${group("island", "The island's")}${group("board", "Every board's")}</select>`;
+}
+function gotoSpaces() {
+  return Object.keys(spaces).filter(n => current(spaces[n]).type !== 10)
+    .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+}
 const MODEL_ANIM_NAMES = {spin: "Spin", bounce: "Bounce", wobble: "Wobble", grow: "Grow and shrink", shake: "Shake", float: "Float up and spin"};
 const TELOP_NAMES = {challenge: "“Challenge time!”", happening: "“Happening!”"};
 const DIE_NAMES = {normal: "Normal (1-6)", silver: "Silver (1-3)", bronze: "Bronze (1-2)"};
@@ -1177,6 +1668,9 @@ function eventProblem(e) {
   if (!e.steps.length) return tr("Add at least one step.");
   if (e.steps.some(s => s.type === "hop") && !e.model) return tr("“Jump onto the model” needs a model.");
   if (e.steps.some(s => s.type === "model_anim") && !e.model) return tr("“Animate the model” needs a model.");
+  if (e.steps.some(s => s.type === "camera" && s.camera === "model") && !e.model) return tr("“Look at the model” needs a model.");
+  if (e.steps.some(s => s.type === "effect" && s.at === "model") && !e.model) return tr("An effect is on the model, but the event has no model.");
+  if (e.steps.some(s => s.type === "goto" && !spaces[s.space])) return tr("“Go to a space” points to a space that isn't on the board.");
   if (e.steps.some(s => s.type === "motion" && String(s.motion).startsWith("custom:") && !S.custom.anim_files.includes(s.motion.slice(7))))
     return tr("One of its Mii animations has no Blender file: open it again from the list.");
   if (e.steps.some(s => s.type === "fly" && s.spaces === "roll") && !e.steps.some(s => s.type === "roll"))
@@ -1197,7 +1691,8 @@ function showEvents() {
         <button class="button" data-ev="${e.id}">${tr("Edit")}</button></div>`;
     }).join("") : "<p>" + tr("No events yet. Make a new one or start from the bouncy ball.") + "</p>";
     $("#ev-items").querySelectorAll("[data-ev]").forEach(b => b.onclick = () => { eventSel = b.dataset.ev; showEvents(); });
-    showAnims();
+    showAnims(); showModelAnims();
+    showIntro();
     return;
   }
   const e = eventById(eventSel); if (!e) { eventSel = null; return showEvents(); }
@@ -1218,8 +1713,10 @@ function showEvents() {
     if (s.type === "motion") body = `<select data-k="motion"><optgroup label="${tr("The game's")}">${opt(MOTION_NAMES, S.custom.motions, s.motion)}</optgroup>` +
       (project.mii_anims.length ? `<optgroup label="${tr("Yours (Blender)")}">` + project.mii_anims.map(a =>
         `<option value="custom:${a.id}"${s.motion === "custom:" + a.id ? " selected" : ""}>🎞 ${esc(a.name || a.id)}</option>`).join("") + "</optgroup>" : "") + "</select>";
-    if (s.type === "model_anim") body = `<div class="row"><div><label>${tr("Movement")}</label><select data-k="anim">${opt(MODEL_ANIM_NAMES, S.custom.model_anims, s.anim)}</select></div>
-      <div><label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.2" max="10" step="0.1" value="${s.seconds ?? 1.5}"></div></div>`;
+    if (s.type === "model_anim") body = `<div class="row"><div><label>${tr("Movement")}</label><select data-k="anim"><optgroup label="${tr("Ready-made")}">${opt(MODEL_ANIM_NAMES, S.custom.model_anims, s.anim)}</optgroup>` +
+      (project.obj_anims.length ? `<optgroup label="${tr("Yours (Blender)")}">` + project.obj_anims.map(a =>
+        `<option value="custom:${a.id}"${s.anim === "custom:" + a.id ? " selected" : ""}>🎞 ${esc(a.name || a.id)}</option>`).join("") + "</optgroup>" : "") + `</select></div>
+      ${String(s.anim).startsWith("custom:") ? "" : `<div><label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.2" max="10" step="0.1" value="${s.seconds ?? 1.5}"></div>`}</div>`;
     if (s.type === "hop") body = `<p style="font-size:12px;margin:2px 0">${tr("The Mii jumps on top of the model, which squashes under them.")}</p>`;
     if (s.type === "fly") body = `<div class="row">
         <div><label>${tr("Spaces")}</label><select data-k="spaces"><option value="roll"${s.spaces === "roll" ? " selected" : ""}>${tr("As many as the die")}</option>
@@ -1227,6 +1724,26 @@ function showEvents() {
         <div><label>${tr("Direction")}</label><select data-k="back"><option value="0">${tr("Forward")}</option><option value="1"${s.back ? " selected" : ""}>${tr("Back")}</option></select></div>
         <div><label>${tr("Height")}</label><input type="number" data-k="height" min="50" max="2000" step="50" value="${s.height ?? 500}"></div></div>`;
     if (s.type === "wait") body = `<label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.1" max="10" step="0.1" value="${s.seconds ?? 1}">`;
+    if (s.type === "goto") body = `<div class="row"><div><label>${tr("Space")}</label><select data-k="space">${gotoSpaces().map(n =>
+        `<option value="${n}"${n === s.space ? " selected" : ""}>${n} · ${esc(typeName(current(spaces[n]).type))}</option>`).join("")}</select></div>
+        <div><label>${tr("How")}</label><select data-k="how"><option value="fly">${tr("Flying")}</option><option value="travel"${s.how === "travel" ? " selected" : ""}>${tr("Travel (through black)")}</option></select></div>
+        ${s.how === "travel" ? "" : `<div><label>${tr("Height")}</label><input type="number" data-k="height" min="50" max="2000" step="50" value="${s.height ?? 500}"></div>`}</div>
+        ${s.how === "travel" ? `<p style="font-size:11px;margin:2px 0;color:var(--muted)">${tr("Good for going to a new zone far from the board: the screen goes black and the Mii appears there.")}</p>` : ""}`;
+    if (s.type === "start") body = `<p style="font-size:12px;margin:2px 0">${tr("The Mii flies back to the first space of the board.")}</p>
+        <label>${tr("Height")}</label><input type="number" data-k="height" min="50" max="2000" step="50" value="${s.height ?? 700}">`;
+    if (s.type === "swap") body = `<p style="font-size:12px;margin:2px 0">${tr("The Mii and another player (chosen at random) jump over each other and swap spaces.")}</p>`;
+    if (s.type === "luck") body = `<p style="font-size:12px;margin:2px 0">${tr("Like tossing a coin: half of the times, the next steps are skipped.")}</p>
+        <label>${tr("Steps skipped on tails")}</label><select data-k="skip">${[1,2,3,4,5].map(n => `<option value="${n}"${(s.skip ?? 1) === n ? " selected" : ""}>${n}</option>`).join("")}</select>`;
+    if (s.type === "sound") body = `<div class="row"><div><label>${tr("Sound")}</label>${soundSelect(s.sound)}</div>
+        <div style="flex:0"><label>&nbsp;</label><button class="button" data-play title="${tr("Listen")}">▶</button></div>
+        <div><label>${tr("Volume")}</label><input type="number" data-k="volume" min="10" max="200" step="10" value="${s.volume ?? 100}"></div></div>
+        <p style="font-size:11px;margin:2px 0;color:var(--muted)">${tr("▶ plays a preview: in the game it can sound a little different.")}</p>`;
+    if (s.type === "effect") body = `<div class="row"><div><label>${tr("Effect")}</label><select data-k="effect">${opt(EFFECT_NAMES, S.custom.effects, s.effect)}</select></div>
+        <div><label>${tr("Where")}</label><select data-k="at">${opt(EFFECT_AT_NAMES, S.custom.effect_at, s.at)}</select></div>
+        <div><label>${tr("Size")}</label><input type="number" data-k="size" min="0.2" max="5" step="0.1" value="${s.size ?? 1}"></div></div>`;
+    if (s.type === "camera") body = `<div class="row"><div><label>${tr("Camera")}</label><select data-k="camera">${opt(CAMERA_NAMES, S.custom.cameras, s.camera)}</select></div>
+        <div><label>${tr("Seconds")}</label><input type="number" data-k="seconds" min="0.1" max="10" step="0.1" value="${s.seconds ?? 0.8}"></div></div>
+        <p style="font-size:11px;margin:2px 0;color:var(--muted)">${tr("At the end of the event the camera goes back to normal by itself.")}</p>`;
     return `<div class="card" style="margin:6px 0" data-i="${i}">
       <div class="item" style="margin:0"><span><b>${i + 1}.</b> ${tr(STEP_NAMES[s.type])}</span>
         <button class="button" data-move="-1" title="${tr("Move up")}"${i ? "" : " disabled"}>↑</button>
@@ -1237,9 +1754,12 @@ function showEvents() {
     const i = +row.dataset.i, s = e.steps[i];
     row.querySelectorAll("[data-k]").forEach(inp => inp.onchange = () => {
       const k = inp.dataset.k, v = inp.value;
-      s[k] = k === "back" ? v === "1" : k === "height" || k === "seconds" ? +v : k === "spaces" && v !== "roll" ? +v : v;
+      s[k] = k === "back" ? v === "1" : ["height", "seconds", "volume", "size", "skip"].includes(k) ? +v : k === "spaces" && v !== "roll" ? +v : v;
       eventsChanged();
+      if (k === "sound") playSound(v);
     });
+    const play = row.querySelector("[data-play]");
+    if (play) play.onclick = () => playSound(s.sound);
     row.querySelectorAll("[data-move]").forEach(b => b.onclick = () => {
       const j = i + +b.dataset.move; [e.steps[i], e.steps[j]] = [e.steps[j], e.steps[i]]; eventsChanged();
     });
@@ -1257,7 +1777,74 @@ function addEvent(e) {
 }
 $("#ev-new").onclick = () => addEvent({name: tr("My event"), model: "", side: 150, scale: 1,
   steps: [{type: "telop", telop: "challenge"}, {type: "roll", die: "normal"}, {type: "fly", spaces: "roll", back: false, height: 500}]});
-$("#ev-preset").onclick = () => addEvent(Object.assign(JSON.parse(JSON.stringify(S.custom.preset)), {name: tr("Bouncy ball")}));
+$("#ev-preset").onclick = () => {
+  const p = S.custom.presets[+$("#ev-example").value];
+  addEvent(Object.assign(JSON.parse(JSON.stringify(p)), {name: tr(p.name)}));
+};
+async function shareCall(what, body) {
+  clearTimeout(saveTimer);
+  if (!await save()) return null;
+  try { return await (await fetch("/api/share/" + what, {method: "POST", body: JSON.stringify(body || {})})).json(); }
+  catch { serverDown(); return null; }
+}
+$("#ev-export").onclick = async () => {
+  const j = await shareCall("event/export", {id: eventSel});
+  if (!j || j.cancelled) return;
+  $("#ev-problem").textContent = j.error ? "⚠ " + trServer(j.error) : "";
+  if (j.ok) { $("#status").textContent = tr("✔ Event saved in {path}", {path: j.path}); $("#status").className = ""; }
+};
+$("#ev-import").onclick = async () => {
+  const j = await shareCall("event/import");
+  if (!j || j.cancelled) return;
+  if (j.error) { alert("⚠ " + trServer(j.error)); return; }
+  await reload(tr("✔ Event “{name}” loaded", {name: j.name}));
+  Object.keys(project.models).filter(id => !(id in glModels)).forEach(loadModel);
+  eventSel = j.id; showEvents();
+};
+$("#board-export").onclick = async () => {
+  const j = await shareCall("board/export");
+  if (!j || j.cancelled) return;
+  $("#board-share-status").textContent = j.error ? "⚠ " + trServer(j.error) : tr("✔ Board saved in {path}", {path: j.path});
+};
+// The board picture: the 3D view drawn big (1920x1080) with the mod's name on it
+async function boardPicture(whole) {
+  const saved = {target: [...cam.target], yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance};
+  if (whole) Object.assign(cam, {target: [-1500, 300, 500], yaw: 0.6, pitch: 0.8, distance: 12500});
+  const W = 1920, H = 1080, keep = [canvas.style.width, canvas.style.height, selected];
+  selected = null;
+  canvas.style.width = W / devicePixelRatio + "px"; canvas.style.height = H / devicePixelRatio + "px";
+  draw(); // (read straight after drawing, before the browser clears it)
+  const out = document.createElement("canvas"); out.width = W; out.height = H;
+  const g = out.getContext("2d");
+  g.drawImage(canvas, 0, 0, W, H);
+  [canvas.style.width, canvas.style.height, selected] = keep;
+  Object.assign(cam, saved); redraw();
+  const name = (project.mod || {}).name || "";
+  if (name) {
+    const grad = g.createLinearGradient(0, H - 260, 0, H);
+    grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(0,0,0,.6)");
+    g.fillStyle = grad; g.fillRect(0, H - 260, W, 260);
+    g.fillStyle = "#fff"; g.font = "800 96px 'Segoe UI', sans-serif"; g.textBaseline = "bottom";
+    g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 12; g.fillText(name, 70, H - 90);
+    const by = (project.mod || {}).author;
+    g.font = "600 40px 'Segoe UI', sans-serif"; g.fillText(by ? tr("by {author}", {author: by}) : "Wii Party", 74, H - 40);
+  }
+  const blob = await new Promise(r => out.toBlob(r, "image/png"));
+  $("#pic-status").textContent = tr("Choose where to save it in the window that opened (it may be behind)…");
+  let j;
+  try { j = await (await fetch("/api/picture", {method: "POST", body: blob})).json(); } catch { serverDown(); return; }
+  $("#pic-status").textContent = j.cancelled ? "" : j.error ? "⚠ " + trServer(j.error) : tr("✔ Picture saved in {path}", {path: j.path});
+}
+$("#pic-view").onclick = () => boardPicture(false);
+$("#pic-top").onclick = () => boardPicture(true);
+$("#board-import").onclick = async () => {
+  if (!confirm(tr("Opening a board replaces the one you have now (a backup copy is kept). Go on?"))) return;
+  const j = await shareCall("board/import");
+  if (!j || j.cancelled) return;
+  if (j.error) { $("#board-share-status").textContent = "⚠ " + trServer(j.error); return; }
+  if (j.base) alert(tr("This board was made on a modified base map ({name}): choose the same one in Base map, or some things may not fit.", {name: j.base}));
+  location.reload();
+};
 $("#ev-name").oninput = e => { eventById(eventSel).name = e.target.value; $("#ev-title").textContent = e.target.value || eventSel; saveSoon(); };
 $("#ev-model").onchange = e => {
   const ev = eventById(eventSel), m = e.target.value;
@@ -1275,6 +1862,12 @@ $("#ev-add").onclick = () => {
   if (t === "fly") Object.assign(s, {spaces: "roll", back: false, height: 500});
   if (t === "wait") s.seconds = 1;
   if (t === "model_anim") Object.assign(s, {anim: "spin", seconds: 1.5});
+  if (t === "goto") Object.assign(s, {space: gotoSpaces()[0], height: 500});
+  if (t === "start") s.height = 700;
+  if (t === "luck") s.skip = 1;
+  if (t === "sound") Object.assign(s, {sound: S.custom.sounds[0].id, volume: 100});
+  if (t === "effect") Object.assign(s, {effect: "sparks", at: eventById(eventSel).model ? "model" : "player", size: 1});
+  if (t === "camera") Object.assign(s, {camera: "close", seconds: 0.8});
   eventById(eventSel).steps.push(s); eventsChanged();
 };
 $("#ev-duplicate").onclick = () => {
@@ -1288,6 +1881,124 @@ $("#ev-delete").onclick = () => {
   eventSel = null; eventsChanged();
 };
 $("#ev-close").onclick = () => { eventSel = null; showEvents(); };
+
+// ---------- event preview: roughly what will happen, on the 3D view (no game needed) ----------
+const PV_FX = {surprise: "❗", swirl: "🌀", dizzy: "💫", flowers: "🌸", sweat: "💦", laugh: "😆", stars: "⭐", hit: "💥",
+               smoke: "💨", sparks: "✨", flash: "⚡", sand: "💨"};
+const DIE_MAX = {normal: 6, silver: 3, bronze: 2};
+let previewing = false;
+const isSpace = n => ![9, 10].includes(current(spaces[n]).type);  // not a grey path point
+const posOf = n => [...current(spaces[n]).pos];
+function stepsFrom(n, count, back) { // the space count spaces ahead (or back), like a flight
+  let at = n;
+  for (let k = 0; k < count;) {
+    const list = back ? previousOf(at) : nextOf(at);
+    if (!list.length || !spaces[list[0]]) break;
+    at = list[0];
+    if (isSpace(at)) k++;
+  }
+  return at;
+}
+function startSpace() { // the first island space (nothing comes to it)
+  return Object.keys(spaces).find(n => spaces[n].zone === "island" && isSpace(n) && !previousOf(n).length) || Object.keys(spaces)[0];
+}
+async function runPreview() {
+  const e = eventById(eventSel); if (!e) return;
+  const placed = (project.event_spaces || []).find(l => l.event === e.id);
+  let space = placed ? placed.space : selected && spaces[selected] ? selected : Object.keys(spaces).find(n => spaces[n].zone === "island" && isSpace(n));
+  const saved = {target: [...cam.target], yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance};
+  const layer = $("#pv-layer"), mii = $("#pv-mii"), label = $("#pv-label"), banner = $("#pv-banner");
+  const modelPos = e.model && spaces[space] ? eventPlace(space, e).pos : null;
+  let pos = posOf(space), lift = 0, camWant = 3500, shake = 0, roll = null;
+  previewing = true; $("#ev-preview").textContent = "■ " + tr("Stop");
+  layer.style.display = "block"; mii.textContent = "🙂"; label.style.display = "none";
+  $("#pv-note").textContent = tr("Preview: roughly what happens in the game (on {space}).", {space});
+  Object.assign(cam, {pitch: 0.75, distance: 3500});
+  const frame = () => { // camera follows the Mii; HTML pieces follow their 3D points
+    cam.target = [pos[0] + (Math.random() - .5) * shake, pos[1] + lift * 0.5, pos[2] + (Math.random() - .5) * shake];
+    cam.distance += (camWant - cam.distance) * 0.08;
+    draw();
+    const s = toScreen([pos[0], pos[1] + lift + 40, pos[2]]);
+    if (s) { mii.style.left = label.style.left = s[0] + "px"; mii.style.top = label.style.top = s[1] + "px"; }
+  };
+  const sleep = ms => new Promise(res => {
+    const t0 = performance.now();
+    const tick = () => { frame(); if (!previewing || performance.now() - t0 >= ms) res(); else requestAnimationFrame(tick); };
+    tick();
+  });
+  const say = (text, ms) => { label.textContent = text; label.style.display = "block"; return sleep(ms).then(() => { label.style.display = "none"; }); };
+  const fx = (name, at, size) => {
+    const p3 = at === "model" && modelPos ? modelPos : at === "space" ? posOf(space) : [pos[0], pos[1] + lift, pos[2]];
+    const s = toScreen([p3[0], p3[1] + 80, p3[2]]); if (!s) return;
+    const d = document.createElement("div"); d.className = "pv pv-fx"; d.textContent = PV_FX[name] || "✨";
+    d.style.left = s[0] + "px"; d.style.top = s[1] + "px"; d.style.fontSize = 40 * (size || 1) + "px";
+    layer.appendChild(d); setTimeout(() => d.remove(), 1000);
+  };
+  const flyTo = async (to, height, ms) => { // an arc from where the Mii is to a point
+    const from = [...pos], t0 = performance.now();
+    while (previewing) {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      pos = from.map((v, i) => v + (to[i] - v) * k); lift = Math.sin(Math.PI * k) * height;
+      await sleep(0); if (k >= 1) break;
+    }
+    lift = 0;
+  };
+  try {
+    for (let i = 0; i < e.steps.length && previewing; i++) {
+      const s = e.steps[i];
+      $("#ev-steps").querySelectorAll("[data-i]").forEach(r => r.classList.toggle("step-playing", +r.dataset.i === i));
+      if (s.type === "telop") { banner.textContent = tr(TELOP_NAMES[s.telop] || TELOP_NAMES.challenge).replace(/[“”]/g, ""); banner.style.display = "block"; await sleep(1500); banner.style.display = "none"; }
+      else if (s.type === "roll") {
+        const max = DIE_MAX[s.die] || 6;
+        for (let k = 0; k < 10 && previewing; k++) await say("🎲 " + (1 + Math.floor(Math.random() * max)), 70);
+        roll = 1 + Math.floor(Math.random() * max); await say("🎲 " + roll, 900);
+      }
+      else if (s.type === "motion") {
+        const custom = String(s.motion).startsWith("custom:"), a = custom && (project.mii_anims || []).find(x => x.id === s.motion.slice(7));
+        mii.textContent = {cheer: "😄", joy: "😆", win_cheer: "🥳", surprised: "😲", nervous: "😰", dizzy: "😵", disappointed: "😞", dejected: "😔", wave: "👋"}[s.motion] || "🙂";
+        await say(custom ? "🎬 " + (a ? a.name : s.motion) : tr(MOTION_NAMES[s.motion] || s.motion), 1100); mii.textContent = "🙂";
+      }
+      else if (s.type === "hop") { if (modelPos) await flyTo([modelPos[0], modelPos[1] + 120, modelPos[2]], 250, 700); }
+      else if (s.type === "model_anim") {
+        const custom = String(s.anim).startsWith("custom:"), a = custom && (project.obj_anims || []).find(x => x.id === s.anim.slice(7));
+        await say("🎬 " + (custom ? (a ? a.name : s.anim) : tr(MODEL_ANIM_NAMES[s.anim] || s.anim)), custom ? 1500 : (s.seconds || 1.5) * 1000);
+      }
+      else if (s.type === "fly") {
+        const n = s.spaces === "roll" || s.spaces === undefined ? roll || 1 : +s.spaces;
+        space = stepsFrom(space, n, !!s.back); await flyTo(posOf(space), s.height || 500, 1300);
+      }
+      else if (s.type === "goto" && spaces[s.space]) {
+        space = s.space; await flyTo(posOf(space), s.how === "travel" ? 60 : s.height || 500, s.how === "travel" ? 2200 : 1300);
+      }
+      else if (s.type === "start") { space = startSpace(); await flyTo(posOf(space), s.height || 700, 1500); }
+      else if (s.type === "swap") {
+        const others = Object.keys(spaces).filter(n => spaces[n].zone === "island" && isSpace(n) && n !== space);
+        await say("🔄 " + tr("Swap places"), 700);
+        space = others[Math.floor(Math.random() * others.length)]; await flyTo(posOf(space), 600, 1300);
+      }
+      else if (s.type === "luck") {
+        const ok = Math.random() < 0.5;
+        await say("🪙 …", 700); await say(ok ? "🪙 ✔" : "🪙 ✘", 900);
+        if (!ok) i += Math.max(1, +s.skip || 1);
+      }
+      else if (s.type === "sound") { if (s.sound) playSound(s.sound); await sleep(300); }
+      else if (s.type === "effect") { fx(s.effect, s.at, s.size); await sleep(500); }
+      else if (s.type === "camera") {
+        if (s.camera === "close") camWant = 1500; else if (s.camera === "far") camWant = 6000;
+        else if (s.camera === "back") camWant = 3500; else if (s.camera === "model" && modelPos) { camWant = 1800; }
+        if (s.camera === "shake") { shake = 120; await sleep((s.seconds || 0.8) * 1000); shake = 0; } else await sleep((s.seconds || 0.8) * 1000);
+      }
+      else if (s.type === "wait") await sleep((s.seconds || 1) * 1000);
+    }
+    if (previewing) await sleep(800);
+  } finally {
+    previewing = false; layer.style.display = "none"; banner.style.display = "none";
+    $("#ev-preview").textContent = tr("▶ Preview on the board");
+    $("#ev-steps").querySelectorAll(".step-playing").forEach(r => r.classList.remove("step-playing"));
+    Object.assign(cam, saved); redraw();
+  }
+}
+$("#ev-preview").onclick = () => { if (previewing) previewing = false; else runPreview(); };
 function showCustom(c) { // the space's custom event (in the Spaces tab)
   const here = customOn(c.name), used = project.event_spaces.length;
   const allowed = c.zone === "island" && !c.events.length && !vineOn(c.name) && !cliffOn(c.name) && !bridgeOn(c.name);
@@ -1336,6 +2047,45 @@ function showAnims() {
     S.custom.motions.map(m => `<option value="${m}">${tr("Start from: {name}", {name: tr(MOTION_NAMES[m] || m)})}</option>`).join("");
   $("#an-new").disabled = list.length >= S.custom.max_anims;
 }
+// ---------- model animations made in Blender ----------
+function showModelAnims() {
+  const list = project.obj_anims;
+  $("#ka-count").textContent = tr("({n} of {max})", {n: list.length, max: S.custom.max_anims});
+  $("#ka-items").innerHTML = list.map(a => `<div class="item"><input type="text" data-name="${a.id}" value="${esc(a.name || a.id)}" maxlength="40" style="flex:1">
+      <button class="button" data-open="${a.id}" title="${tr("Open in Blender")}">🖌 Blender</button>
+      <button class="button" data-delan="${a.id}" title="${tr("Delete")}">🗑</button></div>`).join("")
+    || "<p>" + tr("No animations yet.") + "</p>";
+  $("#ka-items").querySelectorAll("[data-name]").forEach(i => i.onchange = () => {
+    list.find(a => a.id === i.dataset.name).name = i.value.trim() || i.dataset.name; saveSoon();
+  });
+  $("#ka-items").querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
+    const j = await (await fetch("/api/anim/open", {method: "POST", body: JSON.stringify({id: b.dataset.open})})).json();
+    $("#ka-status").textContent = j.ok ? tr("Blender is opening… Save with Ctrl+S when you finish.") : "⚠ " + trServer(j.error);
+  });
+  $("#ka-items").querySelectorAll("[data-delan]").forEach(b => b.onclick = async () => {
+    const a = list.find(x => x.id === b.dataset.delan);
+    if (!confirm(tr("Delete the animation “{name}”? Its Blender file is kept in animations/deleted.", {name: a.name || a.id}))) return;
+    const j = await (await fetch("/api/anim/delete", {method: "POST", body: JSON.stringify({id: a.id})})).json();
+    if (j.project) { await reload(tr("✔ Saved")); showEvents(); }
+  });
+  const models = [S.custom.ball, ...Object.keys(project.models || {})];
+  const keep = $("#ka-model").value;
+  $("#ka-model").innerHTML = models.map(m => `<option value="${esc(m)}">${m === S.custom.ball ? "⚽ " + tr("Beach ball") : "📦 " + esc(m)}</option>`).join("");
+  if (models.includes(keep)) $("#ka-model").value = keep;
+  $("#ka-new").disabled = list.length >= S.custom.max_anims;
+}
+$("#ka-new").onclick = async () => {
+  const b = $("#ka-new"); b.disabled = true;
+  $("#ka-status").textContent = tr("Putting the model in Blender… (a few seconds)");
+  try {
+    const r = await fetch("/api/anim/new", {method: "POST", body: JSON.stringify({kind: "model", name: $("#ka-name").value, model: $("#ka-model").value})});
+    const j = await r.json();
+    if (j.error) { $("#ka-status").textContent = "⚠ " + trServer(j.error); return; }
+    $("#ka-name").value = "";
+    await reload(tr("✔ Saved"));
+    $("#ka-status").textContent = tr("Blender is opening… Save with Ctrl+S when you finish.");
+  } finally { b.disabled = false; showEvents(); }
+};
 $("#an-new").onclick = async () => {
   const b = $("#an-new"); b.disabled = true;
   $("#an-status").textContent = tr("Making the Mii's skeleton in Blender… (a few seconds)");
@@ -1348,8 +2098,8 @@ $("#an-new").onclick = async () => {
     $("#an-status").textContent = tr("Blender is opening… Save with Ctrl+S when you finish.");
   } finally { b.disabled = false; showEvents(); }
 };
-$("#ev-import").onclick = async () => {
-  const b = $("#ev-import"); b.disabled = true;
+$("#ev-model-import").onclick = async () => {
+  const b = $("#ev-model-import"); b.disabled = true;
   try {
     const j = await (await fetch("/api/model/import", {method: "POST"})).json();
     if (j.error) { alert("⚠ " + trServer(j.error)); return; }
@@ -1360,6 +2110,14 @@ $("#ev-import").onclick = async () => {
 };
 
 // ---------- tabs and start-up ----------
+// ---------- help: the guide's page for the open tab (Spanish guide in Spanish, the English one otherwise) ----------
+const HELP_PAGES = {es: {spaces: "casillas", textures: "texturas-y-musica", models: "modelos", events: "eventos", build: "crear-y-probar"},
+                    en: {spaces: "spaces", textures: "textures-and-music", models: "models", events: "events", build: "build-and-test"}};
+$("#help").onclick = async () => {
+  const lang = LANGUAGE === "es" ? "es" : "en";
+  try { await fetch("/api/help", {method: "POST", body: JSON.stringify({page: `${lang}/${HELP_PAGES[lang][tab] || ""}`})}); }
+  catch { serverDown(); }
+};
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
   for (const p of ["spaces","textures","models","events","build"]) $("#p-"+p).style.display = p === b.dataset.p ? "" : "none";
@@ -1367,6 +2125,9 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   if (tab === "textures" && !$("#grid").children.length) showGrid();
   if (tab === "models") showModel();
   if (tab === "events") showEvents();
+  if (tab === "build" && !$("#review").children.length) runReview();
+  if (tab === "build") showMusic();
+  else if (songPlayer) songPlayer.pause();
   redraw();
 });
 const heartbeat = () => fetch("/api/heartbeat", {method:"POST"}).then(() => {
@@ -1385,7 +2146,7 @@ async function loadState() {
   lastChange = S.change;
   project = S.project; project.spaces ||= {}; project.links ||= {}; project.models ||= {}; project.placed ||= [];
   project.added ||= []; project.vines ||= []; project.cliffs ||= []; project.bridges ||= [];
-  project.custom_events ||= []; project.event_spaces ||= []; project.mii_anims ||= [];
+  project.custom_events ||= []; project.event_spaces ||= []; project.mii_anims ||= []; project.obj_anims ||= [];
   spaces = {};
   for (const c of S.spaces) spaces[c.name] = c;
   loadShapes().catch(e => console.warn("space shapes:", e));
@@ -1397,7 +2158,12 @@ async function loadState() {
   const MINI = {0: 500, 1: 501, 2: 504, 3: 505, 4: 514, 5: 510, 6: 511, 7: 513, 8: 512, 11: 507};
   $("#legend").innerHTML = [0,1,2,3,4,5,6,7,8,11,10].map(t => `<div>${MINI[t] ? `<img class="mini" src="/tex-space/mr001_t${MINI[t]}.png">`
     : `<span class="dot" style="background:rgb(${COLOURS[t].map(v=>v*255)})"></span>`}${typeName(t)}</div>`).join("");
-  showBase(); showDisc(); showMod();
+  showBase(); showDisc(); showMod(); remember();
+  $("#ev-example").innerHTML = S.custom.presets.map((p, i) => `<option value="${i}">${esc(tr(p.name))}</option>`).join("");
+  showSetup(!!localStorage.getItem("setupSeen")).then(() => {  // (the tour after the setup window, if it shows)
+    if (localStorage.getItem("setupSeen") && !localStorage.getItem("tourSeen") && $("#setup").style.display !== "flex") startTour();
+  });
+  checkVersion();
   $("#blender-note").textContent = S.blender
     ? tr("Shape changes you make in board.blend (Blender) are also included when building the mod. This view shows the board without them.")
     : tr("To change the shape of the board, use Blender (run blender.py once).");

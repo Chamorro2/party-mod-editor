@@ -2,8 +2,8 @@
 
 project.json:
     "mii_anims": [{"id": "a1", "name": "Dance"}]
-Each one is animations/<id>.blend: the Mii's skeleton (the "Mii" armature, taken from your own disc) and a
-doll to see the poses. Animate the bones in Blender and save; when the mod is built the animation becomes
+Each one is animations/<id>.blend: the Mii's skeleton (the "Mii" armature, taken from your own disc) and the
+Mii's real body (also from the disc; a doll of boxes if it can't be read) to see the poses. Animate the bones in Blender and save; when the mod is built the animation becomes
 disc/party_mod/<id>.branm (a CHR0, like the game's own pm*.branm), and the event plays it on the player
 with cs::Model::addMotion (the Winter mod does the same in its cave).
 
@@ -76,6 +76,105 @@ def skeleton():
                       "translate": b["translate"], "rotate": b["rotate"]})
     target.write_text(json.dumps({"bones": bones}, indent=1), encoding="utf-8")
     return bones
+
+
+def body():
+    """The real body of the Mii (shirt, trousers, skin) in its rest pose, read from the disc's pl001:
+    {"parts": [{"name", "tris": [[x, y, z, [[bone, weight], ...]] * 3, ...]}]} in game units (Y up).
+    A vertex tied to one bone is stored in that bone's space; one tied to several, in the world."""
+    target = CACHE / "mii_body.json"
+    if target.exists():
+        return json.loads(target.read_text(encoding="utf-8"))
+    import geometry
+    path = _disc_file(PLAYER)
+    data, _ = _to_json(path)
+    raw = path.read_bytes()
+    b = geometry.Brres(raw)
+    model = data["models"][0]
+    draw = [m["weights"] for m in model["matrices"]]
+    names = [x["name"] for x in model["bones"]]
+    keep = {x["name"] for x in skeleton()}
+
+    def bone(name):  # hooks and the root follow the nearest real bone
+        while name not in keep:
+            i = names.index(name)
+            p = model["bones"][i]["parent"]
+            if p < 0:
+                return "hip"
+            name = names[p]
+        return name
+
+    parts = []
+    for m in b.models():
+        mats = {b.u32(o + 0x10): (struct.unpack_from(">12f", raw, o + 0x70), n) for n, o in b.section(m, 1)}
+        vsets = b.section(m, 2)
+        for _, obj in b.section(m, 10):
+            name, vh = vsets[b.s16(obj + 0x48)]
+            verts = b.numbers(vh, 3)
+            tris = []
+            for tri in _faces_with_matrix(b, obj):
+                out = []
+                for p, d in tri:
+                    if d is None:
+                        d = b.s32(obj + 8)
+                    x, y, z = verts[p]
+                    if d in mats:
+                        M, n = mats[d]
+                        out.append([round(M[0] * x + M[1] * y + M[2] * z + M[3], 3),
+                                    round(M[4] * x + M[5] * y + M[6] * z + M[7], 3),
+                                    round(M[8] * x + M[9] * y + M[10] * z + M[11], 3), [[bone(n), 1.0]]])
+                    else:
+                        out.append([x, y, z, [[bone(names[w["bone_id"]]), w["weight"]] for w in draw[d]]])
+                tris.append(out)
+            parts.append({"name": name.split("__")[-1], "tris": tris})
+    result = {"parts": parts}
+    target.write_text(json.dumps(result), encoding="utf-8")
+    return result
+
+
+def _faces_with_matrix(b, obj):
+    """Triangles of a skinned object: corners (vertex index, matrix id or None)."""
+    lo, hi = b.u32(obj + 0x0C), b.u32(obj + 0x10)
+    fields = [("mtx" if i == 0 else f"m{i}", 1) for i in range(bin(lo & 0x1FF).count("1"))]
+    kinds = [("pos", lo >> 9 & 3), ("nrm", lo >> 11 & 3), ("c0", lo >> 13 & 3), ("c1", lo >> 15 & 3)]
+    kinds += [(f"uv{i}", hi >> 2 * i & 3) for i in range(8)]
+    fields += [(w, t - 1) for w, t in kinds if t]
+    pos = obj + 0x24 + b.s32(obj + 0x2C)
+    end = pos + b.u32(obj + 0x28)
+    slots, tris = {}, []
+    while pos < end:
+        c = b.d[pos]
+        pos += 1
+        if c == 0:
+            continue
+        if c in (0x20, 0x28, 0x30, 0x38):  # load a matrix into a slot (XF address & 0xFFF, 12 floats each)
+            idx, addr = struct.unpack_from(">HH", b.d, pos)
+            pos += 4
+            if c == 0x20:
+                slots[(addr & 0xFFF) // 12] = idx
+            continue
+        shape = c & 0xF8
+        if shape not in (0x80, 0x90, 0x98, 0xA0):
+            raise ValueError(f"unknown command {c:#x}")
+        n = b.u16(pos)
+        pos += 2
+        v = []
+        for _ in range(n):
+            k = {}
+            for w, size in fields:
+                k[w] = int.from_bytes(b.d[pos:pos + size], "big")
+                pos += size
+            v.append((k["pos"], slots.get(k["mtx"] // 3) if "mtx" in k else None))
+        if shape == 0x90:
+            tris += [v[i:i + 3] for i in range(0, n - 2, 3)]
+        elif shape == 0x98:
+            tris += [[v[i], v[i + 1], v[i + 2]] if i % 2 == 0 else [v[i + 1], v[i], v[i + 2]] for i in range(n - 2)]
+        elif shape == 0xA0:
+            tris += [[v[0], v[i], v[i + 1]] for i in range(1, n - 1)]
+        else:
+            for i in range(0, n - 3, 4):
+                tris += [[v[i], v[i + 1], v[i + 2]], [v[i], v[i + 2], v[i + 3]]]
+    return tris
 
 
 # ---------- RiiStudio's buffer file (.bin next to the .json) ----------
@@ -184,7 +283,11 @@ def create(ident, start=None):
         raise ValueError(f"{target.name} already exists")
     with tempfile.TemporaryDirectory() as tmp:
         sk = Path(tmp) / "skeleton.json"
-        sk.write_text(json.dumps({"bones": skeleton()}), encoding="utf-8")
+        try:
+            real = body()
+        except (ValueError, OSError, KeyError, IndexError, struct.error):
+            real = None  # the boxes doll then
+        sk.write_text(json.dumps({"bones": skeleton(), "body": real}), encoding="utf-8")
         args = ["rig", str(sk), str(target)]
         if start:
             first = Path(tmp) / "start.json"
@@ -298,6 +401,52 @@ def export(ident):
     if not out.exists() or out.stat().st_mtime < blend(ident).stat().st_mtime:
         chr0_file(ident, bake(ident), out)
     return out
+
+
+# ---------- model animations (an imported model moved with keyframes in Object Mode) ----------
+# project.json: "obj_anims": [{"id": "k1", "name": "Jump", "model": "tree"}]; animations/<id>.blend
+def create_model(ident, fbx):
+    """animations/<id>.blend with the model of `fbx` as one object to animate."""
+    import blender
+    FOLDER.mkdir(exist_ok=True)
+    target = blend(ident)
+    if target.exists():
+        raise ValueError(f"{target.name} already exists")
+    if not Path(fbx).exists():
+        raise ValueError(f"I can't find the model's file: {fbx}")
+    r = subprocess.run([blender.blender_exe(), "--background", "--factory-startup", "--python-exit-code", "1",
+                        "--python", str(HERE / "blender_anim.py"), "--", "model", str(fbx), str(target)],
+                       capture_output=True, text=True, errors="replace", creationflags=NO_WINDOW)
+    if r.returncode or not target.exists():
+        raise ValueError("Blender failed:\n" + (r.stdout + r.stderr)[-1500:])
+    return target
+
+
+def model_frames(ident):
+    """Frames of a model animation: [[x, y, z, rx, ry, rz, size], ...] (kept in cache/, made again when the
+    .blend changes)."""
+    import blender
+    source = blend(ident)
+    if not source.exists():
+        raise ValueError(f"the model animation {ident} has no Blender file ({source.name})")
+    cached = CACHE / f"{ident}.keys.json"
+    if cached.exists() and cached.stat().st_mtime >= source.stat().st_mtime:
+        return json.loads(cached.read_text(encoding="utf-8"))["frames"]
+    CACHE.mkdir(exist_ok=True)
+    r = subprocess.run([blender.blender_exe(), "--background", str(source), "--disable-autoexec",
+                        "--python-exit-code", "1", "--python", str(HERE / "blender_anim.py"), "--", "model_bake",
+                        str(cached)], capture_output=True, text=True, errors="replace", creationflags=NO_WINDOW)
+    if r.returncode or not cached.exists():
+        raise ValueError("Blender failed:\n" + (r.stdout + r.stderr)[-1500:])
+    return json.loads(cached.read_text(encoding="utf-8"))["frames"]
+
+
+def new_model_id(project):
+    used = {a.get("id") for a in project.get("obj_anims", [])}
+    n = 1
+    while f"k{n}" in used:
+        n += 1
+    return f"k{n}"
 
 
 def new_id(project):

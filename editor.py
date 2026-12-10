@@ -28,6 +28,10 @@ import blender  # noqa: E402
 import build_mod  # noqa: E402
 import anims  # noqa: E402
 import custom_events  # noqa: E402
+import sounds  # noqa: E402
+import share  # noqa: E402
+import intro  # noqa: E402
+import music  # noqa: E402
 import events  # noqa: E402
 import geometry  # noqa: E402
 import models  # noqa: E402
@@ -36,7 +40,9 @@ import spaces  # noqa: E402
 import textures  # noqa: E402
 from PIL import Image  # noqa: E402
 
-PORT = 8765
+PORT = int(os.environ.get("PARTY_MOD_PORT", 8765))  # (another port: for tests next to the real editor)
+DOCS_URL = "https://chamorro2.github.io/party-mod-editor/"  # the guide (GitHub Pages, from docs/)
+VERSION = "0.2.0"
 # sky, clouds, inside of the volcano and the space pieces (those are drawn separately)
 HIDDEN = {"m001_02", "m001_05", "m001_06", "m001_10", "m001_41", "m001_42", "m001_77", "m001_78"}
 last_heartbeat = time.time()
@@ -99,6 +105,44 @@ def pick_file(title, filetypes, initialdir=None):
     path = filedialog.askopenfilename(parent=root, title=title, filetypes=filetypes, initialdir=initialdir)
     root.destroy()
     return path
+
+
+def save_file(title, filetypes, name):
+    """Opens the Windows "save as" dialog. Returns the path, or "" if cancelled."""
+    import tkinter
+    from tkinter import filedialog
+
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    path = filedialog.asksaveasfilename(parent=root, title=title, filetypes=filetypes, initialfile=name,
+                                        defaultextension=filetypes[0][1][1:])
+    root.destroy()
+    return path
+
+
+def share_request(what, data):
+    """Saves or loads an event (.pmevent) or the whole board (.pmboard) with the Windows dialogs."""
+    import re as _re
+    project = spaces.load_project()
+    if what == "event/export":
+        e = next((x for x in project.get("custom_events", []) if x.get("id") == data.get("id")), None)
+        if e is None:
+            raise ValueError("that event doesn't exist")
+        name = _re.sub(r'[<>:"/\\|?*]', "_", e.get("name") or e["id"]).strip() or e["id"]
+        path = save_file("Save the event", [("Party Mod Editor events", "*.pmevent")], f"{name}.pmevent")
+        return share.export_event(e["id"], path) if path else {"cancelled": True}
+    if what == "event/import":
+        path = pick_file("Choose an event", [("Party Mod Editor events", "*.pmevent"), ("All files", "*.*")])
+        return share.import_event(path) if path else {"cancelled": True}
+    if what == "board/export":
+        name = _re.sub(r'[<>:"/\\|?*]', "_", (project.get("mod") or {}).get("name") or "my-board").strip()
+        path = save_file("Save your board", [("Party Mod Editor boards", "*.pmboard")], f"{name}.pmboard")
+        return share.export_board(path) if path else {"cancelled": True}
+    if what == "board/import":
+        path = pick_file("Choose a board", [("Party Mod Editor boards", "*.pmboard"), ("All files", "*.*")])
+        return share.import_board(path) if path else {"cancelled": True}
+    raise ValueError("unknown request")
 
 
 def choose_disc():
@@ -287,7 +331,7 @@ def change_stamp():
 
 def state():
     project = spaces.load_project()
-    for k in ("vines", "cliffs", "bridges", "custom_events", "event_spaces", "mii_anims"):
+    for k in ("vines", "cliffs", "bridges", "custom_events", "event_spaces", "mii_anims", "obj_anims"):
         project.setdefault(k, [])
     board = new_spaces.add(RAW, project)
     board_spaces = spaces.public(spaces.read(board))
@@ -313,8 +357,12 @@ def state():
         "custom": {"max": custom_events.MAX_PLACED, "max_models": custom_events.MAX_MODELS,
                    "max_steps": custom_events.MAX_STEPS, "ball": custom_events.BUILTIN_BALL,
                    "telops": list(custom_events.TELOPS), "dice": list(custom_events.DICE),
-                   "motions": list(custom_events.MOTIONS), "preset": custom_events.BALL_PRESET,
+                   "motions": list(custom_events.MOTIONS), "preset": custom_events.BALL_PRESET, "presets": custom_events.PRESETS,
                    "model_anims": list(custom_events.MODEL_ANIMS), "max_anims": anims.MAX_ANIMS,
+                   "effects": list(custom_events.EFFECTS), "effect_at": list(custom_events.EFFECT_AT),
+                   "cameras": list(custom_events.CAMERA), "sounds": sounds.labels(),
+                   "accessory_defaults": models.ACCESSORY_DEFAULTS,
+                   "songs": music.songs(), "music_original": music.ORIGINAL,
                    "anim_files": [a["id"] for a in project.get("mii_anims", []) if anims.blend(a["id"]).exists()]},
     }
 
@@ -323,10 +371,13 @@ def save_project_file(project):
     spaces.PROJECT.write_text(json.dumps(project, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
-def import_model():
-    """Opens the Windows dialog to choose the file, converts it and adds it to the project."""
-    path = pick_file("Choose the model exported from Blender", [("FBX models", "*.fbx"), ("All files", "*.*")],
-                     initialdir=str(HERE / "models"))
+def import_model(path=None):
+    """Converts a .fbx (chosen in the Windows dialog if no path is given) and adds it to the project."""
+    if path is None:
+        path = pick_file("Choose the model exported from Blender", [("FBX models", "*.fbx"), ("All files", "*.*")],
+                         initialdir=str(HERE / "models"))
+    elif not Path(path).is_file():
+        raise ValueError(f"I can't find {path}")
     if not path:
         return {"cancelled": True}
     project = spaces.load_project()
@@ -345,6 +396,7 @@ def delete_model(ident):
     project = spaces.load_project()
     project.get("models", {}).pop(ident, None)
     project["placed"] = [c for c in project.get("placed", []) if c.get("model") != ident]
+    project["accessories"] = [a for a in project.get("accessories", []) if a.get("model") != ident]
     for e in project.get("custom_events", []):  # events that used it: without a model now
         if e.get("model") == ident:
             e["model"] = ""
@@ -371,14 +423,44 @@ def new_anim(data):
     return {"id": ident, "project": project}
 
 
+def model_source(project, ident):
+    """The .fbx of a model of the project (or of the built-in ball)."""
+    if ident == custom_events.BUILTIN_BALL:
+        return HERE / "models" / "ball" / "ball.fbx"
+    source = project.get("models", {}).get(ident, {}).get("source")
+    if not source:
+        raise ValueError("this model has no .fbx file: import it again")
+    return Path(source)
+
+
+def new_model_anim(data):
+    """A new model animation: a .blend with the model, opened in Blender to animate it in Object Mode."""
+    project = spaces.load_project()
+    items = project.setdefault("obj_anims", [])
+    if len(items) >= anims.MAX_ANIMS:
+        raise ValueError(f"{anims.MAX_ANIMS} model animations at most")
+    model = data.get("model") or ""
+    if model != custom_events.BUILTIN_BALL and model not in project.get("models", {}):
+        raise ValueError("choose a model")
+    ident = anims.new_model_id(project)
+    anims.create_model(ident, model_source(project, model))
+    items.append({"id": ident, "name": (data.get("name") or ident).strip()[:40], "model": model})
+    save_project_file(project)
+    anims.open_blend(ident)
+    return {"id": ident, "project": project}
+
+
 def delete_anim(ident):
     """Removes a Mii animation from the project (its .blend goes to animations/deleted, it isn't erased)."""
     project = spaces.load_project()
     project["mii_anims"] = [a for a in project.get("mii_anims", []) if a.get("id") != ident]
+    project["obj_anims"] = [a for a in project.get("obj_anims", []) if a.get("id") != ident]
     for e in project.get("custom_events", []):  # steps that played it: back to a game animation
         for st in e.get("steps", []):
             if st.get("type") == "motion" and st.get("motion") == "custom:" + ident:
                 st["motion"] = "cheer"
+            if st.get("type") == "model_anim" and st.get("anim") == "custom:" + ident:
+                st["anim"] = "spin"
     source = anims.blend(ident)
     if source.exists():
         trash = anims.FOLDER / "deleted"
@@ -395,12 +477,168 @@ def save_project(project):
     events.check(spaces.read(bytes(board)), project.get("vines", []),
                  project.get("cliffs", []), project.get("bridges", []), project.get("event_spaces", []))
     custom_events.check(project)
+    music.check(project)
+    if len((project.get("intro") or {}).get("shots", [])) > intro.MAX_SHOTS:
+        raise ValueError(f"the opening cutscene has {intro.MAX_SHOTS} shots at most")
     if len(project.get("placed", [])) > models.MAX_PLACED:
         raise ValueError(f"{models.MAX_PLACED} placed models at most")
+    if len(project.get("accessories", [])) > models.MAX_ACCESSORIES:
+        raise ValueError(f"{models.MAX_ACCESSORIES} accessories at most")
     save_project_file(project)
 
 
-def build():
+def review():
+    """What would stop the mod from being built (errors) or may not be what you want (warnings), without
+    building it: the checklist of the Build tab."""
+    project = spaces.load_project()
+    out = []
+
+    def attempt(check):
+        try:
+            check()
+        except ValueError as e:
+            out.append({"kind": "error", "text": str(e)})
+
+    board = bytearray(new_spaces.add(RAW, project))
+    attempt(lambda: spaces.apply(board, project, log=lambda *_: None))
+    final = spaces.read(bytes(board))
+    attempt(lambda: events.check(final, project.get("vines", []), project.get("cliffs", []),
+                                 project.get("bridges", []), project.get("event_spaces", [])))
+    attempt(lambda: custom_events.check(project, build=True))
+    attempt(lambda: intro.check(project))
+    attempt(lambda: models.check(project, build=False))
+    attempt(lambda: music.check(project))
+    try:
+        out += [{"kind": "warning", "text": w} for w in events.warnings(final, project)]
+    except (ValueError, KeyError):
+        pass  # (already an error above)
+    return {"problems": out}
+
+
+LAUNCHER_DATA = Path(os.environ.get("APPDATA", "")) / "dev.wiiparty.launcher"
+
+
+def setup_check():
+    """What the editor needs, for the first-start checklist (required ones first)."""
+    def blender_found():
+        try:
+            return Path(blender.blender_exe()).exists()
+        except SystemExit:
+            return False
+    try:
+        import PIL  # noqa: F401
+        pillow = True
+    except ImportError:
+        pillow = False
+    launcher = Path(os.environ.get("LOCALAPPDATA", "")) / "Wii Party Launcher" / "wp-launcher.exe"
+    return {"version": VERSION, "items": [
+        {"id": "disc", "required": True, "ok": True},
+        {"id": "pillow", "required": True, "ok": pillow},
+        {"id": "launcher", "required": True, "ok": launcher.exists() and build_mod.DOLPHIN_TOOL.exists(),
+         "link": "https://github.com/prstance/wp-launcher"},
+        {"id": "sdk", "required": True, "ok": (build_mod.SDK / "wpmod.py").exists(), "where": str(build_mod.SDK),
+         "link": "https://prstance.github.io/wp-mod-sdk/"},
+        {"id": "riistudio", "required": False, "ok": models.RIISTUDIO.exists(), "where": str(models.RIISTUDIO),
+         "link": "https://github.com/riidefi/RiiStudio/releases"},
+        {"id": "blender", "required": False, "ok": blender_found(), "link": "https://www.blender.org/download/"},
+    ]}
+game_log = {"pos": 0}
+
+
+def launcher_running():
+    tasks = subprocess.run(["tasklist", "/fi", "imagename eq wp-launcher.exe"], capture_output=True, text=True,
+                           errors="replace", creationflags=subprocess.CREATE_NO_WINDOW).stdout
+    return "wp-launcher.exe" in tasks
+
+
+def close_launcher():
+    """Closes PartyLauncher and the game it started (/t: its child processes too)."""
+    subprocess.run(["taskkill", "/im", "wp-launcher.exe", "/t", "/f"], capture_output=True,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
+    for _ in range(50):
+        if not launcher_running():
+            time.sleep(0.5)  # let it let go of its files
+            return
+        time.sleep(0.1)
+
+
+def dolphin_dir():
+    """The Dolphin user folder the launcher plays with (its own, or the one chosen in its settings)."""
+    try:
+        chosen = json.loads((LAUNCHER_DATA / "settings.json").read_text(encoding="utf-8")).get("dolphinUser")
+    except (OSError, ValueError):
+        chosen = None
+    return Path(chosen) if chosen else LAUNCHER_DATA / "dolphin"
+
+
+def _logger_ini():
+    import configparser
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.optionxform = str
+    path = dolphin_dir() / "Config" / "Logger.ini"
+    try:
+        ini.read(path, encoding="utf-8")
+    except (OSError, configparser.Error):
+        pass
+    return ini, path
+
+
+def game_log_on():
+    ini, _ = _logger_ini()
+    return (ini.get("Options", "WriteToFile", fallback="False") == "True"
+            and ini.get("Logs", "OSREPORT", fallback="False") == "True")
+
+
+def set_game_log(on):
+    """Asks Dolphin to save the game's messages (OSReport) in Logs/dolphin.log. Only when the user ticks it."""
+    if launcher_running():
+        raise ValueError("Close PartyLauncher first.")
+    ini, path = _logger_ini()
+    for section, key in (("Options", "WriteToFile"), ("Logs", "OSREPORT")):
+        if not ini.has_section(section):
+            ini.add_section(section)
+        ini.set(section, key, "True" if on else "False")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        ini.write(f, space_around_delimiters=True)
+    return {"on": game_log_on()}
+
+
+def read_game_log(start=False):
+    """The game's new messages since the last call (Dolphin may empty the log when a game starts)."""
+    path = dolphin_dir() / "Logs" / "dolphin.log"
+    size = path.stat().st_size if path.is_file() else 0
+    if start:
+        game_log["pos"] = size
+        return []
+    if size < game_log["pos"]:
+        game_log["pos"] = 0
+    if size == game_log["pos"]:
+        return []
+    with open(path, "rb") as f:
+        f.seek(game_log["pos"])
+        chunk = f.read(size - game_log["pos"])
+    end = chunk.rfind(b"\n") + 1
+    game_log["pos"] += end
+    lines = []
+    for raw in chunk[:end].decode("utf-8", errors="replace").splitlines():
+        at = raw.find("[OSREPORT")
+        if at >= 0:
+            colon = raw.find(": ", at)
+            lines.append(raw[colon + 2:] if colon >= 0 else raw)
+    return lines[-200:]
+
+
+def build(data=None):
+    data = data or {}
+    if launcher_running():
+        if not data.get("close"):
+            return {"ok": False, "running": True, "output": ""}
+        close_launcher()
+    if data.get("play"):
+        if not game_log_on():
+            set_game_log(True)  # "Test in the game" shows the game's messages: Dolphin must save them
+        read_game_log(start=True)
     with building:
         r = subprocess.run([sys.executable.replace("pythonw", "python"), "-B", str(HERE / "build_mod.py")],
                            cwd=HERE, capture_output=True, text=True, errors="replace",
@@ -494,10 +732,12 @@ class Request(BaseHTTPRequestHandler):
                 save_project(project)
                 return self.reply({"ok": True, "name": name})
             if method == "POST" and path == "/api/anim/new":
-                return self.reply(new_anim(json.loads(self.body())))
+                data = json.loads(self.body())
+                return self.reply(new_model_anim(data) if data.get("kind") == "model" else new_anim(data))
             if method == "POST" and path in ("/api/anim/open", "/api/anim/delete"):
                 ident = json.loads(self.body()).get("id", "")
-                if ident not in {a.get("id") for a in spaces.load_project().get("mii_anims", [])}:
+                current = spaces.load_project()
+                if ident not in {a.get("id") for a in current.get("mii_anims", []) + current.get("obj_anims", [])}:
                     return self.reply({"error": "not found"}, status=404)
                 if path.endswith("delete"):
                     return self.reply(delete_anim(ident))
@@ -526,7 +766,34 @@ class Request(BaseHTTPRequestHandler):
             if method == "POST" and path == "/api/base/use":  # confirmed: set aside what doesn't fit
                 return self.reply(use_base(True))
             if method == "POST" and path == "/api/build":
-                return self.reply(build())
+                return self.reply(build(json.loads(self.body() or b"{}")))
+            if method == "GET" and path.startswith("/music/") and path.endswith(".wav"):
+                return self.reply(music.preview(path[7:-4]).read_bytes(), "audio/wav")
+            if method == "GET" and path.startswith("/sound/") and path.endswith(".wav"):
+                return self.reply(sounds.preview(path[7:-4]).read_bytes(), "audio/wav")
+            if method == "POST" and path.startswith("/api/share/"):
+                return self.reply(share_request(path[11:], json.loads(self.body() or b"{}")))
+            if method == "POST" and path == "/api/picture":  # the board picture (PNG made by the page)
+                import re as _re
+                name = _re.sub(r'[<>:"/\\|?*]', "_", (spaces.load_project().get("mod") or {}).get("name") or "my-board").strip()
+                target = save_file("Save the board picture", [("PNG pictures", "*.png")], f"{name}.png")
+                if not target:
+                    return self.reply({"cancelled": True})
+                Path(target).write_bytes(self.body())
+                return self.reply({"ok": True, "path": target})
+            if method == "POST" and path == "/api/help":  # a page of the guide, in the system's browser
+                import re as _re
+                page = str(json.loads(self.body() or b"{}").get("page", ""))
+                if not _re.fullmatch(r"(es|en)/[a-z-]*", page):
+                    return self.reply({"error": "not found"}, status=404)
+                webbrowser.open(DOCS_URL + page)
+                return self.reply({"ok": True})
+            if method == "GET" and path == "/api/review":
+                return self.reply(review())
+            if method == "GET" and path == "/api/setup":
+                return self.reply(setup_check())
+            if method == "GET" and path == "/api/game-log":
+                return self.reply({"lines": read_game_log(), "on": game_log_on(), "running": launcher_running()})
             return self.reply({"error": "not found"}, status=404)
         except ValueError as e:
             return self.reply({"error": str(e)}, status=400)
@@ -570,11 +837,15 @@ def watch(server):
             return
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = False  # on Windows it lets a second editor listen on the same port as the first
+
+
 if __name__ == "__main__":
     scene()
     no_window = "--no-window" in sys.argv or "--sin-ventana" in sys.argv  # (old flag name)
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", PORT), Request)
+        server = Server(("127.0.0.1", PORT), Request)
     except OSError:  # already running
         if not no_window:
             open_window()

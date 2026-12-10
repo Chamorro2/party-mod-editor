@@ -288,6 +288,32 @@ def main():
             code["mr001"]["hooks"].update(event_code["mr001"]["hooks"])
         else:
             code = event_code
+    # The opening cutscene (Events tab), if it is on
+    import intro
+
+    try:
+        intro_code = intro.generate(spaces.load_project())
+    except ValueError as e:
+        sys.exit(f"Opening cutscene: {e}")
+    if intro_code:
+        if code:
+            code["mr001"]["sources"] += intro_code["mr001"]["sources"]
+            code["mr001"]["hooks"].update(intro_code["mr001"]["hooks"])
+        else:
+            code = intro_code
+    # The board's music (Build tab), if another song was chosen
+    import music
+
+    try:
+        music_code = music.generate(spaces.load_project())
+    except ValueError as e:
+        sys.exit(f"Music: {e}")
+    if music_code:
+        if code:
+            code["mr001"]["sources"] += music_code["mr001"]["sources"]
+            code["mr001"]["hooks"].update(music_code["mr001"]["hooks"])
+        else:
+            code = music_code
     spec = mod_spec(spaces.load_project())
     spec["patches"] = [{"type": "files", "files": [
         {"disc": "/mr001/map.brres.lz", "file": "disc/mr001/map.brres.lz"}] + model_files}]

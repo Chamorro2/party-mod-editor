@@ -42,13 +42,23 @@ The editor runs in four languages: **English, Español, Deutsch and Français**.
 |---|---|
 | **Spaces** | Change the type of any space (normal, forward/back, duel, special, dinosaur, tornado, skull, UFO, eruption…), set how many spaces forward/back, move spaces in 3D, re-route paths, add up to the allowed number of new spaces and auto-spread a stretch of spaces evenly along the path. |
 | **Events** | Add extra **vines** (roll and swing forward), **cliffs** (roll or fall into the volcano cave) and **rope bridges** (the player walks across), reusing the game's own challenge code. |
+| **Custom events** | Build your own events step by step and place them on spaces, with a 3D model beside the space: banner, die roll, Mii animation, hop, fly, wait, model animation, go to a space (flying or travelling through black), back to the start, swap places, heads or tails, sounds of the game (with previews), effects of the game, camera moves. Comes with ready-made examples (bouncy ball, rocket, heads or tails, crazy swap, back to the start, earthquake). **▶ Preview on the board** plays an event roughly on the 3D view, without opening the game. |
+| **New zones** | Put a big model away from the board (a floating island comes as an example), add spaces on it and travel there with an event. |
+| **Opening cutscene** | Make a cutscene for the start of a new game: shots taken from the editor's own view, with moves, transitions, shakes and sounds, and a preview in the editor. |
+| **Mii accessories** | Every Mii on the board wears up to 3 accessories (a party hat, a crown or your own models) on the head, a hand or the body. |
+| **Mii animations** | Make new Mii animations in Blender: the editor builds a rig with the real Mii body and skeleton from your disc, optionally starting from one of the game's animations, and converts it when you build the mod. |
+| **Model animations** | Animate your imported models in Blender with keyframes (move, turn, resize) and play them in an event. |
+| **Sharing** | Save an event (`.pmevent`) or the whole board (`.pmboard`) with its models and animations to a file, and load ones made by others. |
+| **Music** | Put another song of the game on the island or in the volcano cave, choosing it by ear (previews read from your disc). |
 | **Textures** | Browse every texture of the board, shift hue/saturation/brightness or replace it with your own image. |
 | **3D models** | Import `.fbx` models made in Blender (converted with RiiStudio), place, rotate, scale and duplicate them on the board. |
 | **Board shape** | Optional Blender round-trip (`blender.py`) to reshape the terrain itself. |
 | **Base map** | Start from the original board or from an already-modified one (`map.brres.lz` from another mod, a `map.brres` or a modified ISO/RVZ). |
-| **Build & install** | One button: generates the C++ hooks, packs the mod with the Wii Party Mod SDK and installs it in PartyLauncher. |
+| **Build & install** | One button: generates the C++ hooks, packs the mod with the Wii Party Mod SDK and installs it in PartyLauncher. **▶ Test in the game** also opens PartyLauncher and shows the mod's messages while you play. **Check before building** lists what would stop the mod (or may not be what you want) with a *Take me there* button. |
+| **Board picture** | Save a big picture (1920×1080) of your board with the mod's name, ready for GameBanana. |
+| **Comfort** | Undo/redo (Ctrl+Z / Ctrl+Y), a first-run check of everything the editor needs, a short tour of the editor, and a notice when a new version is out. |
 | **Your mod** | Set the mod's name, author, version and description as they will appear in PartyLauncher. |
-| **AI editing** | An MCP server lets an AI assistant (e.g. Claude) read and edit the board; the editor reloads live. |
+| **AI editing** | An MCP server lets an AI assistant (e.g. Claude) do everything the editor does: board, challenges, custom events, models, accessories, textures, music, cutscene, sharing and testing; the editor reloads live. |
 | **Languages** | UI in English, Spanish, German and French, switchable at any time. |
 
 The 3D view is plain WebGL2 rendered in the browser: the board, the real space models and textures, paths, events and your models.
@@ -66,7 +76,7 @@ You need all of these on **Windows**:
    `tkinter` (included with the standard Windows installer) is used for file pickers.
 4. **[Wii Party Mod SDK](https://prstance.github.io/wp-mod-sdk/) 0.2.0**, unpacked next to this folder as `..\sdk\WiiParty-ModSDK-0.2.0` (the SDK also needs its compiler, which it sets up itself the first time).
 5. **RiiStudio** command line (`rszst.exe`) in `..\tools\RiiStudio\` — only needed to import 3D models.
-6. **Blender** — optional, only to reshape the terrain.
+6. **Blender** — optional, to reshape the terrain and to make new Mii animations.
 7. **Microsoft Edge** (preinstalled on Windows) — the editor opens in an Edge app window. Any modern browser works too at `http://127.0.0.1:8765`.
 
 The expected folder layout is:
@@ -125,7 +135,19 @@ The chosen disc is stored in `%APPDATA%\party-mod-editor\config.json` and shared
 
 ## Editing with an AI assistant (MCP)
 
-`mcp_editor.py` is a [Model Context Protocol](https://modelcontextprotocol.io/) server over stdio. It exposes the board to an AI assistant: list spaces, change types and positions, re-route paths, add spaces, put vines/cliffs/bridges, place models, and so on. When the editor is open it reloads automatically with the assistant's changes.
+`mcp_editor.py` is a [Model Context Protocol](https://modelcontextprotocol.io/) server over stdio. It lets an AI assistant do what the editor does, with the same checks. When the editor is open it reloads automatically with the assistant's changes.
+
+| Area | Tools |
+|---|---|
+| Board | `view_board`, `view_space`, `set_type`, `move_space`, `set_path`, `add_space`, `delete_space`, `restore_space` |
+| Challenges | `add_vine`, `remove_vine`, `add_cliff`, `remove_cliff`, `add_bridge`, `remove_bridge` |
+| Custom events | `view_event_options`, `list_events`, `view_event`, `save_event`, `add_preset_event`, `delete_event`, `place_event`, `remove_event_from_space` |
+| Models and accessories | `list_models`, `import_model`, `delete_model`, `place_model`, `remove_placed_model`, `add_accessory`, `remove_accessory` |
+| Textures, music and mod details | `list_textures`, `set_texture`, `restore_texture`, `set_music`, `set_mod_info` |
+| Opening cutscene | `view_intro`, `set_intro` |
+| Animations | `new_animation` (opens Blender, where a person animates it), `delete_animation` |
+| Sharing | `export`, `import` (`.pmevent` / `.pmboard`) |
+| Build and test | `build_mod`, `read_game_log`, `check_setup` |
 
 Copy `.mcp.json.example` to `.mcp.json` and fix the paths to your Python and to `mcp_editor.py`:
 
@@ -185,16 +207,24 @@ Environment variables: `PARTY_MOD_DISC` (path to the disc image, overrides the s
 | `geometry.py` | Minimal BRRES/MDL0 reader/writer (standard library only). |
 | `textures.py` | Texture export/import. |
 | `events.py` | Vines, cliffs and bridges: validation and C++ generation. |
+| `custom_events.py` | Custom events: validation and C++ generation. |
+| `anims.py`, `blender_anim.py` | Mii and model animations: Blender files and conversion to the game's format (with RiiStudio). |
+| `intro.py` | Opening cutscene: validation and C++ generation. |
+| `sounds.py` | Previews of the game's sounds (read from the disc's sound archive). |
+| `music.py` | The board's music: previews of the game's songs (from the disc) and the C++ that plays the chosen one. |
+| `share.py` | Export/import of events (`.pmevent`) and boards (`.pmboard`). |
 | `models.py` | Import 3D models with RiiStudio and generate placement code. |
 | `blender.py`, `blender_export.py`, `blender_import.py` | Blender round-trip for the terrain shape. |
 | `build_mod.py` | Build and install the mod; reading discs and base maps. |
 | `legacy.py` | Upgrades projects made with older versions (Spanish file names and JSON keys). |
 | `mcp_editor.py` | MCP server for AI assistants. |
 | `wpmod.template.json` | Template for the mod manifest. |
-| `models/example/` | An example tree model to try the Models tab. |
+| `models/example/` | Example models: a tree and a floating island for new zones. |
+| `models/accessories/` | The party hat and the crown for Mii accessories. |
+| `models/ball/` | The beach ball used by the bouncy-ball event. |
 | `app-rust/` | Native desktop app (Tauri 2). |
 
-Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`, `textures/original/`, `textures/index.png`, `project.json`, `wpmod.json`, `generated_*.cpp`, `board.blend`, `base/`.
+Generated at runtime and **not** in the repository: `cache/`, `build/`, `files/`, `textures/original/`, `textures/index.png`, `project.json`, `wpmod.json`, `generated_*.cpp`, `board.blend`, `base/`, `animations/`.
 
 ## Project file format
 
@@ -220,7 +250,7 @@ Space type ids: 0 normal, 1 forward, 2 back, 3 duel, 4 special, 5 dinosaur, 6 to
 
 - Only the PAL version (`SUPP01`) and only the Island Tour board (`mr001`) for now.
 - Extra vines, cliffs and bridges are capped (the editor shows how many are left). Bridges always have the original bridge's length, because the game computes the plank count globally.
-- Imported models: no skeleton or animations.
+- Imported models: no skeleton; they can be moved, turned and resized with keyframes (Model animations), not bent.
 - The number of new spaces and placed models is limited (shown in the editor).
 
 ## Troubleshooting
@@ -228,7 +258,7 @@ Space type ids: 0 normal, 1 forward, 2 back, 3 duel, 4 special, 5 dinosaur, 6 to
 - **"Can't find your disc"** — choose it again in the *Build* tab or the desktop app. It must be `SUPP01`.
 - **"Not installed: close PartyLauncher"** — PartyLauncher keeps its own copy of mods; close it and build again.
 - **The editor window closed** — run `Party Mod Editor.bat` again. The log is in `cache\editor.log`.
-- **Model import fails** — check that `rszst.exe` is in `..	ools\RiiStudio\`, and that textures are next to the `.fbx`.
+- **Model import fails** — check that `rszst.exe` is in `..\tools\RiiStudio\`, and that textures are next to the `.fbx`.
 
 ## Contributing
 

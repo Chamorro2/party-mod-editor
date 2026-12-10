@@ -19,6 +19,8 @@ textures/edited-backup-*/
 wpmod.json
 generated_events.cpp
 generated_models.cpp
+generated_intro.cpp
+generated_music.cpp
 events.json
 
 # --- Personal / per-user ---
@@ -36,6 +38,7 @@ models/*
 animations/
 !models/example/
 !models/ball/
+!models/accessories/
 
 # --- Python ---
 __pycache__/
