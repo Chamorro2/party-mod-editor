@@ -42,7 +42,7 @@ from PIL import Image  # noqa: E402
 
 PORT = int(os.environ.get("PARTY_MOD_PORT", 8765))  # (another port: for tests next to the real editor)
 DOCS_URL = "https://chamorro2.github.io/party-mod-editor/"  # the guide (GitHub Pages, from docs/)
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 # sky, clouds, inside of the volcano and the space pieces (those are drawn separately)
 HIDDEN = {"m001_02", "m001_05", "m001_06", "m001_10", "m001_41", "m001_42", "m001_77", "m001_78"}
 last_heartbeat = time.time()

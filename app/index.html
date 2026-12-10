@@ -2115,7 +2115,12 @@ const HELP_PAGES = {es: {spaces: "casillas", textures: "texturas-y-musica", mode
                     en: {spaces: "spaces", textures: "textures-and-music", models: "models", events: "events", build: "build-and-test"}};
 $("#help").onclick = async () => {
   const lang = LANGUAGE === "es" ? "es" : "en";
-  try { await fetch("/api/help", {method: "POST", body: JSON.stringify({page: `${lang}/${HELP_PAGES[lang][tab] || ""}`})}); }
+  const page = `${lang}/${HELP_PAGES[lang][tab] || ""}`;
+  // The window opens it itself (the editor's server can't always bring a browser to the front);
+  // if the window can't open new ones (the desktop app), the server asks Windows instead.
+  const w = window.open("https://chamorro2.github.io/party-mod-editor/" + page, "_blank");
+  if (w) { w.opener = null; return; }
+  try { await fetch("/api/help", {method: "POST", body: JSON.stringify({page})}); }
   catch { serverDown(); }
 };
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
