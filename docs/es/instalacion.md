@@ -35,9 +35,9 @@ Crea una carpeta llamada `WiiPartyMods` (por ejemplo en Documentos) y deja dentr
 
 ```
 WiiPartyMods\
-├─ party-mod-editor\              ← el editor
-├─ sdk\WiiParty-ModSDK-0.2.0\     ← el SDK descomprimido
-└─ tools\RiiStudio\rszst.exe      ← RiiStudio (opcional)
+├─ party-mod-editor\              el editor
+├─ sdk\WiiParty-ModSDK-0.2.0\     el SDK descomprimido
+└─ tools\RiiStudio\rszst.exe      RiiStudio (opcional)
 ```
 
 1. Descarga **`party-mod-editor-windows.zip`** de la
@@ -50,20 +50,20 @@ WiiPartyMods\
 Haz doble clic en **`Party Mod Editor.exe`**. La primera vez:
 
 1. Pulsa **«Elegir disco…»** y elige tu copia de Wii Party.
-2. Pulsa **«▶ Abrir el editor»**. La primera vez tarda un poco: saca el mapa de la isla de tu disco.
+2. Pulsa **«Abrir el editor»**. La primera vez tarda un poco: saca el mapa de la isla de tu disco.
 3. Sale la ventana **«¡Bienvenido a Party Mod Editor!»**, que comprueba si tienes todo:
 
 ![La ventana de bienvenida](../img/es/bienvenida.jpg)
 
-- ✅ = lo tienes.
-- ❌ = falta y es obligatorio: debajo pone cómo conseguirlo.
-- ➖ = falta, pero es opcional.
+- Una marca verde quiere decir que lo tienes.
+- Una cruz roja quiere decir que falta y es obligatorio. Debajo pone cómo conseguirlo.
+- Si falta algo opcional, puedes usar el resto del editor igual.
 
-Esta ventana se puede volver a abrir en **Crear mod → ✅ Comprobar lo que necesita el editor**.
+Esta ventana se puede volver a abrir en **Crear mod › Comprobar lo que necesita el editor**.
 
 ### 5. El recorrido
 Después sale un **recorrido** que te enseña cada parte del editor. Puedes verlo otra vez en
-**Crear mod → 🧭 Recorrido por el editor**.
+**Crear mod › Recorrido por el editor**.
 
 ![El recorrido por el editor](../img/es/recorrido.jpg)
 

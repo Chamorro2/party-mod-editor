@@ -28,12 +28,12 @@ Where the path goes after this space. Press **Change** and click another space.
 If the path goes back and makes a loop, the editor won't allow it: in the game the screen would go black.
 
 ## New spaces
-- **➕ Add a space after** puts a new space between this one and the next. Then drag it where you want.
-- **🗑 Delete this space** deletes a space you added (the game's own spaces can't be deleted).
+- **Add a space after** puts a new space between this one and the next. Then drag it where you want.
+- **Delete this space** deletes a space you added (the game's own spaces can't be deleted).
 - You can add up to **40** spaces.
 
 ## Auto-arrange
-**📏 Spread this stretch** spreads this space and its neighbours evenly along the path, resting on the ground.
+**Spread this stretch** spreads this space and its neighbours evenly along the path, resting on the ground.
 Very handy after adding spaces.
 
 ## Show more

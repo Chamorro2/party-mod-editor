@@ -7,20 +7,20 @@ nav_order: 11
 # Sharing and publishing
 
 ## Saving your board to a file
-In **Build mod → Share your board**:
+In **Build mod › Share your board**:
 
-- **📤 Save the board…** saves everything (spaces, challenges, events, models, animations and textures) in a
+- **Save the board…** saves everything (spaces, challenges, events, models, animations and textures) in a
   single **`.pmboard`** file. Use it as a backup or to give to someone else.
-- **📥 Open a board…** opens a `.pmboard`. Careful: it replaces the board you have now! Save yours first.
+- **Open a board…** opens a `.pmboard`. Careful: it replaces the board you have now! Save yours first.
 
 The terrain shape made in Blender isn't included in the file.
 
 ## Sharing an event
-Open the event in **Events** and press **📤 Save to a file**: this makes a **`.pmevent`**. Someone else opens it
-with **📥 Load from a file…**.
+Open the event in **Events** and press **Save to a file**: this makes a **`.pmevent`**. Someone else opens it
+with **Load from a file…**.
 
 ## Making the picture for GameBanana
-In **Build mod → 🖼️ Picture of your board**:
+In **Build mod › Picture of your board**:
 
 - **Save this view…**: a big picture (1920×1080) of what you see in the 3D view, with your mod's name and your
   name. Frame the view the way you like first.

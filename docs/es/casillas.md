@@ -29,12 +29,12 @@ Si el camino vuelve hacia atrás y forma un círculo, el editor no te deja: en e
 en negro.
 
 ## Casillas nuevas
-- **➕ Añadir casilla después** pone una casilla nueva entre esta y la siguiente. Luego arrástrala donde quieras.
-- **🗑 Borrar esta casilla** borra una casilla que añadiste tú (las del juego no se pueden borrar).
+- **Añadir casilla después** pone una casilla nueva entre esta y la siguiente. Luego arrástrala donde quieras.
+- **Borrar esta casilla** borra una casilla que añadiste tú (las del juego no se pueden borrar).
 - Puedes añadir hasta **40** casillas.
 
 ## Colocar automáticamente
-**📏 Repartir este tramo** coloca esta casilla y sus vecinas a la misma distancia a lo largo del camino,
+**Repartir este tramo** coloca esta casilla y sus vecinas a la misma distancia a lo largo del camino,
 apoyadas en el suelo. Muy útil después de añadir casillas.
 
 ## Ver más

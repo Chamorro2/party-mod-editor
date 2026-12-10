@@ -22,13 +22,13 @@ If you make a mistake, press **Ctrl+Z** to undo. Everything is saved automatical
 ## 2. Make an event from an example
 1. Open the **Events** tab (the star).
 2. In **Start from an example** pick **Rocket** and press **Use**.
-3. Press **▶ Preview on the board** to see roughly what it will do in the game.
+3. Press **Preview on the board** to see roughly what it will do in the game.
 
 ![The event maker](../img/en/evento.jpg)
 
 ## 3. Put the event on a space
 1. Go back to **Spaces** and click a normal space on the island.
-2. Scroll down to **Events**. In the **"— No custom event —"** list pick **⭐ Rocket**.
+2. Scroll down to **Events**. In the **"— No custom event —"** list pick **Rocket**.
 
 The space now has a pink star: when a player passes it, they fly away.
 
@@ -37,8 +37,8 @@ The space now has a pink star: when a player passes it, they fly away.
 2. In **Your mod**, type a **Name** and your name as **Author**. This is what PartyLauncher shows.
 
 ## 5. Check, build and play
-1. Look at **🔍 Check before building**. If there's anything with ⛔, press **Take me there** and fix it.
-2. Press **▶ Test in the game**. It takes a minute or two.
+1. Look at **Check before building**. If it lists an error, press **Take me there** and fix it.
+2. Press **Test in the game**. It takes a minute or two.
 3. PartyLauncher opens by itself with your mod installed. Press **Play** and start a game of
    **Board Game Island**.
 

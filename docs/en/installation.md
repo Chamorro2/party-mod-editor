@@ -35,9 +35,9 @@ Make a folder called `WiiPartyMods` (for example in Documents) and put this insi
 
 ```
 WiiPartyMods\
-├─ party-mod-editor\              ← the editor
-├─ sdk\WiiParty-ModSDK-0.2.0\     ← the unzipped SDK
-└─ tools\RiiStudio\rszst.exe      ← RiiStudio (optional)
+├─ party-mod-editor\              the editor
+├─ sdk\WiiParty-ModSDK-0.2.0\     the unzipped SDK
+└─ tools\RiiStudio\rszst.exe      RiiStudio (optional)
 ```
 
 1. Download **`party-mod-editor-windows.zip`** from the
@@ -50,20 +50,20 @@ WiiPartyMods\
 Double-click **`Party Mod Editor.exe`**. The first time:
 
 1. Press **"Choose disc…"** and pick your copy of Wii Party.
-2. Press **"▶ Open the editor"**. The first time takes a moment: it extracts the island map from your disc.
+2. Press **"Open the editor"**. The first time takes a moment: it extracts the island map from your disc.
 3. The **"Welcome to Party Mod Editor!"** window checks whether you have everything:
 
 ![The welcome window](../img/en/bienvenida.jpg)
 
-- ✅ = you have it.
-- ❌ = missing and required: it says below how to get it.
-- ➖ = missing, but optional.
+- A green tick means you have it.
+- A red cross means it's missing and required. It says below how to get it.
+- If something optional is missing, you can still use the rest of the editor.
 
-You can open this window again in **Build mod → ✅ Check what the editor needs**.
+You can open this window again in **Build mod › Check what the editor needs**.
 
 ### 5. The tour
 Then a **tour** shows you each part of the editor. You can watch it again in
-**Build mod → 🧭 Tour of the editor**.
+**Build mod › Tour of the editor**.
 
 ![The tour of the editor](../img/en/recorrido.jpg)
 

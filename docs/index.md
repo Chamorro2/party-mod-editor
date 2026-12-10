@@ -13,10 +13,8 @@ modelos 3D, cambia la música… y juégalo en el juego.
 
 ![The editor / El editor](img/en/editor.jpg)
 
-| | |
-|---|---|
-| 🇪🇸 **[Guía en español](es/)** | Instalación, tu primer mod y todas las herramientas, paso a paso. |
-| 🇬🇧 **[Guide in English](en/)** | Installation, your first mod and every tool, step by step. |
+- **[Guía en español](es/)**: instalación, tu primer mod y todas las herramientas, paso a paso.
+- **[Guide in English](en/)**: installation, your first mod and every tool, step by step.
 
 [Download / Descargar](https://github.com/Chamorro2/party-mod-editor/releases/latest){: .btn .btn-primary }
 [GameBanana](https://gamebanana.com/tools/25348){: .btn }

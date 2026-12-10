@@ -19,12 +19,12 @@ In the **Textures** tab you change the board's colours or put your own images.
 Textures you already changed are **green**. You see the change on the 3D board straight away.
 
 ## Music
-In **Build mod → 🎵 Music of the board** you choose which song from the game plays:
+In **Build mod › Music of the board** you choose which song from the game plays:
 
 - on **the island** (the board), and
 - in **the volcano cave**.
 
 ![Choosing the music](../img/en/musica.jpg)
 
-Press **▶** next to each one to hear a bit before choosing it. The songs come from your disc.
+Press the play button next to each one to hear a bit before choosing it. The songs come from your disc.
 If you leave "The game's own", the original plays.

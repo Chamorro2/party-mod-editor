@@ -23,13 +23,13 @@ Si te equivocas, pulsa **Ctrl+Z** para deshacer. Todo se guarda solo.
 ## 2. Crea un evento a partir de un ejemplo
 1. Abre la pestaña **Eventos** (la estrella).
 2. En **Empezar desde un ejemplo** elige **Cohete** y pulsa **Usar**.
-3. Pulsa **▶ Verlo en el tablero** para ver más o menos qué hará en el juego.
+3. Pulsa **Verlo en el tablero** para ver más o menos qué hará en el juego.
 
 ![El editor de eventos](../img/es/evento.jpg)
 
 ## 3. Pon el evento en una casilla
 1. Vuelve a **Casillas** y haz clic en una casilla normal de la isla.
-2. Baja hasta **Eventos**. En la lista **«— Sin evento propio —»** elige **⭐ Cohete**.
+2. Baja hasta **Eventos**. En la lista **«— Sin evento propio —»** elige **Cohete**.
 
 Ahora la casilla tiene una estrella rosa: cuando un jugador pase por ella, saldrá volando.
 
@@ -38,8 +38,8 @@ Ahora la casilla tiene una estrella rosa: cuando un jugador pase por ella, saldr
 2. En **Tu mod**, escribe un **Nombre** y tu nombre en **Autor**. Así saldrá en PartyLauncher.
 
 ## 5. Revisa, crea y juega
-1. Mira **🔍 Revisar antes de crear**. Si sale algo con ⛔, pulsa **Llévame ahí** y arréglalo.
-2. Pulsa **▶ Probar en el juego**. Tarda uno o dos minutos.
+1. Mira **Revisar antes de crear**. Si sale algún error, pulsa **Llévame ahí** y arréglalo.
+2. Pulsa **Probar en el juego**. Tarda uno o dos minutos.
 3. PartyLauncher se abre solo con tu mod instalado. Dale a **Jugar** y empieza una partida de
    **Party de la isla**.
 

@@ -7,21 +7,21 @@ nav_order: 11
 # Compartir y publicar
 
 ## Guardar tu tablero en un archivo
-En **Crear mod → Compartir tu tablero**:
+En **Crear mod › Compartir tu tablero**:
 
-- **📤 Guardar el tablero…** guarda todo (casillas, retos, eventos, modelos, animaciones y texturas) en un solo
+- **Guardar el tablero…** guarda todo (casillas, retos, eventos, modelos, animaciones y texturas) en un solo
   archivo **`.pmboard`**. Sirve de copia de seguridad o para pasárselo a otra persona.
-- **📥 Abrir un tablero…** abre un `.pmboard`. ¡Cuidado: sustituye el tablero que tienes ahora! Guarda el tuyo
+- **Abrir un tablero…** abre un `.pmboard`. ¡Cuidado: sustituye el tablero que tienes ahora! Guarda el tuyo
   antes.
 
 La forma del terreno hecha en Blender no va dentro del archivo.
 
 ## Compartir un evento
-Abre el evento en **Eventos** y pulsa **📤 Guardar en archivo**: se crea un **`.pmevent`**. Otra persona lo
-abre con **📥 Cargar de un archivo…**.
+Abre el evento en **Eventos** y pulsa **Guardar en archivo**: se crea un **`.pmevent`**. Otra persona lo
+abre con **Cargar de un archivo…**.
 
 ## Hacer la imagen para GameBanana
-En **Crear mod → 🖼️ Imagen de tu tablero**:
+En **Crear mod › Imagen de tu tablero**:
 
 - **Guardar esta vista…**: una imagen grande (1920×1080) de lo que ves en la vista 3D, con el nombre de tu mod y
   tu nombre. Antes, mueve la vista para encuadrarlo a tu gusto.

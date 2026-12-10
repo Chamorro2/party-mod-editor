@@ -13,9 +13,9 @@ and scroll down to **Events**.
 
 | Challenge | What happens in the game | Maximum |
 |---|---|---|
-| 🌿 **Vine** | The player rolls a die and the vine carries them that many spaces forward | 6 |
-| ⛰ **Cliff** | The player rolls to cross; if they fail, they fall into the volcano cave | 10 |
-| 🌉 **Bridge** | A rope bridge to the next space, which the player walks across | 3 |
+| **Vine** | The player rolls a die and the vine carries them that many spaces forward | 6 |
+| **Cliff** | The player rolls to cross. If they fail, they fall into the volcano cave | 10 |
+| **Bridge** | A rope bridge to the next space, which the player walks across | 3 |
 
 ## Tips
 - A **vine** works best with at least **6 normal spaces in a row** ahead: otherwise a high roll could land the
@@ -25,4 +25,4 @@ and scroll down to **Events**.
   a grey path point.
 - A space can't have two challenges, or a challenge and a game event.
 
-To remove a challenge, press **✕ Remove the…** next to its button.
+To remove a challenge, press **Remove the…** next to its button.

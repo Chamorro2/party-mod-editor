@@ -19,12 +19,12 @@ En la pestaña **Texturas** cambias los colores del tablero o pones tus propias 
 Las texturas ya cambiadas salen en **verde**. Verás el cambio en el tablero 3D al momento.
 
 ## Música
-En **Crear mod → 🎵 Música del tablero** eliges qué canción del juego suena:
+En **Crear mod › Música del tablero** eliges qué canción del juego suena:
 
 - en **la isla** (el tablero), y
 - en **la cueva del volcán**.
 
 ![Elegir la música](../img/es/musica.jpg)
 
-Pulsa **▶** junto a cada una para escuchar un trozo antes de elegirla. Las canciones salen de tu disco.
+Pulsa el botón de reproducir junto a cada una para escuchar un trozo antes de elegirla. Las canciones salen de tu disco.
 Si dejas «La del juego», suena la original.

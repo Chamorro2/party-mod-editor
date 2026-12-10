@@ -33,7 +33,7 @@ abierto, se recarga solo con los cambios de la IA.
    }
    ```
    En JSON, cada `\` de la ruta se escribe doble: `\\`.
-3. Abre tu asistente (por ejemplo **Claude Code**) en esa carpeta. Detecta el servidor solo; si te pregunta,
+3. Abre tu asistente (por ejemplo **Claude Code**) en esa carpeta. Detecta el servidor solo. Si te pregunta,
    permite usarlo.
 
 Si usas otra aplicación (como Claude Desktop), añade el mismo bloque `party-mod-editor` en su archivo de

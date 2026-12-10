@@ -33,11 +33,11 @@ floating island (`floating_island.fbx`).
 You can place up to **40** models on the board.
 
 ## Mii accessories
-In **👒 Mii accessories** you choose things that **every Mii** on the board wears.
+In **Mii accessories** you choose things that **every Mii** on the board wears.
 
 ![Accessories](../img/en/accesorios.jpg)
 
-1. Press **➕ Add an accessory**.
+1. Press **Add an accessory**.
 2. Pick the model: **Party hat**, **Crown** or one of your models.
 3. Pick **where**: head, right hand, left hand or body.
 4. Adjust position, rotation and size until it looks right.

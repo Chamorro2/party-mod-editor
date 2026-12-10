@@ -13,9 +13,9 @@ hasta **Eventos**.
 
 | Reto | Qué pasa en el juego | Máximo |
 |---|---|---|
-| 🌿 **Liana** | El jugador tira un dado y la liana lo lleva esas casillas hacia delante | 6 |
-| ⛰ **Precipicio** | El jugador tira el dado para cruzar; si falla, cae a la cueva del volcán | 10 |
-| 🌉 **Puente** | Un puente de cuerda hasta la siguiente casilla, que el jugador cruza andando | 3 |
+| **Liana** | El jugador tira un dado y la liana lo lleva esas casillas hacia delante | 6 |
+| **Precipicio** | El jugador tira el dado para cruzar. Si falla, cae a la cueva del volcán | 10 |
+| **Puente** | Un puente de cuerda hasta la siguiente casilla, que el jugador cruza andando | 3 |
 
 ## Consejos
 - La **liana** funciona mejor si delante hay al menos **6 casillas normales seguidas**: si no, con un dado alto
@@ -25,4 +25,4 @@ hasta **Eventos**.
   Queda mejor en un punto gris del camino.
 - Una casilla no puede tener a la vez dos retos, ni un reto y un evento del juego.
 
-Para quitar un reto, pulsa **✕ Quitar…** junto a su botón.
+Para quitar un reto, pulsa **Quitar…** junto a su botón.

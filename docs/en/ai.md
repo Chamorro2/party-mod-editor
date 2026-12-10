@@ -33,7 +33,7 @@ by itself with the AI's changes.
    }
    ```
    In JSON, every `\` in a path is written twice: `\\`.
-3. Open your assistant (for example **Claude Code**) in that folder. It finds the server by itself; if it asks,
+3. Open your assistant (for example **Claude Code**) in that folder. It finds the server by itself. If it asks,
    allow it.
 
 If you use another app (such as Claude Desktop), add the same `party-mod-editor` block to its MCP settings file.

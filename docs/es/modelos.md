@@ -34,11 +34,11 @@ flotante (`floating_island.fbx`).
 Puedes colocar hasta **40** modelos en el tablero.
 
 ## Accesorios de los Mii
-En **👒 Accesorios de los Mii** eliges cosas que llevan **todos los Mii** del tablero.
+En **Accesorios de los Mii** eliges cosas que llevan **todos los Mii** del tablero.
 
 ![Los accesorios](../img/es/accesorios.jpg)
 
-1. Pulsa **➕ Añadir un accesorio**.
+1. Pulsa **Añadir un accesorio**.
 2. Elige el modelo: **Gorro de fiesta**, **Corona** o uno de tus modelos.
 3. Elige **dónde**: cabeza, mano derecha, mano izquierda o cuerpo.
 4. Ajusta la posición, el giro y el tamaño hasta que quede bien.
