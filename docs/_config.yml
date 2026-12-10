@@ -1,0 +1,15 @@
+# The Party Mod Editor guide, published with GitHub Pages from this docs/ folder
+title: Party Mod Editor
+description: Make your own Wii Party board mods / Crea tus propios mods de tablero de Wii Party
+remote_theme: just-the-docs/just-the-docs@v0.10.0
+plugins:
+  - jekyll-remote-theme
+color_scheme: light
+search_enabled: true
+heading_anchors: true
+aux_links:
+  "GitHub": "https://github.com/Chamorro2/party-mod-editor"
+  "GameBanana": "https://gamebanana.com/tools/25348"
+footer_content: "Party Mod Editor is an open-source fan project, not affiliated with Nintendo. · Party Mod Editor es un proyecto de fans de código abierto, sin relación con Nintendo."
+exclude:
+  - editor-demo.gif
